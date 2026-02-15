@@ -43,7 +43,7 @@ export default function Auth() {
       <div className="min-h-screen flex items-center justify-center px-5 relative z-[1]">
         <div className="w-full max-w-md">
           <h1 className="font-serif text-4xl text-center gradient-title mb-8">
-            Admin Login
+            Log In
           </h1>
 
           <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-7 space-y-4">
