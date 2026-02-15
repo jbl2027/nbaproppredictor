@@ -1,43 +1,75 @@
 import * as XLSX from "xlsx";
 import type { NBAData, PlayerData, GameLog, PlayerAvg, PlayerVariance, LeagueAvg } from "./types";
 
-interface RawRow {
-  Player: string;
-  Date: string;
-  Opponent: string;
-  Minutes: number;
-  Points: number;
-  Rebounds: number;
-  Assists: number;
-  "3PM": number;
+// Map from actual Excel column names to internal names
+const COLUMN_MAP: Record<string, string> = {
+  "Name": "Player",
+  "gameDateTimeEst": "Date",
+  "opponentteamName": "Opponent",
+  "Sum of numMinutes": "Minutes",
+  "Sum of points": "Points",
+  "Sum of reboundsTotal": "Rebounds",
+  "Sum of assists": "Assists",
+  "Sum of threePointersMade": "3PM",
+};
+
+function normalizeHeaders(row: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(row)) {
+    const mapped = COLUMN_MAP[key] || key;
+    result[mapped] = value;
+  }
+  return result;
 }
 
 export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
   const wb = XLSX.read(file, { type: "array" });
   const sheet = wb.Sheets[wb.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json<RawRow>(sheet);
+  const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
 
-  if (rows.length === 0) throw new Error("Excel file is empty");
+  if (rawRows.length === 0) throw new Error("Excel file is empty");
 
-  // Validate columns
+  // Normalize column names
+  const rows = rawRows.map(normalizeHeaders);
+
+  // Validate that we can find the required columns (check first row's keys after mapping)
   const required = ["Player", "Date", "Opponent", "Minutes", "Points", "Rebounds", "Assists", "3PM"];
   const headers = Object.keys(rows[0]);
   const missing = required.filter(r => !headers.includes(r));
   if (missing.length > 0) {
-    throw new Error(`Missing columns: ${missing.join(", ")}. Required: ${required.join(", ")}`);
+    // Also try original names as fallback
+    const originalHeaders = Object.keys(rawRows[0]);
+    const stillMissing = missing.filter(r => !originalHeaders.includes(r));
+    if (stillMissing.length > 0) {
+      throw new Error(`Missing columns: ${stillMissing.join(", ")}. Found: ${originalHeaders.join(", ")}`);
+    }
   }
 
   const teamsSet = new Set<string>();
   const playerGames: Record<string, GameLog[]> = {};
 
+  // Forward-fill the Player name (grouped rows leave it blank after first)
+  let currentPlayer = "";
+
   for (const row of rows) {
-    const name = String(row.Player).trim();
-    const opp = String(row.Opponent).trim();
+    const playerVal = row.Player != null && String(row.Player).trim() !== "" 
+      ? String(row.Player).trim() 
+      : "";
+    
+    if (playerVal) {
+      currentPlayer = playerVal;
+    }
+
+    if (!currentPlayer) continue;
+
+    const opp = String(row.Opponent ?? "").trim();
+    if (!opp) continue;
+
     teamsSet.add(opp);
 
-    if (!playerGames[name]) playerGames[name] = [];
-    playerGames[name].push({
-      d: String(row.Date),
+    if (!playerGames[currentPlayer]) playerGames[currentPlayer] = [];
+    playerGames[currentPlayer].push({
+      d: String(row.Date ?? ""),
       opp,
       min: Number(row.Minutes) || 0,
       pts: Number(row.Points) || 0,
