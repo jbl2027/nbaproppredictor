@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { format } from "date-fns";
 import type { NBAData, PlayerData, GameLog, PlayerAvg, PlayerVariance, LeagueAvg } from "./types";
 
 // Map from actual Excel column names to internal names
@@ -20,6 +21,21 @@ function normalizeHeaders(row: Record<string, unknown>): Record<string, unknown>
     result[mapped] = value;
   }
   return result;
+}
+
+function parseExcelDate(value: unknown): string {
+  if (value == null) return "";
+  // Excel serial number
+  if (typeof value === "number") {
+    const date = new Date(Math.round((value - 25569) * 86400 * 1000));
+    return format(date, "M/d/yyyy");
+  }
+  const str = String(value).trim();
+  const d = new Date(str);
+  if (!isNaN(d.getTime())) {
+    return format(d, "M/d/yyyy");
+  }
+  return str;
 }
 
 export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
@@ -73,7 +89,7 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
 
     if (!playerGames[currentPlayer]) playerGames[currentPlayer] = [];
     playerGames[currentPlayer].push({
-      d: String(row.Date ?? ""),
+      d: parseExcelDate(row.Date),
       opp,
       min: Number(row.Minutes) || 0,
       pts: Number(row.Points) || 0,
