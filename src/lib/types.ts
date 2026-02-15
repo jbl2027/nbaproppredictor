@@ -1,0 +1,87 @@
+export interface GameLog {
+  d: string;    // date
+  opp: string;  // opponent
+  min: number;  // minutes
+  pts: number;
+  reb: number;
+  ast: number;
+  "3pm": number;
+}
+
+export interface PlayerAvg {
+  pts: number;
+  reb: number;
+  ast: number;
+  "3pm": number;
+  min: number;
+  n: number;
+}
+
+export interface PlayerVariance {
+  pts: number;
+  reb: number;
+  ast: number;
+  "3pm": number;
+}
+
+export interface VsOppData {
+  [opponent: string]: PlayerAvg;
+}
+
+export interface PlayerData {
+  avg: PlayerAvg;
+  variance: PlayerVariance;
+  recent: GameLog[];
+  vs_opp: VsOppData;
+}
+
+export interface LeagueAvg {
+  pts: number;
+  reb: number;
+  ast: number;
+  "3pm": number;
+}
+
+export interface OppDefense {
+  [team: string]: LeagueAvg;
+}
+
+export interface NBAData {
+  players: { [name: string]: PlayerData };
+  teams: string[];
+  league_avg: LeagueAvg;
+  opp_defense: OppDefense;
+}
+
+export type StatType = "pts" | "reb" | "ast" | "3pm";
+
+export const STAT_LABELS: Record<StatType, string> = {
+  pts: "Points",
+  reb: "Rebounds",
+  ast: "Assists",
+  "3pm": "3-Pointers Made",
+};
+
+export interface SimulationResult {
+  projected: number;
+  median: number;
+  std: number;
+  p10: number;
+  p90: number;
+  overProb: number;
+  underProb: number;
+  confidence: "high" | "medium" | "low";
+  direction: "OVER" | "UNDER";
+  edge: number;
+  histogram: { lo: number; hi: number; count: number; isOver: boolean }[];
+  estMins: number;
+  baseMins: number;
+  recentMins: number;
+  seasonAvg: number;
+  recentAvg: number;
+  oppModifier: number;
+  oppNote: string;
+  paceMultiplier: number;
+  recentGames: GameLog[];
+  gameCount: number;
+}
