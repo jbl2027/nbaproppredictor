@@ -99,9 +99,13 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
     });
   }
 
-  // Sort games by date descending
+  // Sort games by date descending (parse dates for correct ordering)
   for (const name of Object.keys(playerGames)) {
-    playerGames[name].sort((a, b) => b.d.localeCompare(a.d));
+    playerGames[name].sort((a, b) => {
+      const da = new Date(a.d).getTime();
+      const db = new Date(b.d).getTime();
+      return db - da;
+    });
   }
 
   const players: Record<string, PlayerData> = {};
