@@ -1,5 +1,16 @@
+import { format, parse, isValid } from "date-fns";
 import type { SimulationResult, StatType, GameLog } from "@/lib/types";
 import { STAT_LABELS } from "@/lib/types";
+
+function formatGameDate(d: string): string {
+  // Try parsing common formats
+  const date = new Date(d);
+  if (isValid(date) && !isNaN(date.getTime())) {
+    return format(date, "MMM d");
+  }
+  // Fallback: return trimmed original
+  return d.length > 5 ? d.slice(5) : d;
+}
 
 interface SimulationResultsProps {
   result: SimulationResult;
@@ -142,7 +153,7 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
             <tbody>
               {r.recentGames.map((g, i) => (
                 <tr key={i} className="border-b border-border last:border-0">
-                  <td className="p-1.5 text-text2">{g.d.slice(5)}</td>
+                  <td className="p-1.5 text-text2">{formatGameDate(g.d)}</td>
                   <td className="p-1.5 text-text2">{g.opp}</td>
                   <td className="p-1.5 text-text2">{g.min}</td>
                   <td className={`p-1.5 ${g[stat] > line ? "text-accent font-semibold" : "text-text2"}`}>
