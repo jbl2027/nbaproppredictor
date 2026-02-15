@@ -32,17 +32,21 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
   // Normalize column names
   const rows = rawRows.map(normalizeHeaders);
 
-  // Validate that we can find the required columns (check first row's keys after mapping)
-  const required = ["Player", "Date", "Opponent", "Minutes", "Points", "Rebounds", "Assists", "3PM"];
-  const headers = Object.keys(rows[0]);
-  const missing = required.filter(r => !headers.includes(r));
-  if (missing.length > 0) {
-    // Also try original names as fallback
-    const originalHeaders = Object.keys(rawRows[0]);
-    const stillMissing = missing.filter(r => !originalHeaders.includes(r));
-    if (stillMissing.length > 0) {
-      throw new Error(`Missing columns: ${stillMissing.join(", ")}. Found: ${originalHeaders.join(", ")}`);
+  // Collect ALL keys across all rows (some rows may omit keys for empty cells)
+  const allKeysSet = new Set<string>();
+  const allOriginalKeysSet = new Set<string>();
+  for (const row of rawRows) {
+    for (const key of Object.keys(row)) {
+      allOriginalKeysSet.add(key);
+      allKeysSet.add(COLUMN_MAP[key] || key);
     }
+  }
+
+  // Validate that we can find the required columns
+  const required = ["Player", "Date", "Opponent", "Minutes", "Points", "Rebounds", "Assists", "3PM"];
+  const missing = required.filter(r => !allKeysSet.has(r));
+  if (missing.length > 0) {
+    throw new Error(`Missing columns: ${missing.join(", ")}. Found: ${Array.from(allOriginalKeysSet).join(", ")}`);
   }
 
   const teamsSet = new Set<string>();
