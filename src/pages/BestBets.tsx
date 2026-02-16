@@ -115,8 +115,13 @@ const BestBets = () => {
       }
     }
 
-    // Sort by absolute edge descending
-    results.sort((a, b) => Math.abs(b.edge) - Math.abs(a.edge));
+    // Sort by confidence (high>medium>low), then probability descending
+    const confOrder = { high: 3, medium: 2, low: 1 };
+    results.sort((a, b) => {
+      const c = confOrder[b.confidence] - confOrder[a.confidence];
+      if (c !== 0) return c;
+      return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
+    });
     return results;
   }, [gameData, propsData]);
 

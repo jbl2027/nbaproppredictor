@@ -40,7 +40,7 @@ interface Props {
 }
 
 export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge }: Props) {
-  const [sortKey, setSortKey] = useState<SortKey>("edge");
+  const [sortKey, setSortKey] = useState<SortKey>("confidence");
   const [sortAsc, setSortAsc] = useState(false);
 
   const filtered = rows.filter((r) => {
@@ -64,6 +64,7 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge }: P
         break;
       case "confidence":
         cmp = confidenceOrder[b.confidence] - confidenceOrder[a.confidence];
+        if (cmp === 0) cmp = Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
         break;
       case "stat":
         cmp = a.stat.localeCompare(b.stat);
