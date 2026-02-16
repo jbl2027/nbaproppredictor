@@ -88,14 +88,19 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
     teamsSet.add(opp);
 
     if (!playerGames[currentPlayer]) playerGames[currentPlayer] = [];
+    const pts = Number(row.Points) || 0;
+    const reb = Number(row.Rebounds) || 0;
+    const ast = Number(row.Assists) || 0;
+    const tpm = Number(row["3PM"]) || 0;
     playerGames[currentPlayer].push({
       d: parseExcelDate(row.Date),
       opp,
       min: Number(row.Minutes) || 0,
-      pts: Number(row.Points) || 0,
-      reb: Number(row.Rebounds) || 0,
-      ast: Number(row.Assists) || 0,
-      "3pm": Number(row["3PM"]) || 0,
+      pts, reb, ast, "3pm": tpm,
+      pra: pts + reb + ast,
+      pa: pts + ast,
+      pr: pts + reb,
+      ra: reb + ast,
     });
   }
 
@@ -120,6 +125,10 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
       reb: games.reduce((s, g) => s + g.reb, 0) / n,
       ast: games.reduce((s, g) => s + g.ast, 0) / n,
       "3pm": games.reduce((s, g) => s + g["3pm"], 0) / n,
+      pra: games.reduce((s, g) => s + g.pra, 0) / n,
+      pa: games.reduce((s, g) => s + g.pa, 0) / n,
+      pr: games.reduce((s, g) => s + g.pr, 0) / n,
+      ra: games.reduce((s, g) => s + g.ra, 0) / n,
       min: games.reduce((s, g) => s + g.min, 0) / n,
       n,
     };
@@ -129,6 +138,10 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
       reb: games.reduce((s, g) => s + Math.pow(g.reb - avg.reb, 2), 0) / n,
       ast: games.reduce((s, g) => s + Math.pow(g.ast - avg.ast, 2), 0) / n,
       "3pm": games.reduce((s, g) => s + Math.pow(g["3pm"] - avg["3pm"], 2), 0) / n,
+      pra: games.reduce((s, g) => s + Math.pow(g.pra - avg.pra, 2), 0) / n,
+      pa: games.reduce((s, g) => s + Math.pow(g.pa - avg.pa, 2), 0) / n,
+      pr: games.reduce((s, g) => s + Math.pow(g.pr - avg.pr, 2), 0) / n,
+      ra: games.reduce((s, g) => s + Math.pow(g.ra - avg.ra, 2), 0) / n,
     };
 
     // Group by opponent
@@ -146,6 +159,10 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
         reb: oppGames.reduce((s, g) => s + g.reb, 0) / on,
         ast: oppGames.reduce((s, g) => s + g.ast, 0) / on,
         "3pm": oppGames.reduce((s, g) => s + g["3pm"], 0) / on,
+        pra: oppGames.reduce((s, g) => s + g.pra, 0) / on,
+        pa: oppGames.reduce((s, g) => s + g.pa, 0) / on,
+        pr: oppGames.reduce((s, g) => s + g.pr, 0) / on,
+        ra: oppGames.reduce((s, g) => s + g.ra, 0) / on,
         min: oppGames.reduce((s, g) => s + g.min, 0) / on,
         n: on,
       };
@@ -161,6 +178,10 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
     reb: allGames.reduce((s, g) => s + g.reb, 0) / totalGames,
     ast: allGames.reduce((s, g) => s + g.ast, 0) / totalGames,
     "3pm": allGames.reduce((s, g) => s + g["3pm"], 0) / totalGames,
+    pra: allGames.reduce((s, g) => s + g.pra, 0) / totalGames,
+    pa: allGames.reduce((s, g) => s + g.pa, 0) / totalGames,
+    pr: allGames.reduce((s, g) => s + g.pr, 0) / totalGames,
+    ra: allGames.reduce((s, g) => s + g.ra, 0) / totalGames,
   };
 
   // Opponent defense (avg stats allowed per team)
@@ -178,6 +199,10 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
       reb: games.reduce((s, g) => s + g.reb, 0) / tn,
       ast: games.reduce((s, g) => s + g.ast, 0) / tn,
       "3pm": games.reduce((s, g) => s + g["3pm"], 0) / tn,
+      pra: games.reduce((s, g) => s + g.pra, 0) / tn,
+      pa: games.reduce((s, g) => s + g.pa, 0) / tn,
+      pr: games.reduce((s, g) => s + g.pr, 0) / tn,
+      ra: games.reduce((s, g) => s + g.ra, 0) / tn,
     };
   }
 
