@@ -22,7 +22,7 @@ function formatGameDate(dateStr: string): string {
 
 const BestBets = () => {
   const { data: gameData, isLoading: dataLoading } = useGameData();
-  const { data: propsData, isLoading: propsLoading, error: propsError } = useDailyProps();
+  const { data: propsData, isLoading: propsLoading, error: propsError, dataUpdatedAt } = useDailyProps();
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
@@ -209,8 +209,10 @@ const BestBets = () => {
             <div className="flex items-center justify-between mb-4 px-1">
               <span className="text-text3 text-sm">
                 {rows.length} props analyzed
-                {propsData?.fromCache && (
-                  <span className="text-text3/60 ml-2">· cached</span>
+                {propsData?.lastUpdated && (
+                  <span className="text-text3/60 ml-2">
+                    · updated {new Date(propsData.lastUpdated).toLocaleString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, month: "short", day: "numeric" })}
+                  </span>
                 )}
               </span>
               {rows.length > 0 && (
@@ -219,6 +221,13 @@ const BestBets = () => {
                 </span>
               )}
             </div>
+
+            {rows.length === 0 && !propsData?.props?.length && (
+              <div className="bg-card border border-border rounded-2xl p-10 text-center mb-5">
+                <p className="text-text2 mb-2">No upcoming games with prop lines available</p>
+                <p className="text-text3 text-sm">Lines are refreshed daily at 12:00 PM, 5:30 PM, and 9:00 PM ET.</p>
+              </div>
+            )}
 
             <BestBetsTable
               rows={rows}
