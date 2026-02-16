@@ -7,7 +7,6 @@ const corsHeaders = {
 };
 
 const ODDS_API_BASE = "https://api.the-odds-api.com/v4/sports/basketball_nba";
-const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000; // 6 hours
 
 // Map Odds API market keys to our stat types
 const MARKET_TO_STAT: Record<string, string> = {
@@ -33,71 +32,11 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const oddsApiKey = Deno.env.get("ODDS_API")!;
 
-    // Auth check
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: claimsData, error: claimsError } = await anonClient.auth.getClaims(
-      authHeader.replace("Bearer ", "")
-    );
-    if (claimsError || !claimsData?.claims) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
+    // This function is called by cron only — no user auth needed
     // Service role client for DB writes
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    // Check cache freshness
-    const { data: cached } = await supabase
-      .from("daily_props")
-      .select("fetched_at, commence_time")
-      .order("fetched_at", { ascending: false })
-      .limit(1);
-
     const now = new Date();
-    let useCache = false;
-
-    if (cached && cached.length > 0) {
-      const fetchedAt = new Date(cached[0].fetched_at);
-      const age = now.getTime() - fetchedAt.getTime();
-
-      // Check if any cached games haven't started yet
-      const { data: futureGames } = await supabase
-        .from("daily_props")
-        .select("id")
-        .gt("commence_time", now.toISOString())
-        .limit(1);
-
-      if (age < CACHE_MAX_AGE_MS && futureGames && futureGames.length > 0) {
-        useCache = true;
-      }
-    }
-
-    if (useCache) {
-      // Return cached data
-      const { data: props } = await supabase
-        .from("daily_props")
-        .select("*")
-        .gt("commence_time", now.toISOString())
-        .order("commence_time", { ascending: true });
-
-      return new Response(JSON.stringify({ props: props || [], fromCache: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Fetch fresh data from The Odds API
 
     // 1. Get upcoming events
     const eventsRes = await fetch(
@@ -115,7 +54,7 @@ Deno.serve(async (req) => {
 
     if (futureEvents.length === 0) {
       return new Response(
-        JSON.stringify({ props: [], fromCache: false, message: "No upcoming games" }),
+        JSON.stringify({ success: true, message: "No upcoming games", propsCount: 0 }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -129,7 +68,7 @@ Deno.serve(async (req) => {
     }
     const gameOdds = await gameOddsRes.json();
 
-    // Build game lines map: eventId -> { spread, total, home_team, away_team }
+    // Build game lines map
     const gameLines: Record<string, { spread: number | null; total: number | null }> = {};
     for (const game of gameOdds) {
       if (new Date(game.commence_time) <= now) continue;
@@ -196,7 +135,6 @@ Deno.serve(async (req) => {
           const statType = MARKET_TO_STAT[market.key];
           if (!statType) continue;
 
-          // Group outcomes by player (over/under pairs)
           const playerMap: Record<string, { line: number; over_odds: number | null; under_odds: number | null }> = {};
 
           for (const outcome of market.outcomes) {
@@ -237,10 +175,9 @@ Deno.serve(async (req) => {
     }
 
     // Clear old cache and insert new data
-    await supabase.from("daily_props").delete().lt("fetched_at", now.toISOString());
+    await supabase.from("daily_props").delete().neq("id", "00000000-0000-0000-0000-000000000000");
 
     if (allRows.length > 0) {
-      // Insert in batches of 500
       for (let i = 0; i < allRows.length; i += 500) {
         const batch = allRows.slice(i, i + 500);
         const { error: insertError } = await supabase.from("daily_props").insert(batch);
@@ -250,11 +187,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Return only player props (not game_line rows) for the frontend
-    const playerProps = allRows.filter((r) => r.prop_type === "player_prop");
+    const playerPropsCount = allRows.filter((r) => r.prop_type === "player_prop").length;
 
     return new Response(
-      JSON.stringify({ props: playerProps, fromCache: false, gameCount: futureEvents.length }),
+      JSON.stringify({ success: true, propsCount: playerPropsCount, gamesCount: futureEvents.length }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {

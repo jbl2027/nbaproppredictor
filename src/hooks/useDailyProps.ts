@@ -22,29 +22,34 @@ export interface DailyProp {
 export function useDailyProps() {
   return useQuery({
     queryKey: ["daily-props"],
-    queryFn: async (): Promise<{ props: DailyProp[]; fromCache: boolean }> => {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData?.session?.access_token;
-      if (!token) throw new Error("Not authenticated");
+    queryFn: async (): Promise<{ props: DailyProp[]; lastUpdated: string | null }> => {
+      const now = new Date().toISOString();
 
-      const res = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fetch-player-props`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      // Read player props directly from cache table — only future games
+      const { data: props, error } = await supabase
+        .from("daily_props")
+        .select("*")
+        .eq("prop_type", "player_prop")
+        .gt("commence_time", now)
+        .order("commence_time", { ascending: true });
 
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.error || `HTTP ${res.status}`);
-      }
+      if (error) throw error;
 
-      return res.json();
+      // Get last fetched timestamp
+      const { data: latest } = await supabase
+        .from("daily_props")
+        .select("fetched_at")
+        .order("fetched_at", { ascending: false })
+        .limit(1);
+
+      const lastUpdated = latest?.[0]?.fetched_at ?? null;
+
+      return {
+        props: (props as DailyProp[]) || [],
+        lastUpdated,
+      };
     },
-    staleTime: 5 * 60 * 1000, // 5 min before refetch
+    staleTime: 2 * 60 * 1000, // 2 min
     retry: 1,
   });
 }
