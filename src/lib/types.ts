@@ -6,6 +6,10 @@ export interface GameLog {
   reb: number;
   ast: number;
   "3pm": number;
+  pra: number;
+  pa: number;
+  pr: number;
+  ra: number;
 }
 
 export interface PlayerAvg {
@@ -13,6 +17,10 @@ export interface PlayerAvg {
   reb: number;
   ast: number;
   "3pm": number;
+  pra: number;
+  pa: number;
+  pr: number;
+  ra: number;
   min: number;
   n: number;
 }
@@ -22,6 +30,10 @@ export interface PlayerVariance {
   reb: number;
   ast: number;
   "3pm": number;
+  pra: number;
+  pa: number;
+  pr: number;
+  ra: number;
 }
 
 export interface VsOppData {
@@ -40,6 +52,10 @@ export interface LeagueAvg {
   reb: number;
   ast: number;
   "3pm": number;
+  pra: number;
+  pa: number;
+  pr: number;
+  ra: number;
 }
 
 export interface OppDefense {
@@ -53,13 +69,17 @@ export interface NBAData {
   opp_defense: OppDefense;
 }
 
-export type StatType = "pts" | "reb" | "ast" | "3pm";
+export type StatType = "pts" | "reb" | "ast" | "3pm" | "pra" | "pa" | "pr" | "ra";
 
 export const STAT_LABELS: Record<StatType, string> = {
   pts: "Points",
   reb: "Rebounds",
   ast: "Assists",
   "3pm": "3-Pointers Made",
+  pra: "Pts + Reb + Ast",
+  pa: "Pts + Ast",
+  pr: "Pts + Reb",
+  ra: "Reb + Ast",
 };
 
 export interface SimulationResult {
