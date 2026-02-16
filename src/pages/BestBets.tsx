@@ -1,0 +1,236 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useGameData } from "@/hooks/useGameData";
+import { useDailyProps } from "@/hooks/useDailyProps";
+import { buildNameCache } from "@/lib/nameMatching";
+import { runSimulation } from "@/lib/simulation";
+import { BestBetsTable, type BestBetRow } from "@/components/BestBetsTable";
+import { AppNavigation } from "@/components/AppNavigation";
+import { STAT_LABELS, type StatType } from "@/lib/types";
+
+function formatGameDate(dateStr: string): string {
+  const d = new Date(dateStr);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const gameDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((gameDay.getTime() - today.getTime()) / 86400000);
+
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Tomorrow";
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+const BestBets = () => {
+  const { data: gameData, isLoading: dataLoading } = useGameData();
+  const { data: propsData, isLoading: propsLoading, error: propsError } = useDailyProps();
+
+  const [statFilter, setStatFilter] = useState("");
+  const [confidenceFilter, setConfidenceFilter] = useState("");
+  const [minEdge, setMinEdge] = useState(0);
+
+  const rows: BestBetRow[] = useMemo(() => {
+    if (!gameData || !propsData?.props?.length) return [];
+
+    const datasetNames = Object.keys(gameData.players);
+    const apiNames = [...new Set(propsData.props.map((p) => p.player_name).filter(Boolean))] as string[];
+    const nameCache = buildNameCache(apiNames, datasetNames);
+
+    const results: BestBetRow[] = [];
+
+    for (const prop of propsData.props) {
+      if (!prop.player_name || !prop.stat_type || prop.line == null) continue;
+
+      const stat = prop.stat_type as StatType;
+      if (!STAT_LABELS[stat]) continue;
+
+      const matchedName = nameCache.get(prop.player_name);
+      if (!matchedName) continue;
+
+      // Determine opponent from the game
+      const player = gameData.players[matchedName];
+      if (!player) continue;
+
+      // Try to figure out which team the player is on and who the opponent is
+      const homeTeam = prop.home_team;
+      const awayTeam = prop.away_team;
+      const teams = gameData.teams;
+
+      // Find matching team abbreviations
+      let opponent = "";
+      const playerTeams = player.recent?.slice(0, 5).map((g) => g.opp) || [];
+
+      // Check if either game team is NOT in the player's recent opponents
+      // (meaning the player is on that team, and the other team is the opponent)
+      const homeInRecent = playerTeams.some((t) => homeTeam.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(homeTeam.toLowerCase()));
+      const awayInRecent = playerTeams.some((t) => awayTeam.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(awayTeam.toLowerCase()));
+
+      // Simple heuristic: try both teams, use whichever exists in our dataset
+      for (const teamCandidate of [homeTeam, awayTeam]) {
+        const teamMatch = teams.find(
+          (t) => t.toLowerCase() === teamCandidate.toLowerCase() ||
+            teamCandidate.toLowerCase().includes(t.toLowerCase()) ||
+            t.toLowerCase().includes(teamCandidate.toLowerCase())
+        );
+        if (teamMatch && teamMatch !== opponent) {
+          // Try this as the opponent
+          opponent = teamMatch;
+        }
+      }
+
+      if (!opponent) {
+        // Fallback: use the first team that exists in our teams list
+        opponent = teams[0] || "";
+      }
+
+      try {
+        const simResult = runSimulation(
+          gameData,
+          matchedName,
+          opponent,
+          stat,
+          prop.line,
+          prop.spread ?? undefined,
+          prop.total ?? undefined
+        );
+
+        results.push({
+          playerName: matchedName,
+          apiName: prop.player_name,
+          game: `${awayTeam} @ ${homeTeam}`,
+          gameDate: formatGameDate(prop.commence_time),
+          stat,
+          line: prop.line,
+          projected: simResult.projected,
+          edge: simResult.edge,
+          edgePct: Math.abs(simResult.edge) / Math.max(prop.line, 1),
+          overProb: simResult.overProb,
+          underProb: simResult.underProb,
+          confidence: simResult.confidence,
+          direction: simResult.direction,
+          spread: prop.spread,
+          total: prop.total,
+        });
+      } catch {
+        // Skip props that fail simulation
+      }
+    }
+
+    // Sort by absolute edge descending
+    results.sort((a, b) => Math.abs(b.edge) - Math.abs(a.edge));
+    return results;
+  }, [gameData, propsData]);
+
+  const isLoading = dataLoading || propsLoading;
+
+  return (
+    <>
+      <div className="noise-overlay" />
+      <div className="glow-orb glow-orb-orange" />
+      <div className="glow-orb glow-orb-blue" />
+
+      <div className="max-w-[1200px] mx-auto px-5 py-8 pb-16 relative z-[1]">
+        <header className="text-center mb-6">
+          <h1 className="font-serif text-5xl font-normal tracking-tight gradient-title mb-1.5">
+            NBA Prop Predictor
+          </h1>
+          <p className="text-text3 text-sm font-light tracking-widest">
+            MONTE CARLO SIMULATION · BAYESIAN PROJECTION
+          </p>
+        </header>
+
+        <AppNavigation />
+
+        {isLoading ? (
+          <div className="text-center text-text3 py-20">
+            <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin mx-auto mb-2.5" />
+            {propsLoading ? "Fetching prop lines..." : "Loading data..."}
+          </div>
+        ) : propsError ? (
+          <div className="bg-card border border-border rounded-2xl p-10 text-center">
+            <p className="text-nba-red mb-2">Failed to load prop lines</p>
+            <p className="text-text3 text-sm">{(propsError as Error).message}</p>
+          </div>
+        ) : !gameData ? (
+          <div className="bg-card border border-border rounded-2xl p-10 text-center">
+            <p className="text-text2 mb-4">No game data available yet.</p>
+            <Link to="/admin" className="text-primary hover:underline text-sm">
+              Admin: Upload game data →
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* Filters */}
+            <div className="bg-card border border-border rounded-2xl p-5 mb-5 hover:border-border2 transition-colors">
+              <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">
+                Filters
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
+                  <select
+                    value={statFilter}
+                    onChange={(e) => setStatFilter(e.target.value)}
+                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
+                  >
+                    <option value="">All Stats</option>
+                    {Object.entries(STAT_LABELS).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-text2 mb-1.5">Confidence</label>
+                  <select
+                    value={confidenceFilter}
+                    onChange={(e) => setConfidenceFilter(e.target.value)}
+                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
+                  >
+                    <option value="">All</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-text2 mb-1.5">Min Edge</label>
+                  <input
+                    type="number"
+                    value={minEdge}
+                    onChange={(e) => setMinEdge(parseFloat(e.target.value) || 0)}
+                    placeholder="0"
+                    step="0.5"
+                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Summary */}
+            <div className="flex items-center justify-between mb-4 px-1">
+              <span className="text-text3 text-sm">
+                {rows.length} props analyzed
+                {propsData?.fromCache && (
+                  <span className="text-text3/60 ml-2">· cached</span>
+                )}
+              </span>
+              {rows.length > 0 && (
+                <span className="text-text3 text-xs">
+                  {rows.filter((r) => r.confidence === "high").length} high confidence
+                </span>
+              )}
+            </div>
+
+            <BestBetsTable
+              rows={rows}
+              statFilter={statFilter}
+              confidenceFilter={confidenceFilter}
+              minEdge={minEdge}
+            />
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
+export default BestBets;

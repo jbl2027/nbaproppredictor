@@ -6,6 +6,7 @@ import { SimulationResults } from "@/components/SimulationResults";
 import type { StatType, SimulationResult } from "@/lib/types";
 import { STAT_LABELS } from "@/lib/types";
 import { Link } from "react-router-dom";
+import { AppNavigation } from "@/components/AppNavigation";
 
 const Index = () => {
   const { data: gameData, isLoading: dataLoading } = useGameData();
@@ -66,6 +67,8 @@ const Index = () => {
             MONTE CARLO SIMULATION · BAYESIAN PROJECTION
           </p>
         </header>
+
+        <AppNavigation />
 
         {dataLoading ? (
           <div className="text-center text-text3 py-20">

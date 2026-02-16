@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_props: {
+        Row: {
+          away_team: string
+          bookmaker: string | null
+          commence_time: string
+          created_at: string
+          event_id: string
+          fetched_at: string
+          home_team: string
+          id: string
+          line: number | null
+          over_odds: number | null
+          player_name: string | null
+          prop_type: string
+          spread: number | null
+          stat_type: string | null
+          total: number | null
+          under_odds: number | null
+        }
+        Insert: {
+          away_team: string
+          bookmaker?: string | null
+          commence_time: string
+          created_at?: string
+          event_id: string
+          fetched_at?: string
+          home_team: string
+          id?: string
+          line?: number | null
+          over_odds?: number | null
+          player_name?: string | null
+          prop_type?: string
+          spread?: number | null
+          stat_type?: string | null
+          total?: number | null
+          under_odds?: number | null
+        }
+        Update: {
+          away_team?: string
+          bookmaker?: string | null
+          commence_time?: string
+          created_at?: string
+          event_id?: string
+          fetched_at?: string
+          home_team?: string
+          id?: string
+          line?: number | null
+          over_odds?: number | null
+          player_name?: string | null
+          prop_type?: string
+          spread?: number | null
+          stat_type?: string | null
+          total?: number | null
+          under_odds?: number | null
+        }
+        Relationships: []
+      }
       game_data: {
         Row: {
           created_at: string
