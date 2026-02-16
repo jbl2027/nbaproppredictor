@@ -66,8 +66,8 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
 
         <div className="flex justify-center gap-5 mt-3.5 flex-wrap">
           <InfoChip color="bg-primary" label={`Est. Minutes: ${r.estMins}`} />
-          <InfoChip color="bg-nba-blue" label={`Season Avg: ${r.seasonAvg.toFixed(1)}`} />
-          <InfoChip color="bg-nba-green" label={`L5 Avg: ${r.recentAvg.toFixed(1)}`} />
+          <InfoChip color="bg-nba-blue" label={`Season Avg: ${(r.seasonAvg ?? 0).toFixed(1)}`} />
+          <InfoChip color="bg-nba-green" label={`L5 Avg: ${(r.recentAvg ?? 0).toFixed(1)}`} />
           <InfoChip
             color={r.edge >= 0 ? "bg-nba-green" : "bg-nba-red"}
             label={`Edge: ${r.edge >= 0 ? "+" : ""}${r.edge.toFixed(1)}`}
@@ -114,8 +114,8 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
           </div>
           <table className="w-full text-sm">
             <tbody>
-              <BreakdownRow label="Season Average" value={r.seasonAvg.toFixed(1)} />
-              <BreakdownRow label="Recent Form (L5)" value={r.recentAvg.toFixed(1)} />
+              <BreakdownRow label="Season Average" value={(r.seasonAvg ?? 0).toFixed(1)} />
+              <BreakdownRow label="Recent Form (L5)" value={(r.recentAvg ?? 0).toFixed(1)} />
               <BreakdownRow label="Season Minutes" value={String(r.baseMins)} />
               <BreakdownRow label="Recent Minutes (L5)" value={String(r.recentMins)} />
               <BreakdownRow label="Est. Minutes" value={String(r.estMins)} />
@@ -156,8 +156,8 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
                   <td className="p-1.5 text-text2">{formatGameDate(g.d)}</td>
                   <td className="p-1.5 text-text2">{g.opp}</td>
                   <td className="p-1.5 text-text2">{g.min}</td>
-                  <td className={`p-1.5 ${g[stat] > line ? "text-accent font-semibold" : "text-text2"}`}>
-                    {g[stat]}
+                  <td className={`p-1.5 ${(g[stat] ?? 0) > line ? "text-accent font-semibold" : "text-text2"}`}>
+                    {g[stat] ?? 0}
                   </td>
                 </tr>
               ))}
