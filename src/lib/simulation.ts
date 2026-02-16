@@ -1,4 +1,23 @@
-import type { NBAData, StatType, SimulationResult } from "./types";
+import type { NBAData, StatType, SimulationResult, GameLog } from "./types";
+
+// Helper to get stat value from a game log, computing composites if missing
+function getStatValue(g: GameLog, stat: StatType): number {
+  if (stat === "pra") return (g.pra ?? (g.pts + g.reb + g.ast));
+  if (stat === "pa") return (g.pa ?? (g.pts + g.ast));
+  if (stat === "pr") return (g.pr ?? (g.pts + g.reb));
+  if (stat === "ra") return (g.ra ?? (g.reb + g.ast));
+  return g[stat] ?? 0;
+}
+
+// Helper to get stat from avg/league objects, computing composites if missing
+function getAvgStat(obj: Record<string, number>, stat: StatType): number {
+  if (obj[stat] != null) return obj[stat];
+  if (stat === "pra") return (obj.pts ?? 0) + (obj.reb ?? 0) + (obj.ast ?? 0);
+  if (stat === "pa") return (obj.pts ?? 0) + (obj.ast ?? 0);
+  if (stat === "pr") return (obj.pts ?? 0) + (obj.reb ?? 0);
+  if (stat === "ra") return (obj.reb ?? 0) + (obj.ast ?? 0);
+  return 0;
+}
 
 function randNormal(mean: number, std: number): number {
   let u = 0, v = 0;
@@ -45,10 +64,10 @@ export function runSimulation(
   }
 
   // Season rate
-  const seasonRate = avg[stat] / Math.max(avg.min, 1);
+  const seasonRate = getAvgStat(avg as any, stat) / Math.max(avg.min, 1);
   const recentStat = recentGames.length > 0
-    ? recentGames.reduce((s, g) => s + g[stat], 0) / recentGames.length
-    : avg[stat];
+    ? recentGames.reduce((s, g) => s + getStatValue(g, stat), 0) / recentGames.length
+    : getAvgStat(avg as any, stat);
   const recentRate = recentGames.length > 0
     ? recentStat / Math.max(recentMins, 1)
     : seasonRate;
@@ -64,15 +83,15 @@ export function runSimulation(
   let oppNote = "";
 
   if (oppData && oppData.n >= 2) {
-    const playerVsOppRate = oppData[stat] / Math.max(oppData.min, 1);
+    const playerVsOppRate = getAvgStat(oppData as any, stat) / Math.max(oppData.min, 1);
     const oppHistoryRatio = playerVsOppRate / Math.max(seasonRate, 0.01);
     const oppWeight = Math.min(oppData.n / 8, 0.4);
     oppModifier *= (1 - oppWeight) + oppWeight * oppHistoryRatio;
-    oppNote = `${oppData.n} games vs ${opponent} (avg ${oppData[stat].toFixed(1)})`;
+    oppNote = `${oppData.n} games vs ${opponent} (avg ${getAvgStat(oppData as any, stat).toFixed(1)})`;
   }
 
   if (leagueOpp && leagueAvg) {
-    const defRatio = leagueOpp[stat] / Math.max(leagueAvg[stat], 0.01);
+    const defRatio = getAvgStat(leagueOpp as any, stat) / Math.max(getAvgStat(leagueAvg as any, stat), 0.01);
     oppModifier *= (0.7 + 0.3 * defRatio);
   }
 
@@ -80,10 +99,10 @@ export function runSimulation(
   projectedStat = Math.max(projectedStat, 0);
 
   // Variance estimation
-  const seasonVar = variance[stat];
-  const recentVar = recentGames.reduce((s, g) => s + Math.pow(g[stat] - recentStat, 2), 0) / Math.max(recentGames.length, 1);
-  const formDivergence = Math.abs(recentStat - avg[stat]);
-  const divergenceBoost = 1 + (formDivergence / Math.max(avg[stat], 1)) * 0.3;
+  const seasonVar = getAvgStat(variance as any, stat);
+  const recentVar = recentGames.reduce((s, g) => s + Math.pow(getStatValue(g, stat) - recentStat, 2), 0) / Math.max(recentGames.length, 1);
+  const formDivergence = Math.abs(recentStat - getAvgStat(avg as any, stat));
+  const divergenceBoost = 1 + (formDivergence / Math.max(getAvgStat(avg as any, stat), 1)) * 0.3;
   const blendedVar = (0.4 * seasonVar + 0.6 * recentVar) * divergenceBoost;
   const std = Math.sqrt(Math.max(blendedVar, 0.5));
 
@@ -150,7 +169,7 @@ export function runSimulation(
     estMins: Math.round(estMins * 10) / 10,
     baseMins: Math.round(baseMins * 10) / 10,
     recentMins: Math.round(recentMins * 10) / 10,
-    seasonAvg: avg[stat],
+    seasonAvg: getAvgStat(avg as any, stat),
     recentAvg: recentStat,
     oppModifier: Math.round(oppModifier * 1000) / 1000,
     oppNote,
