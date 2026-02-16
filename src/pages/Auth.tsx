@@ -8,6 +8,7 @@ export default function Auth() {
   const [password, setPassword] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -70,9 +71,29 @@ export default function Auth() {
               />
             </div>
 
+            {isSignUp && (
+              <div className="space-y-3">
+                <div className="bg-surface2 border border-border rounded-[10px] p-4 max-h-48 overflow-y-auto text-xs text-text3 leading-relaxed space-y-2">
+                  <p className="font-semibold text-foreground">By creating an account and using the platform, you acknowledge and agree to the following:</p>
+                  <p>The Platform provides statistical projections, probability estimates, simulations, and analytical tools for informational, educational, and entertainment purposes only. Nothing on this Platform constitutes gambling advice, betting advice, financial advice, legal advice, or investment advice.</p>
+                  <p>All projections are generated from mathematical models using historical data and assumptions. Sports outcomes are inherently unpredictable, and past performance or model outputs do not guarantee future results. You understand that wagering involves financial risk and that you may lose some or all money wagered.</p>
+                  <p>You are solely responsible for your decisions and for complying with all applicable laws in your jurisdiction. By using this Platform, you agree that the platform and its owners are not liable for any losses, damages, or consequences arising from your use of the Platform.</p>
+                </div>
+                <label className="flex items-start gap-2.5 cursor-pointer text-sm text-text2">
+                  <input
+                    type="checkbox"
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                    className="mt-0.5 accent-primary w-4 h-4"
+                  />
+                  <span>I have read and agree to the terms above</span>
+                </label>
+              </div>
+            )}
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || (isSignUp && !agreed)}
               className="w-full py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] disabled:opacity-40"
             >
               {loading ? "..." : isSignUp ? "Sign Up" : "Sign In"}
