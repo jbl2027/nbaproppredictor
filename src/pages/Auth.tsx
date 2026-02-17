@@ -54,7 +54,7 @@ export default function Auth() {
         <div className="w-full max-w-md">
           <div className="flex items-center justify-center gap-3 mb-8">
             <img src={logo} alt="Logo" className="w-11 h-11 rounded-lg" />
-            <h1 className="font-serif text-4xl gradient-title">Log In</h1>
+            <h1 className="font-serif text-4xl gradient-title">{isSignUp ? "Sign Up" : "Log In"}</h1>
           </div>
 
           <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-7 space-y-4">
