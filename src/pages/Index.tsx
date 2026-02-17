@@ -63,8 +63,8 @@ const Index = () => {
         <header className="flex items-center gap-4 mb-10">
           <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
           <div>
-            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">
-              NBA Prop Predictor
+            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">Prop Predictor
+
             </h1>
             <p className="text-text3 text-xs font-light tracking-widest">
               MONTE CARLO SIMULATION · BAYESIAN PROJECTION
@@ -74,20 +74,20 @@ const Index = () => {
 
         <AppNavigation />
 
-        {dataLoading ? (
-          <div className="text-center text-text3 py-20">
+        {dataLoading ?
+        <div className="text-center text-text3 py-20">
             <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin mx-auto mb-2.5" />
             Loading data...
-          </div>
-        ) : !gameData ? (
-          <div className="bg-card border border-border rounded-2xl p-10 text-center">
+          </div> :
+        !gameData ?
+        <div className="bg-card border border-border rounded-2xl p-10 text-center">
             <p className="text-text2 mb-4">No game data available yet.</p>
             <Link to="/admin" className="text-primary hover:underline text-sm">
               Admin: Upload game data →
             </Link>
-          </div>
-        ) : (
-          <>
+          </div> :
+
+        <>
             {/* Input Card */}
             <div className="bg-card border border-border rounded-2xl p-7 mb-5 hover:border-border2 transition-colors">
               <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-5">
@@ -102,105 +102,105 @@ const Index = () => {
                 <div>
                   <label className="block text-xs font-medium text-text2 mb-1.5">Opponent</label>
                   <select
-                    value={opponent}
-                    onChange={(e) => setOpponent(e.target.value)}
-                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
-                  >
+                  value={opponent}
+                  onChange={(e) => setOpponent(e.target.value)}
+                  className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10">
+
                     <option value="">Select team...</option>
-                    {teams.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
+                    {teams.map((t) =>
+                  <option key={t} value={t}>{t}</option>
+                  )}
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-text2 mb-1.5">Prop Stat</label>
                   <select
-                    value={stat}
-                    onChange={(e) => setStat(e.target.value as StatType)}
-                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
-                  >
-                    {Object.entries(STAT_LABELS).map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
-                    ))}
+                  value={stat}
+                  onChange={(e) => setStat(e.target.value as StatType)}
+                  className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10">
+
+                    {Object.entries(STAT_LABELS).map(([k, v]) =>
+                  <option key={k} value={k}>{v}</option>
+                  )}
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-text2 mb-1.5">Game Spread</label>
                   <input
-                    type="number"
-                    value={spread}
-                    onChange={(e) => setSpread(e.target.value)}
-                    placeholder="e.g. -4.5"
-                    step="0.5"
-                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
-                  />
+                  type="number"
+                  value={spread}
+                  onChange={(e) => setSpread(e.target.value)}
+                  placeholder="e.g. -4.5"
+                  step="0.5"
+                  className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10" />
+
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-text2 mb-1.5">Game Total (O/U)</label>
                   <input
-                    type="number"
-                    value={total}
-                    onChange={(e) => setTotal(e.target.value)}
-                    placeholder="e.g. 224.5"
-                    step="0.5"
-                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
-                  />
+                  type="number"
+                  value={total}
+                  onChange={(e) => setTotal(e.target.value)}
+                  placeholder="e.g. 224.5"
+                  step="0.5"
+                  className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10" />
+
                 </div>
 
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-text2 mb-1.5">Prop Line</label>
                   <input
-                    type="number"
-                    value={line}
-                    onChange={(e) => setLine(e.target.value)}
-                    placeholder="e.g. 24.5"
-                    step="0.5"
-                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
-                  />
+                  type="number"
+                  value={line}
+                  onChange={(e) => setLine(e.target.value)}
+                  placeholder="e.g. 24.5"
+                  step="0.5"
+                  className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10" />
+
                 </div>
               </div>
 
               <button
-                onClick={handleRun}
-                disabled={simulating}
-                className="w-full mt-3 py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(200,80%,35%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] active:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
-              >
+              onClick={handleRun}
+              disabled={simulating}
+              className="w-full mt-3 py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(200,80%,35%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] active:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none">
+
                 {simulating ? "Simulating..." : "Run Projection"}
               </button>
 
-              {error && (
-                <div className="bg-nba-red/10 border border-nba-red/20 rounded-[10px] px-4 py-3.5 text-nba-red text-sm mt-3 animate-fade-up">
+              {error &&
+            <div className="bg-nba-red/10 border border-nba-red/20 rounded-[10px] px-4 py-3.5 text-nba-red text-sm mt-3 animate-fade-up">
                   {error}
                 </div>
-              )}
+            }
             </div>
 
             {/* Spinner */}
-            {simulating && (
-              <div className="text-center py-5 text-text3">
+            {simulating &&
+          <div className="text-center py-5 text-text3">
                 <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin mx-auto mb-2.5" />
                 Running 10,000 simulations...
               </div>
-            )}
+          }
 
             {/* Results */}
-            {result && (
-              <SimulationResults
-                result={result}
-                playerName={playerName}
-                opponent={opponent}
-                stat={stat}
-                line={parseFloat(line)}
-              />
-            )}
+            {result &&
+          <SimulationResults
+            result={result}
+            playerName={playerName}
+            opponent={opponent}
+            stat={stat}
+            line={parseFloat(line)} />
+
+          }
           </>
-        )}
+        }
       </div>
-    </>
-  );
+    </>);
+
 };
 
 export default Index;
