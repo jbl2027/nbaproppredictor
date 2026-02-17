@@ -1,18 +1,23 @@
 
 
-## Fix Auth Page Title: Dynamic "Log In" / "Sign Up"
+## Swap Tab Order and Default Route
 
-The page heading is hardcoded to "Log In". It should switch to "Sign Up" when the user toggles to the sign-up form.
+Two small changes to make Best Bets the primary landing page:
 
-### Change
+### 1. Swap tab order (`src/components/AppNavigation.tsx`)
+Reorder the `tabs` array so "Best Bets" comes first (left) and "Predictor" comes second (right).
 
-**File: `src/pages/Auth.tsx`**
+### 2. Swap routes (`src/App.tsx`)
+- Change the Best Bets page to render at `/` (root path)
+- Change the Predictor page to render at `/predictor`
 
-Update the heading text from the static `"Log In"` to a dynamic expression:
+### 3. Update internal links
+- `src/pages/Index.tsx` (Predictor) -- no path references to update
+- `src/pages/BestBets.tsx` -- the admin fallback link (`/admin`) stays the same
+- `src/components/AppNavigation.tsx` -- paths updated in the tabs array to match new routes
 
-```
-{isSignUp ? "Sign Up" : "Log In"}
-```
+### Files Changed
+- `src/components/AppNavigation.tsx` -- reorder tabs, update paths
+- `src/App.tsx` -- swap route paths (`/` for BestBets, `/predictor` for Index)
 
-This is a one-line change on the `<h1>` element (currently around line 57).
-
+No database changes, no new dependencies.
