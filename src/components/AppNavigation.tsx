@@ -1,8 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 
 const tabs = [
-  { label: "Predictor", path: "/" },
-  { label: "Best Bets", path: "/best-bets" },
+  { label: "Best Bets", path: "/" },
+  { label: "Predictor", path: "/predictor" },
 ];
 
 export function AppNavigation() {
