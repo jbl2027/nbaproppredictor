@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { toast } from "sonner";
+import logo from "@/assets/logo.png";
 
 export default function Auth() {
   const [email, setEmail] = useState("");
@@ -51,9 +52,10 @@ export default function Auth() {
 
       <div className="min-h-screen flex items-center justify-center px-5 relative z-[1]">
         <div className="w-full max-w-md">
-          <h1 className="font-serif text-4xl text-center gradient-title mb-8">
-            Log In
-          </h1>
+          <div className="flex items-center justify-center gap-3 mb-8">
+            <img src={logo} alt="Logo" className="w-11 h-11 rounded-lg" />
+            <h1 className="font-serif text-4xl gradient-title">Log In</h1>
+          </div>
 
           <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-7 space-y-4">
             <div>
@@ -102,7 +104,7 @@ export default function Auth() {
             <button
               type="submit"
               disabled={loading || (isSignUp && !agreed)}
-              className="w-full py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] disabled:opacity-40"
+              className="w-full py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(200,80%,35%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] disabled:opacity-40"
             >
               {loading ? "..." : isSignUp ? "Sign Up" : "Sign In"}
             </button>

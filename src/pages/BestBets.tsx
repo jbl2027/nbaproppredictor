@@ -7,6 +7,7 @@ import { runSimulation } from "@/lib/simulation";
 import { BestBetsTable, type BestBetRow } from "@/components/BestBetsTable";
 import { AppNavigation } from "@/components/AppNavigation";
 import { STAT_LABELS, type StatType } from "@/lib/types";
+import logo from "@/assets/logo.png";
 
 function formatGameDate(dateStr: string): string {
   const d = new Date(dateStr);
@@ -134,13 +135,16 @@ const BestBets = () => {
       <div className="glow-orb glow-orb-blue" />
 
       <div className="max-w-[1200px] mx-auto px-5 py-8 pb-16 relative z-[1]">
-        <header className="text-center mb-6">
-          <h1 className="font-serif text-5xl font-normal tracking-tight gradient-title mb-1.5">
-            NBA Prop Predictor
-          </h1>
-          <p className="text-text3 text-sm font-light tracking-widest">
-            MONTE CARLO SIMULATION · BAYESIAN PROJECTION
-          </p>
+        <header className="flex items-center gap-4 mb-6">
+          <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
+          <div>
+            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">
+              NBA Prop Predictor
+            </h1>
+            <p className="text-text3 text-xs font-light tracking-widest">
+              MONTE CARLO SIMULATION · BAYESIAN PROJECTION
+            </p>
+          </div>
         </header>
 
         <AppNavigation />

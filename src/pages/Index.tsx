@@ -7,6 +7,7 @@ import type { StatType, SimulationResult } from "@/lib/types";
 import { STAT_LABELS } from "@/lib/types";
 import { Link } from "react-router-dom";
 import { AppNavigation } from "@/components/AppNavigation";
+import logo from "@/assets/logo.png";
 
 const Index = () => {
   const { data: gameData, isLoading: dataLoading } = useGameData();
@@ -59,13 +60,16 @@ const Index = () => {
       <div className="glow-orb glow-orb-blue" />
 
       <div className="max-w-[1000px] mx-auto px-5 py-8 pb-16 relative z-[1]">
-        <header className="text-center mb-10">
-          <h1 className="font-serif text-5xl font-normal tracking-tight gradient-title mb-1.5">
-            NBA Prop Predictor
-          </h1>
-          <p className="text-text3 text-sm font-light tracking-widest">
-            MONTE CARLO SIMULATION · BAYESIAN PROJECTION
-          </p>
+        <header className="flex items-center gap-4 mb-10">
+          <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
+          <div>
+            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">
+              NBA Prop Predictor
+            </h1>
+            <p className="text-text3 text-xs font-light tracking-widest">
+              MONTE CARLO SIMULATION · BAYESIAN PROJECTION
+            </p>
+          </div>
         </header>
 
         <AppNavigation />
@@ -162,7 +166,7 @@ const Index = () => {
               <button
                 onClick={handleRun}
                 disabled={simulating}
-                className="w-full mt-3 py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] active:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
+                className="w-full mt-3 py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(200,80%,35%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] active:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
               >
                 {simulating ? "Simulating..." : "Run Projection"}
               </button>
