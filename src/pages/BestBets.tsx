@@ -51,36 +51,45 @@ const BestBets = () => {
       const player = gameData.players[matchedName];
       if (!player) continue;
 
-      // Try to figure out which team the player is on and who the opponent is
       const homeTeam = prop.home_team;
       const awayTeam = prop.away_team;
-      const teams = gameData.teams;
 
-      // Find matching team abbreviations
+      // Determine opponent by checking which game team appears
+      // in the player's recent opponents list
+      const recentOpps = (player.recent?.slice(0, 10) || []).map(g => g.opp.toLowerCase());
+
+      const homeMatches = recentOpps.some(opp =>
+        homeTeam.toLowerCase().includes(opp) || opp.includes(homeTeam.toLowerCase())
+      );
+      const awayMatches = recentOpps.some(opp =>
+        awayTeam.toLowerCase().includes(opp) || opp.includes(awayTeam.toLowerCase())
+      );
+
       let opponent = "";
-      const playerTeams = player.recent?.slice(0, 5).map((g) => g.opp) || [];
-
-      // Check if either game team is NOT in the player's recent opponents
-      // (meaning the player is on that team, and the other team is the opponent)
-      const homeInRecent = playerTeams.some((t) => homeTeam.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(homeTeam.toLowerCase()));
-      const awayInRecent = playerTeams.some((t) => awayTeam.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(awayTeam.toLowerCase()));
-
-      // Simple heuristic: try both teams, use whichever exists in our dataset
-      for (const teamCandidate of [homeTeam, awayTeam]) {
-        const teamMatch = teams.find(
-          (t) => t.toLowerCase() === teamCandidate.toLowerCase() ||
-          teamCandidate.toLowerCase().includes(t.toLowerCase()) ||
-          t.toLowerCase().includes(teamCandidate.toLowerCase())
-        );
-        if (teamMatch && teamMatch !== opponent) {
-          // Try this as the opponent
-          opponent = teamMatch;
+      if (homeMatches && !awayMatches) {
+        opponent = gameData.teams.find(t =>
+          t.toLowerCase().includes(homeTeam.toLowerCase()) ||
+          homeTeam.toLowerCase().includes(t.toLowerCase())
+        ) || homeTeam;
+      } else if (awayMatches && !homeMatches) {
+        opponent = gameData.teams.find(t =>
+          t.toLowerCase().includes(awayTeam.toLowerCase()) ||
+          awayTeam.toLowerCase().includes(t.toLowerCase())
+        ) || awayTeam;
+      } else {
+        for (const teamCandidate of [homeTeam, awayTeam]) {
+          const found = gameData.teams.find(t =>
+            t.toLowerCase() === teamCandidate.toLowerCase() ||
+            teamCandidate.toLowerCase().includes(t.toLowerCase()) ||
+            t.toLowerCase().includes(teamCandidate.toLowerCase())
+          );
+          if (found) { opponent = found; break; }
         }
       }
 
       if (!opponent) {
         // Fallback: use the first team that exists in our teams list
-        opponent = teams[0] || "";
+        opponent = gameData.teams[0] || "";
       }
 
       try {
