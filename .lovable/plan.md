@@ -1,23 +1,45 @@
 
 
-## Default Sort: Confidence then Probability
+## Add Logo and Recolor UI to Match
 
-Currently the table defaults to sorting by edge (descending). This change will make it sort by **confidence (high to low)** first, then by **probability (high to low)** within each confidence tier.
+The logo features a dark navy background with a gradient bar chart in **blue, cyan/teal, and green** tones with a white arrow. The current UI uses an **orange** primary color scheme -- this plan shifts everything to a **blue-teal** palette that matches the logo.
 
-### Changes
+### 1. Add Logo to Top-Left
 
-**File: `src/components/BestBetsTable.tsx`**
-- Change default `sortKey` from `"edge"` to `"confidence"`
-- Update the sorting logic so that when sorting by confidence, ties are broken by probability (max of overProb/underProb, descending)
+- Copy the uploaded image to `src/assets/logo.png`
+- Update the header in `Index.tsx`, `BestBets.tsx`, and `Auth.tsx` to show the logo in the top-left, with the title beside it (instead of centered-only)
+- The header layout becomes: `[logo] [title + subtitle]` left-aligned, with navigation below
 
-**File: `src/pages/BestBets.tsx`**
-- Change the pre-sort in the `useMemo` from sorting by absolute edge to sorting by confidence (high > medium > low), then by probability descending — so the rows arrive in the correct default order
+### 2. Recolor the CSS Variables (`src/index.css`)
 
-### Technical Detail
-The confidence order map already exists (`{ high: 3, medium: 2, low: 1 }`). The sort comparator for the `"confidence"` key will become:
-```text
-1. Compare confidence tier (high=3, medium=2, low=1) descending
-2. If tied, compare max(overProb, underProb) descending
-```
+Shift from orange (hue 24) to a blue-teal scheme:
 
-No new files, no database changes, no new dependencies.
+| Variable | Current (Orange) | New (Blue-Teal) |
+|----------|-----------------|-----------------|
+| `--primary` | `24 95% 53%` | `200 80% 50%` (bright blue) |
+| `--accent` | `24 90% 60%` | `170 70% 50%` (teal/cyan) |
+| `--ring` | `24 95% 53%` | `200 80% 50%` |
+| `--sidebar-primary` | `24 95% 53%` | `200 80% 50%` |
+| `--sidebar-ring` | `24 95% 53%` | `200 80% 50%` |
+| `--nba-blue` | kept | kept |
+| `--nba-green` | kept | kept |
+
+### 3. Update Hardcoded Orange References
+
+- **`Index.tsx`** and **`Auth.tsx`**: The "Run Projection" and "Sign In" buttons use `from-primary to-[hsl(24,90%,42%)]` -- update the gradient stop to match the new blue hue (`hsl(200,80%,35%)`)
+- **`src/index.css`**: Update `.glow-orb-orange` class to use the new primary blue color
+- **`.gradient-title`**: Update gradient from foreground-to-accent to use the new teal accent
+
+### 4. Files Changed
+
+- `src/assets/logo.png` (new -- copied from upload)
+- `src/index.css` -- CSS variable recolor + glow orb update
+- `src/pages/Index.tsx` -- logo in header, button gradient fix
+- `src/pages/BestBets.tsx` -- logo in header
+- `src/pages/Auth.tsx` -- logo on auth page, button gradient fix
+- `src/components/AppNavigation.tsx` -- no changes needed (uses `bg-primary` which auto-updates)
+
+### Technical Details
+
+The recolor is almost entirely CSS-variable-driven, so most components (cards, badges, borders, nav tabs, spinner) update automatically. Only the few hardcoded `hsl(24,...)` gradient stops in button styles need manual updates.
+
