@@ -69,8 +69,8 @@ const BestBets = () => {
       for (const teamCandidate of [homeTeam, awayTeam]) {
         const teamMatch = teams.find(
           (t) => t.toLowerCase() === teamCandidate.toLowerCase() ||
-            teamCandidate.toLowerCase().includes(t.toLowerCase()) ||
-            t.toLowerCase().includes(teamCandidate.toLowerCase())
+          teamCandidate.toLowerCase().includes(t.toLowerCase()) ||
+          t.toLowerCase().includes(teamCandidate.toLowerCase())
         );
         if (teamMatch && teamMatch !== opponent) {
           // Try this as the opponent
@@ -109,16 +109,16 @@ const BestBets = () => {
           confidence: simResult.confidence,
           direction: simResult.direction,
           spread: prop.spread,
-          total: prop.total,
+          total: prop.total
         });
       } catch {
-        // Skip props that fail simulation
-      }
-    }
 
-    // Sort by confidence (high>medium>low), then probability descending
-    const confOrder = { high: 3, medium: 2, low: 1 };
-    results.sort((a, b) => {
+
+
+
+        // Skip props that fail simulation
+      }} // Sort by confidence (high>medium>low), then probability descending
+    const confOrder = { high: 3, medium: 2, low: 1 };results.sort((a, b) => {
       const c = confOrder[b.confidence] - confOrder[a.confidence];
       if (c !== 0) return c;
       return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
@@ -138,8 +138,8 @@ const BestBets = () => {
         <header className="flex items-center gap-4 mb-6">
           <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
           <div>
-            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">
-              NBA Prop Predictor
+            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">Prop Predictor
+
             </h1>
             <p className="text-text3 text-xs font-light tracking-widest">
               MONTE CARLO SIMULATION · BAYESIAN PROJECTION
@@ -149,25 +149,25 @@ const BestBets = () => {
 
         <AppNavigation />
 
-        {isLoading ? (
-          <div className="text-center text-text3 py-20">
+        {isLoading ?
+        <div className="text-center text-text3 py-20">
             <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin mx-auto mb-2.5" />
             {propsLoading ? "Fetching prop lines..." : "Loading data..."}
-          </div>
-        ) : propsError ? (
-          <div className="bg-card border border-border rounded-2xl p-10 text-center">
+          </div> :
+        propsError ?
+        <div className="bg-card border border-border rounded-2xl p-10 text-center">
             <p className="text-nba-red mb-2">Failed to load prop lines</p>
             <p className="text-text3 text-sm">{(propsError as Error).message}</p>
-          </div>
-        ) : !gameData ? (
-          <div className="bg-card border border-border rounded-2xl p-10 text-center">
+          </div> :
+        !gameData ?
+        <div className="bg-card border border-border rounded-2xl p-10 text-center">
             <p className="text-text2 mb-4">No game data available yet.</p>
             <Link to="/admin" className="text-primary hover:underline text-sm">
               Admin: Upload game data →
             </Link>
-          </div>
-        ) : (
-          <>
+          </div> :
+
+        <>
             {/* Filters */}
             <div className="bg-card border border-border rounded-2xl p-5 mb-5 hover:border-border2 transition-colors">
               <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">
@@ -177,23 +177,23 @@ const BestBets = () => {
                 <div>
                   <label className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
                   <select
-                    value={statFilter}
-                    onChange={(e) => setStatFilter(e.target.value)}
-                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
-                  >
+                  value={statFilter}
+                  onChange={(e) => setStatFilter(e.target.value)}
+                  className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+
                     <option value="">All Stats</option>
-                    {Object.entries(STAT_LABELS).map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
-                    ))}
+                    {Object.entries(STAT_LABELS).map(([k, v]) =>
+                  <option key={k} value={k}>{v}</option>
+                  )}
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-text2 mb-1.5">Confidence</label>
                   <select
-                    value={confidenceFilter}
-                    onChange={(e) => setConfidenceFilter(e.target.value)}
-                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
-                  >
+                  value={confidenceFilter}
+                  onChange={(e) => setConfidenceFilter(e.target.value)}
+                  className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+
                     <option value="">All</option>
                     <option value="high">High</option>
                     <option value="medium">Medium</option>
@@ -203,13 +203,13 @@ const BestBets = () => {
                 <div>
                   <label className="block text-xs font-medium text-text2 mb-1.5">Min Edge</label>
                   <input
-                    type="number"
-                    value={minEdge}
-                    onChange={(e) => setMinEdge(parseFloat(e.target.value) || 0)}
-                    placeholder="0"
-                    step="0.5"
-                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
-                  />
+                  type="number"
+                  value={minEdge}
+                  onChange={(e) => setMinEdge(parseFloat(e.target.value) || 0)}
+                  placeholder="0"
+                  step="0.5"
+                  className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm" />
+
                 </div>
               </div>
             </div>
@@ -218,37 +218,37 @@ const BestBets = () => {
             <div className="flex items-center justify-between mb-4 px-1">
               <span className="text-text3 text-sm">
                 {rows.length} props analyzed
-                {propsData?.lastUpdated && (
-                  <span className="text-text3/60 ml-2">
+                {propsData?.lastUpdated &&
+              <span className="text-text3/60 ml-2">
                     · updated {new Date(propsData.lastUpdated).toLocaleString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, month: "short", day: "numeric" })}
                   </span>
-                )}
+              }
               </span>
-              {rows.length > 0 && (
-                <span className="text-text3 text-xs">
+              {rows.length > 0 &&
+            <span className="text-text3 text-xs">
                   {rows.filter((r) => r.confidence === "high").length} high confidence
                 </span>
-              )}
+            }
             </div>
 
-            {rows.length === 0 && !propsData?.props?.length && (
-              <div className="bg-card border border-border rounded-2xl p-10 text-center mb-5">
+            {rows.length === 0 && !propsData?.props?.length &&
+          <div className="bg-card border border-border rounded-2xl p-10 text-center mb-5">
                 <p className="text-text2 mb-2">No upcoming games with prop lines available</p>
                 <p className="text-text3 text-sm">Lines are refreshed daily at 12:00 PM, 5:30 PM, and 9:00 PM ET.</p>
               </div>
-            )}
+          }
 
             <BestBetsTable
-              rows={rows}
-              statFilter={statFilter}
-              confidenceFilter={confidenceFilter}
-              minEdge={minEdge}
-            />
+            rows={rows}
+            statFilter={statFilter}
+            confidenceFilter={confidenceFilter}
+            minEdge={minEdge} />
+
           </>
-        )}
+        }
       </div>
-    </>
-  );
+    </>);
+
 };
 
 export default BestBets;
