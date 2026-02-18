@@ -8,6 +8,7 @@ import { BestBetsTable, type BestBetRow } from "@/components/BestBetsTable";
 import { AppNavigation } from "@/components/AppNavigation";
 import { STAT_LABELS, type StatType } from "@/lib/types";
 import logo from "@/assets/logo.png";
+import { Instagram } from "lucide-react";
 
 function formatGameDate(dateStr: string): string {
   const d = new Date(dateStr);
@@ -150,12 +151,20 @@ const BestBets = () => {
           <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
           <div>
             <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">Prop Predictor
-
             </h1>
             <p className="text-text3 text-xs font-light tracking-widest">
               MONTE CARLO SIMULATION · BAYESIAN PROJECTION
             </p>
           </div>
+          <a
+            href="https://www.instagram.com/prop.predictor/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-auto text-text3 hover:text-foreground transition-colors"
+            aria-label="Instagram"
+          >
+            <Instagram size={22} />
+          </a>
         </header>
 
         <AppNavigation />
