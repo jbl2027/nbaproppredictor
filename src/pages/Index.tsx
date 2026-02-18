@@ -8,7 +8,9 @@ import { STAT_LABELS } from "@/lib/types";
 import { Link } from "react-router-dom";
 import { AppNavigation } from "@/components/AppNavigation";
 import logo from "@/assets/logo.png";
-import { Instagram } from "lucide-react";
+import { Instagram, Info } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { InfoModalContent } from "@/components/InfoModalContent";
 
 const Index = () => {
   const { data: gameData, isLoading: dataLoading } = useGameData();
@@ -21,6 +23,7 @@ const Index = () => {
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [error, setError] = useState("");
   const [simulating, setSimulating] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const players = gameData ? Object.keys(gameData.players).sort() : [];
   const teams = gameData?.teams ?? [];
@@ -70,16 +73,34 @@ const Index = () => {
               MONTE CARLO SIMULATION · BAYESIAN PROJECTION
             </p>
           </div>
-          <a
-            href="https://www.instagram.com/prop.predictor/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto text-text3 hover:text-foreground transition-colors"
-            aria-label="Instagram"
-          >
-            <Instagram size={22} />
-          </a>
+          <div className="ml-auto flex items-center gap-3">
+            <button
+              onClick={() => setInfoOpen(true)}
+              className="text-text3 hover:text-foreground transition-colors"
+              aria-label="How it works"
+            >
+              <Info size={22} />
+            </button>
+            <a
+              href="https://www.instagram.com/prop.predictor/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-text3 hover:text-foreground transition-colors"
+              aria-label="Instagram"
+            >
+              <Instagram size={22} />
+            </a>
+          </div>
         </header>
+
+        <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
+          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="font-serif text-2xl font-normal gradient-title">How Prop Predictor Works</DialogTitle>
+            </DialogHeader>
+            <InfoModalContent />
+          </DialogContent>
+        </Dialog>
 
         <AppNavigation />
 
