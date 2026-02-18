@@ -8,7 +8,9 @@ import { BestBetsTable, type BestBetRow } from "@/components/BestBetsTable";
 import { AppNavigation } from "@/components/AppNavigation";
 import { STAT_LABELS, type StatType } from "@/lib/types";
 import logo from "@/assets/logo.png";
-import { Instagram } from "lucide-react";
+import { Instagram, Info } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { InfoModalContent } from "@/components/InfoModalContent";
 
 function formatGameDate(dateStr: string): string {
   const d = new Date(dateStr);
@@ -29,6 +31,7 @@ const BestBets = () => {
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [minEdge, setMinEdge] = useState(0);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const rows: BestBetRow[] = useMemo(() => {
     if (!gameData || !propsData?.props?.length) return [];
@@ -156,16 +159,34 @@ const BestBets = () => {
               MONTE CARLO SIMULATION · BAYESIAN PROJECTION
             </p>
           </div>
-          <a
-            href="https://www.instagram.com/prop.predictor/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto text-text3 hover:text-foreground transition-colors"
-            aria-label="Instagram"
-          >
-            <Instagram size={22} />
-          </a>
+          <div className="ml-auto flex items-center gap-3">
+            <button
+              onClick={() => setInfoOpen(true)}
+              className="text-text3 hover:text-foreground transition-colors"
+              aria-label="How it works"
+            >
+              <Info size={22} />
+            </button>
+            <a
+              href="https://www.instagram.com/prop.predictor/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-text3 hover:text-foreground transition-colors"
+              aria-label="Instagram"
+            >
+              <Instagram size={22} />
+            </a>
+          </div>
         </header>
+
+        <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
+          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="font-serif text-2xl font-normal gradient-title">How Prop Predictor Works</DialogTitle>
+            </DialogHeader>
+            <InfoModalContent />
+          </DialogContent>
+        </Dialog>
 
         <AppNavigation />
 
