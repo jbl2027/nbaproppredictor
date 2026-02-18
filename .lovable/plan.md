@@ -1,16 +1,31 @@
 
-## Add 90% Probability Cap to Best Bets
+## Add Instagram Icon to Header
 
-Simple one-line guard in `src/pages/BestBets.tsx`. After the simulation runs and before pushing to `results`, skip any row where the winning probability is 90% or higher.
+Both pages (`src/pages/BestBets.tsx` and `src/pages/Index.tsx`) have a `<header>` element with `flex items-center gap-4 mb-X`. The plan is to add an Instagram link that floats to the far right using `ml-auto`.
 
-### File Changed
+### Changes
 
-**`src/pages/BestBets.tsx`** -- Inside the `try` block, after `runSimulation` returns `simResult`, add:
+**`src/pages/BestBets.tsx`** and **`src/pages/Index.tsx`**
 
-```typescript
-if (simResult.overProb >= 0.90 || simResult.underProb >= 0.90) continue;
+In each file:
+1. Import `Instagram` from `lucide-react`
+2. In the `<header>` element, add an `<a>` tag after the title `<div>` with `ml-auto` to push it to the right:
+
+```tsx
+import { Instagram } from "lucide-react";
+
+// Inside <header>:
+<a
+  href="https://www.instagram.com/prop.predictor/"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="ml-auto text-text3 hover:text-foreground transition-colors"
+  aria-label="Instagram"
+>
+  <Instagram size={22} />
+</a>
 ```
 
-This filters out any prop where the model is 90%+ confident in one direction -- these are almost certainly data artifacts (near-zero variance, sparse game logs, etc.) rather than genuine edges.
+### No other files changed
 
-No changes to the simulation engine or any other file.
+The `AppNavigation` component sits below the header, so no changes needed there.
