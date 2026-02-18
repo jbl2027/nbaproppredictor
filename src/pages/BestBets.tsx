@@ -103,6 +103,8 @@ const BestBets = () => {
           prop.total ?? undefined
         );
 
+        if (simResult.overProb >= 0.90 || simResult.underProb >= 0.90) continue;
+
         results.push({
           playerName: matchedName,
           apiName: prop.player_name,
