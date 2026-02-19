@@ -96,6 +96,16 @@ const BestBets = () => {
         opponent = gameData.teams[0] || "";
       }
 
+      // prop.spread is always stored as the HOME team's spread.
+      // If the opponent is the home team, the player is on the away team → flip the sign.
+      const opponentIsHomeTeam =
+        homeTeam.toLowerCase().includes(opponent.toLowerCase()) ||
+        opponent.toLowerCase().includes(homeTeam.toLowerCase());
+
+      const playerSpread = prop.spread != null
+        ? (opponentIsHomeTeam ? -prop.spread : prop.spread)
+        : undefined;
+
       try {
         const simResult = runSimulation(
           gameData,
@@ -103,7 +113,7 @@ const BestBets = () => {
           opponent,
           stat,
           prop.line,
-          prop.spread ?? undefined,
+          playerSpread,
           prop.total ?? undefined
         );
 
@@ -123,7 +133,7 @@ const BestBets = () => {
           underProb: simResult.underProb,
           confidence: simResult.confidence,
           direction: simResult.direction,
-          spread: prop.spread,
+          spread: playerSpread ?? null,
           total: prop.total
         });
       } catch {
