@@ -132,20 +132,23 @@ export function runSimulation(
   const leagueOpp = data.opp_defense[opponent];
   const oppData = vs_opp[opponent];
 
+  // Filter out 0-minute DNP games for all calculations
+  const recentPlayed = recent.filter(g => g.min > 0);
+
   // Minutes estimation
   const baseMins = avg.min;
-  const recentGames = recent.slice(0, 5);
+  const recentGames = recentPlayed.slice(0, 5);
   const recentMins = recentGames.length > 0
     ? recentGames.reduce((s, g) => s + g.min, 0) / recentGames.length
     : baseMins;
 
-  // Return risk detection
-  const { returnRisk, daysSinceLastGame, hasReturnGame } = detectReturnRisk(recent);
+  // Return risk detection (use played games so DNPs don't reset absence counter)
+  const { returnRisk, daysSinceLastGame, hasReturnGame } = detectReturnRisk(recentPlayed);
   let returnMinsMult = 1;
   let estMins: number;
 
   if (returnRisk) {
-    const returnBaseline = computeReturnBaseline(recent, hasReturnGame);
+    const returnBaseline = computeReturnBaseline(recentPlayed, hasReturnGame);
     const absenceWeeks = daysSinceLastGame / 7;
     const absenceHaircut = clamp(1 - (absenceWeeks - 1) * 0.025, 0.88, 1.0);
     estMins = returnBaseline * absenceHaircut;
