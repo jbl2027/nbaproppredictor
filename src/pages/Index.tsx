@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useGameData } from "@/hooks/useGameData";
+import { useInjuries } from "@/hooks/useInjuries";
 import { runSimulation } from "@/lib/simulation";
 import { PlayerSearch } from "@/components/PlayerSearch";
 import { SimulationResults } from "@/components/SimulationResults";
@@ -14,6 +15,7 @@ import { InfoModalContent } from "@/components/InfoModalContent";
 
 const Index = () => {
   const { data: gameData, isLoading: dataLoading } = useGameData();
+  const { injuries } = useInjuries();
   const [playerName, setPlayerName] = useState("");
   const [opponent, setOpponent] = useState("");
   const [stat, setStat] = useState<StatType>("pts");
@@ -47,7 +49,8 @@ const Index = () => {
           stat,
           parseFloat(line),
           spread ? parseFloat(spread) : undefined,
-          total ? parseFloat(total) : undefined
+          total ? parseFloat(total) : undefined,
+          injuries
         );
         setResult(r);
       } catch (e: any) {

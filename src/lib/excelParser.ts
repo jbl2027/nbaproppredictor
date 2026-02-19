@@ -210,10 +210,86 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
     };
   }
 
+  // Derive rosters: group players who share the same (date, opponent) — they're teammates
+  const dateOppGroups: Record<string, Set<string>> = {};
+  for (const [name, games] of Object.entries(playerGames)) {
+    for (const g of games) {
+      const key = `${g.d}|${g.opp}`;
+      if (!dateOppGroups[key]) dateOppGroups[key] = new Set();
+      dateOppGroups[key].add(name);
+    }
+  }
+
+  // Count co-occurrences to find teammates
+  const coCount: Record<string, Record<string, number>> = {};
+  for (const group of Object.values(dateOppGroups)) {
+    const members = Array.from(group);
+    for (const p of members) {
+      if (!coCount[p]) coCount[p] = {};
+      for (const q of members) {
+        if (p !== q) coCount[p][q] = (coCount[p][q] || 0) + 1;
+      }
+    }
+  }
+
+  // Assign players to teams using their most common opponents as team identifiers
+  // Players who share the most games together are on the same team
+  const playerTeamMap: Record<string, string> = {};
+  const teamPlayersMap: Record<string, Set<string>> = {};
+
+  // Use the opponent each player faces most often as a proxy, then group players sharing opponents
+  for (const name of Object.keys(players)) {
+    const pGames = playerGames[name] || [];
+    // The team a player is on = NOT the opponents. Derive from co-occurrence clusters.
+    // Simple approach: find the player's most frequent co-players, form a cluster
+    if (playerTeamMap[name]) continue;
+
+    // BFS to find all teammates
+    const cluster = new Set<string>([name]);
+    const queue = [name];
+    while (queue.length > 0) {
+      const cur = queue.pop()!;
+      const peers = coCount[cur] || {};
+      for (const [peer, count] of Object.entries(peers)) {
+        if (!cluster.has(peer) && count >= 3 && players[peer]) {
+          cluster.add(peer);
+          queue.push(peer);
+        }
+      }
+    }
+
+    // Determine team name: use the most common opponent across cluster members' games
+    // Actually, we need the team name. Since we don't have it directly, use a heuristic:
+    // The team is identified by the set of opponents they face. Pick the cluster's "identity"
+    // by finding which team from `teamsSet` is NOT in their opponents list.
+    const clusterOpps = new Set<string>();
+    for (const p of cluster) {
+      for (const g of (playerGames[p] || [])) {
+        clusterOpps.add(g.opp);
+      }
+    }
+    // The team name = one of the teams that this cluster never faces (i.e., their own team)
+    const possibleTeams = Array.from(teamsSet).filter(t => !clusterOpps.has(t));
+    const teamName = possibleTeams.length > 0 ? possibleTeams[0] : `Team_${Object.keys(teamPlayersMap).length + 1}`;
+
+    if (!teamPlayersMap[teamName]) teamPlayersMap[teamName] = new Set();
+    for (const p of cluster) {
+      playerTeamMap[p] = teamName;
+      teamPlayersMap[teamName].add(p);
+    }
+  }
+
+  const rosters: Record<string, string[]> = {};
+  for (const [team, members] of Object.entries(teamPlayersMap)) {
+    rosters[team] = Array.from(members).sort();
+  }
+
   return {
     players,
     teams: Array.from(teamsSet).sort(),
     league_avg,
     opp_defense,
+    rosters,
+    player_teams: playerTeamMap,
   };
 }

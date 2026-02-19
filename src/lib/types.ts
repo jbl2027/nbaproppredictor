@@ -67,6 +67,19 @@ export interface NBAData {
   teams: string[];
   league_avg: LeagueAvg;
   opp_defense: OppDefense;
+  rosters: Record<string, string[]>;
+  player_teams: Record<string, string>;
+}
+
+export interface InjuryReport {
+  id: string;
+  player_name: string;
+  team: string;
+  status: string;
+  game_date: string;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
 }
 
 export type StatType = "pts" | "reb" | "ast" | "3pm" | "pra" | "pa" | "pr" | "ra";
@@ -109,4 +122,6 @@ export interface SimulationResult {
   returnRisk: boolean;
   daysSinceLastGame: number;
   returnMinsMult: number;
+  injuryBoost: number;
+  injuryNote: string;
 }
