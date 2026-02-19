@@ -1,89 +1,124 @@
 
-## Fix Spread Sign for Player's Team in Best Bets
+## Blowout Risk: Spread-Based Minute Projection Improvement
 
-### The Root Cause
+### What This Solves
 
-The `fetch-player-props` edge function stores the **home team's spread** in the `daily_props.spread` column (e.g., `+3.5` if the home team is the underdog). This single value is used for every player in that game, regardless of whether the player is on the home or away team.
+Currently, the spread only adjusts a `paceMultiplier` (a small ±10% cap on the overall stat projection). It does not account for **blowout risk** — the most important game-script effect a large spread creates: starters getting pulled early while bench players log unexpected minutes.
 
-In `BestBets.tsx`, this raw `prop.spread` is passed directly into `runSimulation()`. The simulation engine interprets a **negative spread as "player is on the favorite"** and a **positive spread as "player is on the underdog"** — which is only correct for home team players. Away team players get the wrong sign, causing the spread adjustment to push the projection in the wrong direction.
+This change replaces the crude pace adjustment with a smarter, player-role-aware minute adjustment that scales continuously with spread size.
 
-When users manually enter a spread in the Predictor tab, they naturally enter it from their player's perspective (e.g., `-4.5` if their player's team is favored), so that always works correctly. This is the source of the discrepancy.
+---
 
-### Example
+### How It Works: The Two-Layer Logic
 
-- Game: Indiana Pacers (away) @ Washington Wizards (home)
-- Stored spread: `+3.5` (Wizards are home underdogs)
-- A Wizards player gets `+3.5` — correct, they're the underdog
-- A Pacers player also gets `+3.5` — **wrong**, Pacers are the favorite and should get `-3.5`
+**Layer 1 — Classify the Player's Role**
 
-### The Fix
+Since there's no lineup data, role is inferred algorithmically from two signals in the dataset:
 
-In `BestBets.tsx`, after determining which team the player is on (home or away), **flip the spread sign** if the player is on the **away team**, because the stored spread is always the home team's point.
+| Tier | Label | Criteria |
+|---|---|---|
+| Core Rotation | "Starter-level" | avg minutes ≥ 30 AND recent mins ≥ 28 |
+| Strong Rotation | "Key bench" | avg minutes 26–29 |
+| Bench / Secondary | "Bench" | avg minutes < 26 |
 
-**Step 1: Determine player's team** — The opponent-detection logic already figures out which team is the opponent. So the player's own team is the *other* team in the game.
+Both season `avg.min` and recent L5 `recentMins` are factored in so a player who has recently been pulled back gets classified correctly.
 
-**Step 2: Calculate player-perspective spread** — If the player is on the away team, negate the home team's spread. If on the home team, use it as-is.
+**Layer 2 — Apply Spread-Scaled Minute Adjustment**
 
+The spread passed into `runSimulation` is always from the player's team's perspective (already correctly signed after the prior fix):
+- **Negative spread** = player's team is the **favorite**
+- **Positive spread** = player's team is the **underdog**
+
+The blowout adjustment multiplier is computed as a smooth continuous function of spread size (no binary cutoffs):
+
+```text
+absSpread = |spread|
+
+For FAVORITES (spread < 0):
+  Core Rotation:   mild reduction starting at |spread| ≥ 8, scaling to -12% at |spread| = 20
+  Strong Rotation: smaller reduction, max -6% at |spread| = 20
+  Bench:           increase in minutes, up to +10% at |spread| = 20 (garbage time)
+
+For UNDERDOGS (spread > 0):
+  Core Rotation:   slight reduction starting at |spread| ≥ 10, max -6% at |spread| = 20
+  Strong Rotation: no change or very slight reduction (-3% max)
+  Bench:           no change (underdogs rarely have clean garbage time runs)
 ```
-// prop.spread = home team's spread (e.g., +3.5 = home team is underdog)
-// If player is on the HOME team → use prop.spread directly
-// If player is on the AWAY team → use -prop.spread (flip it)
+
+The adjustment is a smooth linear ramp (not binary thresholds) clamped at the limits above, so a spread of -12 produces more adjustment than -8 but less than -15.
+
+**Example formulas (favorites):**
+```ts
+// Core rotation on a -15 favorite:
+// blowoutAdj = 1 - clamp((15 - 7) / 13, 0, 1) * 0.12  →  ~0.926 (−7.4% minutes)
+
+// Bench on a -15 favorite:
+// blowoutAdj = 1 + clamp((15 - 7) / 13, 0, 1) * 0.10  →  ~1.062 (+6.2% minutes)
 ```
 
-**Step 3: Also store the home/away identifier on each `BestBetRow`** (optional for display, but good for debugging)
+The adjusted minutes are then used to drive the stat projection, since all stats flow through `blendedRate * estMins`.
+
+---
 
 ### Files Changed
 
-**`src/pages/BestBets.tsx`**
+**`src/lib/simulation.ts`** — Core logic
 
-After the opponent detection block (lines ~54–97), add logic to determine if the player is a home or away team player:
+1. Add a helper function `classifyRotationTier(baseMins, recentMins)` that returns `"core" | "strong" | "bench"`.
 
-```tsx
-// Determine if the player's team is home or away
-// "opponent" is the team the player is NOT on
-// So we compare opponent against homeTeam/awayTeam to figure out which side the player is on
+2. Add a helper function `getBlowoutMinuteMultiplier(tier, spread)` that:
+   - Returns `1` if no spread or spread is small (< 7 points)
+   - For favorites (negative spread): smoothly reduces core/strong minutes, boosts bench
+   - For large underdogs (positive spread ≥ 10): mildly reduces core minutes
+   - All values are clamped within safe bounds (never goes below 0.85x or above 1.15x)
 
-const isPlayerOnAwayTeam = gameData.teams.some(t =>
-  (t.toLowerCase() === awayTeam.toLowerCase() ||
-   awayTeam.toLowerCase().includes(t.toLowerCase()) ||
-   t.toLowerCase().includes(awayTeam.toLowerCase())) &&
-  t !== opponent
-);
+3. In `runSimulation`, apply the blowout multiplier **directly to `estMins`** (before the rate × minutes calculation), so all stat projections scale naturally:
+   ```ts
+   const tier = classifyRotationTier(baseMins, recentMins);
+   const blowoutMultiplier = spread !== undefined
+     ? getBlowoutMinuteMultiplier(tier, spread)
+     : 1;
+   estMins *= blowoutMultiplier;
+   ```
 
-// prop.spread is always the home team's spread
-// If player is on away team, flip the sign
-const playerSpread = prop.spread != null
-  ? (isPlayerOnAwayTeam ? -prop.spread : prop.spread)
-  : undefined;
+4. The existing `paceMultiplier` spread adjustment (the crude 0.3%/pt one) is **removed** — the new blowout logic replaces it for the spread component. The game total adjustment is kept as-is since it's unrelated.
+
+5. Add `rotationTier` and `blowoutMultiplier` to the `SimulationResult` return object so the breakdown UI can show it.
+
+**`src/lib/types.ts`** — Add new fields to `SimulationResult`
+
+```ts
+rotationTier: "core" | "strong" | "bench";
+blowoutMultiplier: number;
 ```
 
-Then pass `playerSpread` instead of `prop.spread` into `runSimulation()`:
+**`src/components/SimulationResults.tsx`** — Show it in the breakdown table
 
-```tsx
-const simResult = runSimulation(
-  gameData,
-  matchedName,
-  opponent,
-  stat,
-  prop.line,
-  playerSpread,      // ← was: prop.spread ?? undefined
-  prop.total ?? undefined
-);
-```
+Add two new rows to the Projection Breakdown table:
+- **Rotation Tier** — e.g. "Core (30+ min avg)"
+- **Blowout Adj** — e.g. "−7.4%" (colored red for reduction, green for increase)
 
-And also store it in the row for reference:
-```tsx
-spread: playerSpread ?? null,   // ← store the corrected spread
-```
+The `InfoChip` row also gets the tier label so it's visible at a glance.
 
-### Why This Works
+---
 
-The opponent detection logic identifies which team is the *opponent* of the player. Since each game has exactly two teams (`home_team` and `away_team`), if the opponent matched is the home team, then the player is on the away team — and vice versa. We can determine the player's side and apply the correct spread sign.
+### Design Decisions
 
-### No Edge Function Changes Required
+- **No binary thresholds**: All adjustments ramp linearly so a -13 spread gets a meaningfully different result than a -8 or -18. This avoids cliff-edge behaviors.
+- **Separate favorite vs underdog logic**: A -15 favorite gets aggressively reduced (blowout very likely), while a +15 underdog gets mildly reduced (may be down big, starters pulled). Bench players only benefit from garbage time on the **favorite** side.
+- **Stays within existing architecture**: `runSimulation` signature is unchanged. The new parameters are derived internally from the data already available (`avg.min`, `recentMins`, `spread`). No callers need to change.
+- **Visible in UI**: Both the Predictor tab breakdown and the Best Bets table will reflect the adjustment, making it transparent and debuggable.
 
-The stored `spread` value (home team's perspective) is fine to keep as-is since it can be algorithmically corrected client-side. No database schema changes needed.
+---
 
-### No Changes to Predictor Tab (Index.tsx)
+### Spread Adjustment Reference Table
 
-The manual Predictor tab is unaffected — users already enter the spread from the player's own team's perspective, so it works correctly.
+| Abs Spread | Core (Fav) | Strong (Fav) | Bench (Fav) | Core (Dog) |
+|---|---|---|---|---|
+| < 7 | ±0% | ±0% | ±0% | ±0% |
+| 8 | −0.9% | −0.5% | +0.7% | ±0% |
+| 10 | −2.8% | −1.4% | +2.3% | −0.8% |
+| 12 | −4.6% | −2.3% | +3.8% | −1.5% |
+| 15 | −7.4% | −3.7% | +6.2% | −2.5% |
+| 18 | −10.2% | −5.1% | +8.5% | −3.5% |
+| 20+ | −12% (cap) | −6% (cap) | +10% (cap) | −6% (cap) |
