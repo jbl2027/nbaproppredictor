@@ -117,36 +117,40 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
   const allGames: GameLog[] = [];
 
   for (const [name, games] of Object.entries(playerGames)) {
-    allGames.push(...games);
-    const n = games.length;
+    // Filter out 0-minute (DNP) games for calculations, keep them for display
+    const playedGames = games.filter(g => g.min > 0);
+    const n = playedGames.length;
+    if (n === 0) continue; // skip players with only DNPs
+
+    allGames.push(...playedGames);
 
     const avg: PlayerAvg = {
-      pts: games.reduce((s, g) => s + g.pts, 0) / n,
-      reb: games.reduce((s, g) => s + g.reb, 0) / n,
-      ast: games.reduce((s, g) => s + g.ast, 0) / n,
-      "3pm": games.reduce((s, g) => s + g["3pm"], 0) / n,
-      pra: games.reduce((s, g) => s + g.pra, 0) / n,
-      pa: games.reduce((s, g) => s + g.pa, 0) / n,
-      pr: games.reduce((s, g) => s + g.pr, 0) / n,
-      ra: games.reduce((s, g) => s + g.ra, 0) / n,
-      min: games.reduce((s, g) => s + g.min, 0) / n,
+      pts: playedGames.reduce((s, g) => s + g.pts, 0) / n,
+      reb: playedGames.reduce((s, g) => s + g.reb, 0) / n,
+      ast: playedGames.reduce((s, g) => s + g.ast, 0) / n,
+      "3pm": playedGames.reduce((s, g) => s + g["3pm"], 0) / n,
+      pra: playedGames.reduce((s, g) => s + g.pra, 0) / n,
+      pa: playedGames.reduce((s, g) => s + g.pa, 0) / n,
+      pr: playedGames.reduce((s, g) => s + g.pr, 0) / n,
+      ra: playedGames.reduce((s, g) => s + g.ra, 0) / n,
+      min: playedGames.reduce((s, g) => s + g.min, 0) / n,
       n,
     };
 
     const variance: PlayerVariance = {
-      pts: games.reduce((s, g) => s + Math.pow(g.pts - avg.pts, 2), 0) / n,
-      reb: games.reduce((s, g) => s + Math.pow(g.reb - avg.reb, 2), 0) / n,
-      ast: games.reduce((s, g) => s + Math.pow(g.ast - avg.ast, 2), 0) / n,
-      "3pm": games.reduce((s, g) => s + Math.pow(g["3pm"] - avg["3pm"], 2), 0) / n,
-      pra: games.reduce((s, g) => s + Math.pow(g.pra - avg.pra, 2), 0) / n,
-      pa: games.reduce((s, g) => s + Math.pow(g.pa - avg.pa, 2), 0) / n,
-      pr: games.reduce((s, g) => s + Math.pow(g.pr - avg.pr, 2), 0) / n,
-      ra: games.reduce((s, g) => s + Math.pow(g.ra - avg.ra, 2), 0) / n,
+      pts: playedGames.reduce((s, g) => s + Math.pow(g.pts - avg.pts, 2), 0) / n,
+      reb: playedGames.reduce((s, g) => s + Math.pow(g.reb - avg.reb, 2), 0) / n,
+      ast: playedGames.reduce((s, g) => s + Math.pow(g.ast - avg.ast, 2), 0) / n,
+      "3pm": playedGames.reduce((s, g) => s + Math.pow(g["3pm"] - avg["3pm"], 2), 0) / n,
+      pra: playedGames.reduce((s, g) => s + Math.pow(g.pra - avg.pra, 2), 0) / n,
+      pa: playedGames.reduce((s, g) => s + Math.pow(g.pa - avg.pa, 2), 0) / n,
+      pr: playedGames.reduce((s, g) => s + Math.pow(g.pr - avg.pr, 2), 0) / n,
+      ra: playedGames.reduce((s, g) => s + Math.pow(g.ra - avg.ra, 2), 0) / n,
     };
 
     // Group by opponent
     const vsOpp: Record<string, GameLog[]> = {};
-    for (const g of games) {
+    for (const g of playedGames) {
       if (!vsOpp[g.opp]) vsOpp[g.opp] = [];
       vsOpp[g.opp].push(g);
     }
