@@ -39,5 +39,23 @@ export function useInjuries(dateStr?: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["injuries"] }),
   });
 
-  return { injuries, isLoading, addInjury, removeInjury };
+  const addBulkInjuries = useMutation({
+    mutationFn: async (reports: { player_name: string; team: string; status: string; game_date: string; notes?: string }[]) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      // Deduplicate against existing
+      const existingKeys = new Set(injuries.map((i) => `${i.player_name.toLowerCase()}|${i.team.toLowerCase()}`));
+      const newReports = reports.filter(
+        (r) => !existingKeys.has(`${r.player_name.toLowerCase()}|${r.team.toLowerCase()}`)
+      );
+      if (newReports.length === 0) return 0;
+      const { error } = await supabase.from("injury_reports").insert(
+        newReports.map((r) => ({ ...r, created_by: user?.id } as any))
+      );
+      if (error) throw error;
+      return newReports.length;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["injuries"] }),
+  });
+
+  return { injuries, isLoading, addInjury, removeInjury, addBulkInjuries };
 }
