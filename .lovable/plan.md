@@ -1,95 +1,55 @@
 
 
-## Manual Injury Reports with Teammate Minute Boost
+## Auto-Parse NBA Injury Report in Admin Injuries Tab
 
 ### Overview
-Add a new "Injuries" tab in the Admin panel where you can manually enter players confirmed OUT for the day. When a high-impact player is OUT, the simulation automatically boosts projected minutes (and therefore stats) for their teammates.
+Add a "Paste Injury Report" section to the Injuries tab where you can copy-paste the text from the NBA injury report PDF. A backend function powered by AI will parse it, extract only players marked **OUT**, and display them for review before saving to the database.
 
 ### How It Works
 
-**Identifying teammates:** The Excel data has each player's opponents and dates but not their team name. The parser will derive a player-to-team mapping by grouping players who faced the same opponent on the same date -- those players are teammates. This mapping gets stored as a `rosters` field in the NBAData object.
-
-**Impact threshold:** Only players averaging 25+ minutes (core/strong rotation) trigger adjustments when marked OUT. A bench player being OUT has minimal impact and won't change projections.
-
-**Minute redistribution logic:**
-- The OUT player's average minutes represent a pool to redistribute
-- Teammates in the same rotation tier get a proportional boost:
-  - Core starters (30+ min): get ~40% of redistributed minutes
-  - Strong rotation (26-30 min): get ~35%
-  - Bench (under 26 min): get ~25%
-- The boost is capped so no player exceeds 42 minutes projected
-- Multiple OUT players stack (e.g., 2 starters out = larger boost for remaining players)
-
-**Stat scaling:** The minute boost translates directly to stat projections since the simulation uses per-minute rates multiplied by estimated minutes. More minutes = proportionally more stats.
+1. You open the NBA injury report PDF, select all text, copy it
+2. Paste into a large text area in the Injuries tab
+3. Click "Parse Report" -- it sends the text to a backend function
+4. The backend function uses Lovable AI (Gemini Flash) to extract structured data: player name, team, status, and reason
+5. Only **OUT** players are returned and displayed in a preview list
+6. You review the list, remove any you don't want, then click "Import All" to save them to the database
+7. The simulation automatically picks up the new injuries
 
 ### Changes
 
-**1. New database table: `injury_reports`**
-- Columns: `id`, `player_name`, `team`, `status` (OUT/GTD), `game_date`, `notes`, `created_by`, `created_at`
-- RLS: admins can insert/update/delete, authenticated users can read
-- Only rows with `status = 'OUT'` and `game_date = today` affect simulations
+**1. New edge function: `supabase/functions/parse-injury-report/index.ts`**
+- Receives the pasted text in the request body
+- Calls Gemini 2.5 Flash (via Lovable AI -- no API key needed) with a prompt that instructs it to extract only OUT players
+- Returns structured JSON array: `[{ player_name, team, status: "OUT", notes }]`
+- Validates auth token so only logged-in admins can use it
 
-**2. `src/lib/excelParser.ts` -- Derive team rosters**
-- After processing all players, group by shared (date, opponent) pairs to determine which players are on the same team
-- Add a `rosters: Record<string, string[]>` field to NBAData (team name to player names)
-- Add a `player_teams: Record<string, string>` field (player name to team name) for quick lookup
+**2. `src/components/AdminInjuriesTab.tsx` -- Add paste-and-parse UI**
+- New collapsible section at top: "Paste Injury Report"
+- Large textarea for pasting the PDF text
+- "Parse Report" button that calls the edge function
+- Shows a preview table of parsed OUT players with checkboxes
+- "Import Selected" button that bulk-inserts checked players into `injury_reports`
+- Existing manual add form stays below as a fallback
 
-**3. `src/lib/types.ts` -- Update NBAData type**
-- Add `rosters` and `player_teams` fields to the NBAData interface
-
-**4. `src/pages/Admin.tsx` -- New "Injuries" tab**
-- Third tab alongside "Upload Data" and "Users"
-- Simple form: select team from dropdown, type player name, set status (OUT or GTD), set game date (defaults to today)
-- Shows current active injuries in a table with delete buttons
-- Fetches from and writes to the `injury_reports` table
-
-**5. `src/hooks/useInjuries.ts` -- New hook**
-- Fetches today's injury reports from the database
-- Returns active OUT players grouped by team
-- Used by both the Admin page and the simulation flow
-
-**6. `src/lib/simulation.ts` -- Apply injury boost**
-- New function `getInjuryMinuteBoost()` that:
-  - Takes the current player, their team, and list of OUT players on that team
-  - Calculates how many "freed" minutes exist from OUT players
-  - Returns a multiplier (e.g., 1.08 for an 8% minute boost)
-- Applied to `estMins` after blowout adjustment, before pace multiplier
-- The boost appears in the simulation result as `injuryBoost` for transparency
-
-**7. `src/components/SimulationResults.tsx` -- Show injury context**
-- If an injury boost was applied, show a small note like "Minutes boosted: J. Embiid (OUT)" in the projection breakdown
+**3. `src/hooks/useInjuries.ts` -- Add bulk insert mutation**
+- New `addBulkInjuries` mutation that inserts multiple rows at once
+- Deduplicates against existing injuries for today (same player + team = skip)
 
 ### Technical Details
 
-Roster derivation pseudo-code:
-```text
-for each player:
-  for each game in their logs:
-    key = date + "|" + opponent
-    groupBy[key].push(playerName)
-
-// Players sharing the most keys are teammates
-// Use the opponent from their games as the "other team"
-// The player's team = whichever team appears most as their "home" side
+**AI prompt structure:**
+```
+Extract all players with status "Out" from this NBA injury report.
+Return JSON array with: player_name, team (full team name), reason.
+Only include players marked as "Out", skip "Questionable", "Doubtful", "Probable", "GTD".
 ```
 
-Minute redistribution formula:
-```text
-freedMinutes = sum of avg minutes of all OUT players on team
-eligiblePlayers = teammates still active (not OUT)
-totalEligibleMinutes = sum of avg minutes of eligible players
+**Edge function uses Lovable AI endpoint** -- no external API key required. Uses `LOVABLE_API_KEY` secret which is already configured.
 
-playerShare = (thisPlayer.avgMin / totalEligibleMinutes) * freedMinutes
-boostedMinutes = min(thisPlayer.estMins + playerShare, 42)
-```
+**Deduplication:** Before importing, the frontend checks existing injuries for today and filters out duplicates so you can safely re-paste an updated report without creating duplicate entries.
 
 ### Files Changed
-- New migration for `injury_reports` table
-- `src/lib/types.ts` (add rosters, player_teams, injuryBoost to types)
-- `src/lib/excelParser.ts` (derive rosters from game logs)
-- `src/lib/simulation.ts` (injury boost logic)
-- `src/hooks/useInjuries.ts` (new hook)
-- `src/pages/Admin.tsx` (new Injuries tab)
-- `src/components/SimulationResults.tsx` (display injury context)
-- `src/pages/Index.tsx` (pass injuries to simulation)
+- New: `supabase/functions/parse-injury-report/index.ts`
+- Edit: `src/components/AdminInjuriesTab.tsx` (paste UI + preview table)
+- Edit: `src/hooks/useInjuries.ts` (bulk insert mutation)
 
