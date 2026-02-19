@@ -1,5 +1,5 @@
 import { differenceInDays, parseISO, isValid } from "date-fns";
-import type { NBAData, StatType, SimulationResult, GameLog, InjuryReport } from "./types";
+import type { NBAData, StatType, SimulationResult, GameLog, InjuryReport, PlayerData } from "./types";
 
 // Helper to get stat value from a game log, computing composites if missing
 function getStatValue(g: GameLog, stat: StatType): number {
@@ -115,13 +115,28 @@ function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: n
   return 1;
 }
 
+function derivePlayerTeam(player: PlayerData, allTeams: string[]): string | null {
+  const opponents = new Set(player.recent.map(g => g.opp));
+  const candidates = allTeams.filter(t => !opponents.has(t));
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
 function getInjuryMinuteBoost(
   data: NBAData,
   playerName: string,
   injuries: InjuryReport[]
 ): { boost: number; note: string } {
-  const playerTeam = data.player_teams?.[playerName];
-  if (!playerTeam || !injuries || injuries.length === 0) return { boost: 0, note: "" };
+  if (!injuries || injuries.length === 0) return { boost: 0, note: "" };
+
+  const currentPlayer = data.players[playerName];
+  if (!currentPlayer) return { boost: 0, note: "" };
+
+  // Resolve player's team: use stored data or derive from game logs
+  let playerTeam = data.player_teams?.[playerName] ?? null;
+  if (!playerTeam) {
+    playerTeam = derivePlayerTeam(currentPlayer, data.teams);
+  }
+  if (!playerTeam) return { boost: 0, note: "" };
 
   // Find OUT players on the same team who average 25+ min
   const teamOutPlayers = injuries.filter(inj => {
@@ -139,14 +154,23 @@ function getInjuryMinuteBoost(
     return sum + (p ? p.avg.min : 0);
   }, 0);
 
-  // Get eligible teammates (not OUT)
+  // Get eligible teammates: use stored rosters or derive by scanning all players
   const outNames = new Set(injuries.filter(i => i.status === "OUT" && i.team === playerTeam).map(i => i.player_name));
-  const teammates = (data.rosters?.[playerTeam] || []).filter(n => !outNames.has(n) && data.players[n]);
-  const totalEligibleMins = teammates.reduce((sum, n) => sum + data.players[n].avg.min, 0);
+  let teammates: string[];
+  if (data.rosters?.[playerTeam]) {
+    teammates = data.rosters[playerTeam].filter(n => !outNames.has(n) && data.players[n]);
+  } else {
+    // Derive teammates: players whose derived team matches
+    teammates = Object.keys(data.players).filter(n => {
+      if (outNames.has(n)) return false;
+      const t = data.player_teams?.[n] ?? derivePlayerTeam(data.players[n], data.teams);
+      return t === playerTeam;
+    });
+  }
 
+  const totalEligibleMins = teammates.reduce((sum, n) => sum + data.players[n].avg.min, 0);
   if (totalEligibleMins === 0) return { boost: 0, note: "" };
 
-  const currentPlayer = data.players[playerName];
   const playerShare = (currentPlayer.avg.min / totalEligibleMins) * freedMinutes;
   const note = teamOutPlayers.map(i => i.player_name).join(", ") + " (OUT)";
   return { boost: playerShare, note };
