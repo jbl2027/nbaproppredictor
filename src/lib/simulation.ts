@@ -135,15 +135,16 @@ function getInjuryMinuteBoost(
     if (inj.team !== playerTeam) return false;
     if (inj.player_name === playerName) return false;
     const p = data.players[inj.player_name];
-    return p && p.avg.min >= 25;
+    return p && p.avg.min >= 30;
   });
 
   if (teamOutPlayers.length === 0) return { boost: 0, note: "" };
 
-  const freedMinutes = teamOutPlayers.reduce((sum, inj) => {
+  const rawFreedMinutes = teamOutPlayers.reduce((sum, inj) => {
     const p = data.players[inj.player_name];
     return sum + (p ? p.avg.min : 0);
   }, 0);
+  const freedMinutes = rawFreedMinutes * 0.65;
 
   // Get eligible teammates from rosters
   const outNames = new Set(injuries.filter(i => i.status === "OUT" && i.team === playerTeam).map(i => i.player_name));
@@ -152,7 +153,10 @@ function getInjuryMinuteBoost(
   const totalEligibleMins = teammates.reduce((sum, n) => sum + data.players[n].avg.min, 0);
   if (totalEligibleMins === 0) return { boost: 0, note: "" };
 
-  const playerShare = (currentPlayer.avg.min / totalEligibleMins) * freedMinutes;
+  const playerShare = Math.min(
+    (currentPlayer.avg.min / totalEligibleMins) * freedMinutes,
+    4
+  );
   const note = teamOutPlayers.map(i => i.player_name).join(", ") + " (OUT)";
   return { boost: playerShare, note };
 }
