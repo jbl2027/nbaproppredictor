@@ -1,124 +1,124 @@
 
-## Blowout Risk: Spread-Based Minute Projection Improvement
 
-### What This Solves
+## Injury Return / Minutes Restriction Adjustment (Revised)
 
-Currently, the spread only adjusts a `paceMultiplier` (a small ±10% cap on the overall stat projection). It does not account for **blowout risk** — the most important game-script effect a large spread creates: starters getting pulled early while bench players log unexpected minutes.
+### Key Change from Previous Plan
 
-This change replaces the crude pace adjustment with a smarter, player-role-aware minute adjustment that scales continuously with spread size.
+The earlier version only detected return risk by comparing gaps between two already-played games (`recent[0]` vs `recent[1]`). That misses the most important scenario: **a player whose last game was 3 weeks ago and is playing today**. There's no "return game" in the logs yet.
+
+The revised plan detects absence using **two methods**, whichever triggers first:
+
+1. **Pre-game detection** (new): Compare `recent[0].d` (last game played) against **today's date**. If the gap is 10+ days, the player is flagged as returning from absence — even though they haven't played yet.
+2. **Post-game detection** (original): Compare `recent[0].d` vs `recent[1].d`. If the gap was 10+ days, the most recent game was their return game, and we use its actual minutes as a strong signal.
 
 ---
 
-### How It Works: The Two-Layer Logic
-
-**Layer 1 — Classify the Player's Role**
-
-Since there's no lineup data, role is inferred algorithmically from two signals in the dataset:
-
-| Tier | Label | Criteria |
-|---|---|---|
-| Core Rotation | "Starter-level" | avg minutes ≥ 30 AND recent mins ≥ 28 |
-| Strong Rotation | "Key bench" | avg minutes 26–29 |
-| Bench / Secondary | "Bench" | avg minutes < 26 |
-
-Both season `avg.min` and recent L5 `recentMins` are factored in so a player who has recently been pulled back gets classified correctly.
-
-**Layer 2 — Apply Spread-Scaled Minute Adjustment**
-
-The spread passed into `runSimulation` is always from the player's team's perspective (already correctly signed after the prior fix):
-- **Negative spread** = player's team is the **favorite**
-- **Positive spread** = player's team is the **underdog**
-
-The blowout adjustment multiplier is computed as a smooth continuous function of spread size (no binary cutoffs):
+### Detection Logic
 
 ```text
-absSpread = |spread|
+Case A — Player hasn't played yet (pre-game):
+  daysSinceLastGame = today - recent[0].d
+  If >= 10 days -> Return Risk = true
+  No return game minutes available yet
 
-For FAVORITES (spread < 0):
-  Core Rotation:   mild reduction starting at |spread| ≥ 8, scaling to -12% at |spread| = 20
-  Strong Rotation: smaller reduction, max -6% at |spread| = 20
-  Bench:           increase in minutes, up to +10% at |spread| = 20 (garbage time)
-
-For UNDERDOGS (spread > 0):
-  Core Rotation:   slight reduction starting at |spread| ≥ 10, max -6% at |spread| = 20
-  Strong Rotation: no change or very slight reduction (-3% max)
-  Bench:           no change (underdogs rarely have clean garbage time runs)
+Case B — Player already played a return game:
+  daysSinceLastGame = recent[0].d - recent[1].d
+  If >= 10 days -> Return Risk = true
+  Return game minutes available from recent[0]
 ```
-
-The adjustment is a smooth linear ramp (not binary thresholds) clamped at the limits above, so a spread of -12 produces more adjustment than -8 but less than -15.
-
-**Example formulas (favorites):**
-```ts
-// Core rotation on a -15 favorite:
-// blowoutAdj = 1 - clamp((15 - 7) / 13, 0, 1) * 0.12  →  ~0.926 (−7.4% minutes)
-
-// Bench on a -15 favorite:
-// blowoutAdj = 1 + clamp((15 - 7) / 13, 0, 1) * 0.10  →  ~1.062 (+6.2% minutes)
-```
-
-The adjusted minutes are then used to drive the stat projection, since all stats flow through `blendedRate * estMins`.
 
 ---
 
-### Files Changed
+### Minute Baseline: Two Modes
 
-**`src/lib/simulation.ts`** — Core logic
+**Mode 1 — No return game yet (Case A)**
 
-1. Add a helper function `classifyRotationTier(baseMins, recentMins)` that returns `"core" | "strong" | "bench"`.
+The player hasn't played since the absence. There are no return-game minutes to anchor on, so the baseline comes entirely from pre-absence data:
 
-2. Add a helper function `getBlowoutMinuteMultiplier(tier, spread)` that:
-   - Returns `1` if no spread or spread is small (< 7 points)
-   - For favorites (negative spread): smoothly reduces core/strong minutes, boosts bench
-   - For large underdogs (positive spread ≥ 10): mildly reduces core minutes
-   - All values are clamped within safe bounds (never goes below 0.85x or above 1.15x)
+- Compute **preAbsenceMins**: median minutes from `recent[0]` through `recent[4]` (up to 5 most recent games, which are all pre-absence).
+- Apply a **ramp-down** to model expected restriction:
+  ```text
+  returnBaseline = preAbsenceMins * 0.80
+  ```
+  This 80% factor reflects the typical minutes restriction coaches impose on returning players. It's then further adjusted by the absence-length haircut below.
 
-3. In `runSimulation`, apply the blowout multiplier **directly to `estMins`** (before the rate × minutes calculation), so all stat projections scale naturally:
-   ```ts
-   const tier = classifyRotationTier(baseMins, recentMins);
-   const blowoutMultiplier = spread !== undefined
-     ? getBlowoutMinuteMultiplier(tier, spread)
-     : 1;
-   estMins *= blowoutMultiplier;
-   ```
+**Mode 2 — Return game already happened (Case B)**
 
-4. The existing `paceMultiplier` spread adjustment (the crude 0.3%/pt one) is **removed** — the new blowout logic replaces it for the spread component. The game total adjustment is kept as-is since it's unrelated.
+The return game is in the logs at `recent[0]`:
 
-5. Add `rotationTier` and `blowoutMultiplier` to the `SimulationResult` return object so the breakdown UI can show it.
+- **returnGameMins** = `recent[0].min`
+- **preAbsenceMins** = median minutes from `recent[1]` through `recent[5]`
+- Weighted baseline:
+  ```text
+  returnBaseline = 0.60 * returnGameMins + 0.40 * preAbsenceMins
+  ```
 
-**`src/lib/types.ts`** — Add new fields to `SimulationResult`
+**Both modes then apply the absence-length haircut:**
 
-```ts
-rotationTier: "core" | "strong" | "bench";
-blowoutMultiplier: number;
+```text
+absenceWeeks = daysSinceLastGame / 7
+absenceHaircut = clamp(1 - (absenceWeeks - 1) * 0.025, 0.88, 1.0)
 ```
 
-**`src/components/SimulationResults.tsx`** — Show it in the breakdown table
+| Absence Length | Haircut |
+|---|---|
+| 10-13 days | ~1-2.3% |
+| 14 days (2 wk) | ~2.5% |
+| 21 days (3 wk) | ~5% |
+| 28 days (4 wk) | ~7.5% |
+| 42+ days | 12% (cap) |
 
-Add two new rows to the Projection Breakdown table:
-- **Rotation Tier** — e.g. "Core (30+ min avg)"
-- **Blowout Adj** — e.g. "−7.4%" (colored red for reduction, green for increase)
+Final: `estMins = returnBaseline * absenceHaircut`
 
-The `InfoChip` row also gets the tier label so it's visible at a glance.
-
----
-
-### Design Decisions
-
-- **No binary thresholds**: All adjustments ramp linearly so a -13 spread gets a meaningfully different result than a -8 or -18. This avoids cliff-edge behaviors.
-- **Separate favorite vs underdog logic**: A -15 favorite gets aggressively reduced (blowout very likely), while a +15 underdog gets mildly reduced (may be down big, starters pulled). Bench players only benefit from garbage time on the **favorite** side.
-- **Stays within existing architecture**: `runSimulation` signature is unchanged. The new parameters are derived internally from the data already available (`avg.min`, `recentMins`, `spread`). No callers need to change.
-- **Visible in UI**: Both the Predictor tab breakdown and the Best Bets table will reflect the adjustment, making it transparent and debuggable.
+The blowout multiplier is still applied on top of this.
 
 ---
 
-### Spread Adjustment Reference Table
+### Variance Boost
 
-| Abs Spread | Core (Fav) | Strong (Fav) | Bench (Fav) | Core (Dog) |
-|---|---|---|---|---|
-| < 7 | ±0% | ±0% | ±0% | ±0% |
-| 8 | −0.9% | −0.5% | +0.7% | ±0% |
-| 10 | −2.8% | −1.4% | +2.3% | −0.8% |
-| 12 | −4.6% | −2.3% | +3.8% | −1.5% |
-| 15 | −7.4% | −3.7% | +6.2% | −2.5% |
-| 18 | −10.2% | −5.1% | +8.5% | −3.5% |
-| 20+ | −12% (cap) | −6% (cap) | +10% (cap) | −6% (cap) |
+Return games have higher uncertainty. When Return Risk is true, the simulation's standard deviation is inflated by 20%:
+```text
+std *= 1.2
+```
+
+---
+
+### UI Updates
+
+- **Warning chip**: An amber "Return Risk (Xd absence)" chip appears in the projection breakdown when flagged.
+- **Breakdown table rows**:
+  - "Return Risk" — e.g., "Yes (28d absence)" or "No"
+  - "Absence Haircut" — e.g., "-7.5%" (shown only when flagged, colored red)
+
+---
+
+### Technical Details
+
+**Files changed:**
+
+**`src/lib/simulation.ts`**
+1. Add `detectReturnRisk(recent: GameLog[])` helper:
+   - First checks `today - recent[0].d` (pre-game detection)
+   - If that's < 10 days and there are 2+ games, checks `recent[0].d - recent[1].d` (post-game detection)
+   - Returns `{ returnRisk, daysSinceLastGame, hasReturnGame }` where `hasReturnGame` distinguishes Case A from Case B
+
+2. Add `computeReturnBaseline(recent: GameLog[], hasReturnGame: boolean)` helper:
+   - Case A (no return game): median of `recent[0..4]` minutes, multiplied by 0.80
+   - Case B (return game exists): 60/40 blend of return game and pre-absence median
+
+3. In `runSimulation`, after computing `baseMins` and `recentMins`, insert the return risk check before `estMins` assignment. If flagged, use the return baseline instead of the normal 50/50 blend.
+
+4. After variance calculation, if `returnRisk`, multiply `std` by 1.2.
+
+5. Add `returnRisk`, `daysSinceLastGame`, and `returnMinsMult` to the returned result object.
+
+**`src/lib/types.ts`**
+- Add to `SimulationResult`:
+  - `returnRisk: boolean`
+  - `daysSinceLastGame: number`
+  - `returnMinsMult: number`
+
+**`src/components/SimulationResults.tsx`**
+- Add amber warning chip when `returnRisk` is true
+- Add "Return Risk" and "Absence Haircut" rows to the projection breakdown table
+
