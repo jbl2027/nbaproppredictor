@@ -1,5 +1,5 @@
 import { differenceInDays, parseISO, isValid } from "date-fns";
-import type { NBAData, StatType, SimulationResult, GameLog } from "./types";
+import type { NBAData, StatType, SimulationResult, GameLog, InjuryReport } from "./types";
 
 // Helper to get stat value from a game log, computing composites if missing
 function getStatValue(g: GameLog, stat: StatType): number {
@@ -115,6 +115,43 @@ function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: n
   return 1;
 }
 
+function getInjuryMinuteBoost(
+  data: NBAData,
+  playerName: string,
+  injuries: InjuryReport[]
+): { boost: number; note: string } {
+  const playerTeam = data.player_teams?.[playerName];
+  if (!playerTeam || !injuries || injuries.length === 0) return { boost: 0, note: "" };
+
+  // Find OUT players on the same team who average 25+ min
+  const teamOutPlayers = injuries.filter(inj => {
+    if (inj.status !== "OUT") return false;
+    if (inj.team !== playerTeam) return false;
+    if (inj.player_name === playerName) return false;
+    const p = data.players[inj.player_name];
+    return p && p.avg.min >= 25;
+  });
+
+  if (teamOutPlayers.length === 0) return { boost: 0, note: "" };
+
+  const freedMinutes = teamOutPlayers.reduce((sum, inj) => {
+    const p = data.players[inj.player_name];
+    return sum + (p ? p.avg.min : 0);
+  }, 0);
+
+  // Get eligible teammates (not OUT)
+  const outNames = new Set(injuries.filter(i => i.status === "OUT" && i.team === playerTeam).map(i => i.player_name));
+  const teammates = (data.rosters?.[playerTeam] || []).filter(n => !outNames.has(n) && data.players[n]);
+  const totalEligibleMins = teammates.reduce((sum, n) => sum + data.players[n].avg.min, 0);
+
+  if (totalEligibleMins === 0) return { boost: 0, note: "" };
+
+  const currentPlayer = data.players[playerName];
+  const playerShare = (currentPlayer.avg.min / totalEligibleMins) * freedMinutes;
+  const note = teamOutPlayers.map(i => i.player_name).join(", ") + " (OUT)";
+  return { boost: playerShare, note };
+}
+
 export function runSimulation(
   data: NBAData,
   playerName: string,
@@ -122,7 +159,8 @@ export function runSimulation(
   stat: StatType,
   line: number,
   spread?: number,
-  total?: number
+  total?: number,
+  injuries?: InjuryReport[]
 ): SimulationResult {
   const player = data.players[playerName];
   if (!player) throw new Error(`Player "${playerName}" not found`);
@@ -161,6 +199,11 @@ export function runSimulation(
   const tier = classifyRotationTier(baseMins, recentMins);
   const blowoutMultiplier = spread !== undefined ? getBlowoutMinuteMultiplier(tier, spread) : 1;
   estMins *= blowoutMultiplier;
+
+  // Injury minute boost
+  const { boost: injuryBoostMins, note: injuryNote } = getInjuryMinuteBoost(data, playerName, injuries || []);
+  estMins = Math.min(estMins + injuryBoostMins, 42);
+  const injuryBoost = injuryBoostMins;
 
   // Game total pace adjustment only (spread component removed)
   let paceMultiplier = 1;
@@ -290,5 +333,7 @@ export function runSimulation(
     returnRisk,
     daysSinceLastGame,
     returnMinsMult: Math.round(returnMinsMult * 1000) / 1000,
+    injuryBoost: Math.round(injuryBoost * 10) / 10,
+    injuryNote,
   };
 }

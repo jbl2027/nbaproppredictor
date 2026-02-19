@@ -92,6 +92,39 @@ export type Database = {
         }
         Relationships: []
       }
+      injury_reports: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          game_date: string
+          id: string
+          notes: string | null
+          player_name: string
+          status: string
+          team: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          game_date?: string
+          id?: string
+          notes?: string | null
+          player_name: string
+          status?: string
+          team: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          game_date?: string
+          id?: string
+          notes?: string | null
+          player_name?: string
+          status?: string
+          team?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

@@ -79,6 +79,9 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
           {r.returnRisk && (
             <InfoChip color="bg-nba-yellow" label={`⚠ Return Risk (${r.daysSinceLastGame}d absence)`} />
           )}
+          {r.injuryBoost > 0 && (
+            <InfoChip color="bg-nba-green" label={`📈 Injury Boost: +${r.injuryBoost} min`} />
+          )}
         </div>
       </div>
 
@@ -150,6 +153,13 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
                   label="Absence Haircut"
                   value={`${((r.returnMinsMult - 1) * 100).toFixed(1)}%`}
                   valueClass="text-nba-red"
+                />
+              )}
+              {r.injuryBoost > 0 && (
+                <BreakdownRow
+                  label="Injury Boost"
+                  value={`+${r.injuryBoost} min (${r.injuryNote})`}
+                  valueClass="text-nba-green"
                 />
               )}
               <tr className="border-b border-border">
