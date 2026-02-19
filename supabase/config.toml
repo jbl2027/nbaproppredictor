@@ -1,1 +1,4 @@
 project_id = "qexmhaildjosvnhhlghd"
+
+[functions.parse-injury-report]
+verify_jwt = false
