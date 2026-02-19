@@ -115,46 +115,18 @@ function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: n
   return 1;
 }
 
-function derivePlayerTeam(player: PlayerData, allTeams: string[], relevantTeams?: Set<string>, opponent?: string): string | null {
-  // Use vs_opp keys (full season) + recent opponents for broadest coverage
-  const opponents = new Set([
-    ...Object.keys(player.vs_opp || {}),
-    ...player.recent.map(g => g.opp),
-  ]);
-  const candidates = allTeams.filter(t => !opponents.has(t));
-
-  // If we have relevant teams from injury report, narrow candidates to those
-  if (relevantTeams && relevantTeams.size > 0) {
-    let narrowed = candidates.filter(t => relevantTeams.has(t));
-    // Exclude the opponent — the player can't be on the team they're playing against
-    if (opponent) {
-      narrowed = narrowed.filter(t => t !== opponent);
-    }
-    if (narrowed.length === 1) return narrowed[0];
-  }
-
-  return candidates.length === 1 ? candidates[0] : null;
-}
 
 function getInjuryMinuteBoost(
   data: NBAData,
   playerName: string,
-  injuries: InjuryReport[],
-  opponent?: string
+  injuries: InjuryReport[]
 ): { boost: number; note: string } {
   if (!injuries || injuries.length === 0) return { boost: 0, note: "" };
 
   const currentPlayer = data.players[playerName];
   if (!currentPlayer) return { boost: 0, note: "" };
 
-  // Collect relevant teams from injury report for targeted derivation
-  const injuryTeams = new Set(injuries.map(i => i.team));
-
-  // Resolve player's team: use stored data or derive from game logs
-  let playerTeam = data.player_teams?.[playerName] ?? null;
-  if (!playerTeam) {
-    playerTeam = derivePlayerTeam(currentPlayer, data.teams, injuryTeams, opponent);
-  }
+  const playerTeam = data.player_teams?.[playerName] ?? null;
   if (!playerTeam) return { boost: 0, note: "" };
 
   // Find OUT players on the same team who average 25+ min
@@ -173,19 +145,9 @@ function getInjuryMinuteBoost(
     return sum + (p ? p.avg.min : 0);
   }, 0);
 
-  // Get eligible teammates: use stored rosters or derive by scanning all players
+  // Get eligible teammates from rosters
   const outNames = new Set(injuries.filter(i => i.status === "OUT" && i.team === playerTeam).map(i => i.player_name));
-  let teammates: string[];
-  if (data.rosters?.[playerTeam]) {
-    teammates = data.rosters[playerTeam].filter(n => !outNames.has(n) && data.players[n]);
-  } else {
-    // Derive teammates: players whose derived team matches
-    teammates = Object.keys(data.players).filter(n => {
-      if (outNames.has(n)) return false;
-      const t = data.player_teams?.[n] ?? derivePlayerTeam(data.players[n], data.teams, injuryTeams);
-      return t === playerTeam;
-    });
-  }
+  const teammates = (data.rosters?.[playerTeam] || []).filter(n => !outNames.has(n) && data.players[n]);
 
   const totalEligibleMins = teammates.reduce((sum, n) => sum + data.players[n].avg.min, 0);
   if (totalEligibleMins === 0) return { boost: 0, note: "" };
@@ -244,7 +206,7 @@ export function runSimulation(
   estMins *= blowoutMultiplier;
 
   // Injury minute boost
-  const { boost: injuryBoostMins, note: injuryNote } = getInjuryMinuteBoost(data, playerName, injuries || [], opponent);
+  const { boost: injuryBoostMins, note: injuryNote } = getInjuryMinuteBoost(data, playerName, injuries || []);
   estMins = Math.min(estMins + injuryBoostMins, 42);
   const injuryBoost = injuryBoostMins;
 
