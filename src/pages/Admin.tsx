@@ -1,9 +1,11 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { parseExcelToNBAData } from "@/lib/excelParser";
 import { toast } from "sonner";
+
+type AppUser = { id: string; email?: string; created_at: string; last_sign_in_at?: string };
 
 export default function Admin() {
   const { user, loading, isAdmin } = useAuth();
@@ -12,6 +14,31 @@ export default function Admin() {
   const [uploading, setUploading] = useState(false);
   const [fileName, setFileName] = useState("");
   const [preview, setPreview] = useState<{ players: number; teams: number } | null>(null);
+  const [activeTab, setActiveTab] = useState<"upload" | "users">("upload");
+  const [users, setUsers] = useState<AppUser[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+
+  const fetchUsers = useCallback(async () => {
+    if (!user || !isAdmin) return;
+    setLoadingUsers(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/list-users`,
+        { headers: { Authorization: `Bearer ${session?.access_token}` } }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to fetch users");
+      setUsers(json.users || []);
+    } catch (err: any) {
+      toast.error("Could not load users: " + err.message);
+    }
+    setLoadingUsers(false);
+  }, [user, isAdmin]);
+
+  useEffect(() => {
+    if (activeTab === "users" && isAdmin) fetchUsers();
+  }, [activeTab, isAdmin, fetchUsers]);
 
   if (loading) {
     return (
@@ -91,12 +118,15 @@ export default function Admin() {
     navigate("/");
   };
 
+  const fmt = (iso?: string) =>
+    iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+
   return (
     <>
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
 
-      <div className="max-w-[600px] mx-auto px-5 py-8 relative z-[1]">
+      <div className="max-w-[680px] mx-auto px-5 py-8 relative z-[1]">
         <div className="flex items-center justify-between mb-8">
           <h1 className="font-serif text-3xl gradient-title">Admin Panel</h1>
           <div className="flex gap-3">
@@ -109,51 +139,125 @@ export default function Admin() {
           </div>
         </div>
 
-        <div className="bg-card border border-border rounded-2xl p-7">
-          <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-5">
-            Upload Game Data
+        {/* Tab switcher */}
+        <div className="flex gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit">
+          {(["upload", "users"] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-5 py-2 rounded-lg text-sm font-medium transition-all border-none cursor-pointer ${
+                activeTab === tab
+                  ? "bg-primary text-primary-foreground"
+                  : "text-text2 hover:text-foreground bg-transparent"
+              }`}
+            >
+              {tab === "upload" ? "Upload Data" : "Users"}
+            </button>
+          ))}
+        </div>
+
+        {/* Upload tab */}
+        {activeTab === "upload" && (
+          <div className="bg-card border border-border rounded-2xl p-7">
+            <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-5">
+              Upload Game Data
+            </div>
+
+            <p className="text-sm text-text2 mb-4">
+              Upload an Excel file (.xlsx) with columns:{" "}
+              <span className="text-accent">Player, Date, Opponent, Minutes, Points, Rebounds, Assists, 3PM</span>
+            </p>
+
+            <div
+              onClick={() => fileRef.current?.click()}
+              className="border-2 border-dashed border-border2 rounded-xl p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
+            >
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".xlsx,.xls"
+                onChange={handleFile}
+                className="hidden"
+              />
+              {fileName ? (
+                <div>
+                  <div className="text-foreground font-medium">{fileName}</div>
+                  {preview && (
+                    <div className="text-sm text-text3 mt-1">
+                      {preview.players} players · {preview.teams} teams
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-text3">
+                  <div className="text-2xl mb-1">📊</div>
+                  Click to select Excel file
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={handleUpload}
+              disabled={!fileName || uploading}
+              className="w-full mt-4 py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none"
+            >
+              {uploading ? "Uploading..." : "Upload & Publish Data"}
+            </button>
           </div>
+        )}
 
-          <p className="text-sm text-text2 mb-4">
-            Upload an Excel file (.xlsx) with columns: <span className="text-accent">Player, Date, Opponent, Minutes, Points, Rebounds, Assists, 3PM</span>
-          </p>
-
-          <div
-            onClick={() => fileRef.current?.click()}
-            className="border-2 border-dashed border-border2 rounded-xl p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
-          >
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={handleFile}
-              className="hidden"
-            />
-            {fileName ? (
-              <div>
-                <div className="text-foreground font-medium">{fileName}</div>
-                {preview && (
-                  <div className="text-sm text-text3 mt-1">
-                    {preview.players} players · {preview.teams} teams
-                  </div>
-                )}
+        {/* Users tab */}
+        {activeTab === "users" && (
+          <div className="bg-card border border-border rounded-2xl p-7">
+            <div className="flex items-center justify-between mb-5">
+              <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3">
+                Signed Up Users
               </div>
+              <div className="flex items-center gap-3">
+                {users.length > 0 && (
+                  <span className="text-xs bg-primary/15 text-primary rounded-full px-2.5 py-0.5 font-semibold">
+                    {users.length} total
+                  </span>
+                )}
+                <button
+                  onClick={fetchUsers}
+                  className="text-xs text-text3 hover:text-foreground transition-colors bg-transparent border-none cursor-pointer"
+                >
+                  ↻ Refresh
+                </button>
+              </div>
+            </div>
+
+            {loadingUsers ? (
+              <div className="flex justify-center py-10">
+                <div className="w-6 h-6 border-[3px] border-border border-t-primary rounded-full animate-spin" />
+              </div>
+            ) : users.length === 0 ? (
+              <p className="text-sm text-text3 text-center py-8">No users found.</p>
             ) : (
-              <div className="text-text3">
-                <div className="text-2xl mb-1">📊</div>
-                Click to select Excel file
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left text-text3 font-medium pb-3 pr-4">Email</th>
+                      <th className="text-left text-text3 font-medium pb-3 pr-4">Joined</th>
+                      <th className="text-left text-text3 font-medium pb-3">Last Sign In</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {users.map((u) => (
+                      <tr key={u.id} className="border-b border-border/40 last:border-0">
+                        <td className="py-3 pr-4 text-foreground font-medium">{u.email || "—"}</td>
+                        <td className="py-3 pr-4 text-text2">{fmt(u.created_at)}</td>
+                        <td className="py-3 text-text2">{fmt(u.last_sign_in_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
-
-          <button
-            onClick={handleUpload}
-            disabled={!fileName || uploading}
-            className="w-full mt-4 py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none"
-          >
-            {uploading ? "Uploading..." : "Upload & Publish Data"}
-          </button>
-        </div>
+        )}
       </div>
     </>
   );
