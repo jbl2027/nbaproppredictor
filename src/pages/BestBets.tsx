@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useGameData } from "@/hooks/useGameData";
 import { useDailyProps } from "@/hooks/useDailyProps";
+import { useInjuries } from "@/hooks/useInjuries";
 import { buildNameCache } from "@/lib/nameMatching";
 import { runSimulation } from "@/lib/simulation";
 import { BestBetsTable, type BestBetRow } from "@/components/BestBetsTable";
@@ -27,6 +28,7 @@ function formatGameDate(dateStr: string): string {
 const BestBets = () => {
   const { data: gameData, isLoading: dataLoading } = useGameData();
   const { data: propsData, isLoading: propsLoading, error: propsError, dataUpdatedAt } = useDailyProps();
+  const { injuries } = useInjuries();
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
@@ -114,7 +116,8 @@ const BestBets = () => {
           stat,
           prop.line,
           playerSpread,
-          prop.total ?? undefined
+          prop.total ?? undefined,
+          injuries
         );
 
         if (simResult.overProb >= 0.90 || simResult.underProb >= 0.90) continue;
@@ -149,7 +152,7 @@ const BestBets = () => {
       return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
     });
     return results;
-  }, [gameData, propsData]);
+  }, [gameData, propsData, injuries]);
 
   const isLoading = dataLoading || propsLoading;
 
