@@ -76,6 +76,9 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
             color={r.rotationTier === "core" ? "bg-nba-blue" : r.rotationTier === "strong" ? "bg-nba-yellow" : "bg-text3"}
             label={`Tier: ${r.rotationTier === "core" ? "Core" : r.rotationTier === "strong" ? "Strong" : "Bench"}`}
           />
+          {r.returnRisk && (
+            <InfoChip color="bg-nba-yellow" label={`⚠ Return Risk (${r.daysSinceLastGame}d absence)`} />
+          )}
         </div>
       </div>
 
@@ -137,6 +140,18 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
               <BreakdownRow label="Std Deviation" value={`±${r.std.toFixed(1)}`} />
               <BreakdownRow label="Games Played" value={String(r.gameCount)} />
               {r.oppNote && <BreakdownRow label="Matchup History" value={r.oppNote} />}
+              <BreakdownRow
+                label="Return Risk"
+                value={r.returnRisk ? `Yes (${r.daysSinceLastGame}d absence)` : "No"}
+                valueClass={r.returnRisk ? "text-nba-yellow" : "text-foreground"}
+              />
+              {r.returnRisk && (
+                <BreakdownRow
+                  label="Absence Haircut"
+                  value={`${((r.returnMinsMult - 1) * 100).toFixed(1)}%`}
+                  valueClass="text-nba-red"
+                />
+              )}
               <tr className="border-b border-border">
                 <td className="py-2 text-text2 font-bold">Projected</td>
                 <td className={`py-2 text-right font-bold ${r.edge >= 0 ? "text-nba-green" : "text-nba-red"}`}>
