@@ -12,6 +12,10 @@ const COLUMN_MAP: Record<string, string> = {
   "Sum of reboundsTotal": "Rebounds",
   "Sum of assists": "Assists",
   "Sum of threePointersMade": "3PM",
+  "playerTeamName": "Team",
+  "teamName": "Team",
+  "Team": "Team",
+  "playerteamName": "Team",
 };
 
 function normalizeHeaders(row: Record<string, unknown>): Record<string, unknown> {
@@ -67,9 +71,11 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
 
   const teamsSet = new Set<string>();
   const playerGames: Record<string, GameLog[]> = {};
+  const playerTeamMap: Record<string, string> = {};
 
   // Forward-fill the Player name (grouped rows leave it blank after first)
   let currentPlayer = "";
+  let currentTeam = "";
 
   for (const row of rows) {
     const playerVal = row.Player != null && String(row.Player).trim() !== "" 
@@ -80,12 +86,26 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
       currentPlayer = playerVal;
     }
 
+    // Forward-fill team name too
+    const teamVal = row.Team != null && String(row.Team).trim() !== ""
+      ? String(row.Team).trim()
+      : "";
+    if (teamVal) {
+      currentTeam = teamVal;
+    }
+
     if (!currentPlayer) continue;
 
     const opp = String(row.Opponent ?? "").trim();
     if (!opp) continue;
 
     teamsSet.add(opp);
+
+    // Record player's team from the Team column
+    if (currentTeam && !playerTeamMap[currentPlayer]) {
+      playerTeamMap[currentPlayer] = currentTeam;
+      teamsSet.add(currentTeam);
+    }
 
     if (!playerGames[currentPlayer]) playerGames[currentPlayer] = [];
     const pts = Number(row.Points) || 0;
@@ -210,113 +230,15 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
     };
   }
 
-  // Derive rosters: group players who share the same (date, opponent) — they're teammates
-  const dateOppGroups: Record<string, Set<string>> = {};
-  for (const [name, games] of Object.entries(playerGames)) {
-    for (const g of games) {
-      const key = `${g.d}|${g.opp}`;
-      if (!dateOppGroups[key]) dateOppGroups[key] = new Set();
-      dateOppGroups[key].add(name);
-    }
-  }
-
-  // Count co-occurrences to find teammates
-  const coCount: Record<string, Record<string, number>> = {};
-  for (const group of Object.values(dateOppGroups)) {
-    const members = Array.from(group);
-    for (const p of members) {
-      if (!coCount[p]) coCount[p] = {};
-      for (const q of members) {
-        if (p !== q) coCount[p][q] = (coCount[p][q] || 0) + 1;
-      }
-    }
-  }
-
-  // Build clusters via BFS, then assign teams using constraint propagation
-  const clusters: Set<string>[] = [];
-  const visited = new Set<string>();
-
-  for (const name of Object.keys(players)) {
-    if (visited.has(name)) continue;
-    const cluster = new Set<string>([name]);
-    const queue = [name];
-    while (queue.length > 0) {
-      const cur = queue.pop()!;
-      const peers = coCount[cur] || {};
-      for (const [peer, count] of Object.entries(peers)) {
-        if (!cluster.has(peer) && count >= 3 && players[peer]) {
-          cluster.add(peer);
-          queue.push(peer);
-        }
-      }
-    }
-    for (const p of cluster) visited.add(p);
-    clusters.push(cluster);
-  }
-
-  // For each cluster, compute candidate teams (teams the cluster never faced)
-  const clusterCandidates: Map<number, Set<string>> = new Map();
-  for (let i = 0; i < clusters.length; i++) {
-    const clusterOpps = new Set<string>();
-    for (const p of clusters[i]) {
-      for (const g of (playerGames[p] || [])) {
-        clusterOpps.add(g.opp);
-      }
-    }
-    const candidates = new Set(Array.from(teamsSet).filter(t => !clusterOpps.has(t)));
-    clusterCandidates.set(i, candidates);
-  }
-
-  // Constraint propagation: assign clusters with exactly 1 candidate, then eliminate
-  const clusterTeam: Map<number, string> = new Map();
-  const assignedTeams = new Set<string>();
-
-  let progress = true;
-  while (progress) {
-    progress = false;
-    for (let i = 0; i < clusters.length; i++) {
-      if (clusterTeam.has(i)) continue;
-      const candidates = clusterCandidates.get(i)!;
-      // Remove already-assigned teams
-      for (const t of assignedTeams) candidates.delete(t);
-      if (candidates.size === 1) {
-        const team = Array.from(candidates)[0];
-        clusterTeam.set(i, team);
-        assignedTeams.add(team);
-        progress = true;
-      }
-    }
-  }
-
-  // Fallback for any remaining unassigned clusters
-  for (let i = 0; i < clusters.length; i++) {
-    if (clusterTeam.has(i)) continue;
-    const candidates = clusterCandidates.get(i)!;
-    for (const t of assignedTeams) candidates.delete(t);
-    if (candidates.size > 0) {
-      const team = Array.from(candidates)[0];
-      clusterTeam.set(i, team);
-      assignedTeams.add(team);
-    } else {
-      clusterTeam.set(i, `Team_${i + 1}`);
-    }
-  }
-
-  // Build maps
-  const playerTeamMap: Record<string, string> = {};
-  const teamPlayersMap: Record<string, Set<string>> = {};
-  for (let i = 0; i < clusters.length; i++) {
-    const team = clusterTeam.get(i)!;
-    if (!teamPlayersMap[team]) teamPlayersMap[team] = new Set();
-    for (const p of clusters[i]) {
-      playerTeamMap[p] = team;
-      teamPlayersMap[team].add(p);
-    }
-  }
-
+  // Build rosters directly from the Team column
   const rosters: Record<string, string[]> = {};
-  for (const [team, members] of Object.entries(teamPlayersMap)) {
-    rosters[team] = Array.from(members).sort();
+  for (const [name, team] of Object.entries(playerTeamMap)) {
+    if (!players[name]) continue; // skip players with no played games
+    if (!rosters[team]) rosters[team] = [];
+    rosters[team].push(name);
+  }
+  for (const team of Object.keys(rosters)) {
+    rosters[team].sort();
   }
 
   return {
