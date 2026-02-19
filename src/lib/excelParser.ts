@@ -232,19 +232,12 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
     }
   }
 
-  // Assign players to teams using their most common opponents as team identifiers
-  // Players who share the most games together are on the same team
-  const playerTeamMap: Record<string, string> = {};
-  const teamPlayersMap: Record<string, Set<string>> = {};
+  // Build clusters via BFS, then assign teams using constraint propagation
+  const clusters: Set<string>[] = [];
+  const visited = new Set<string>();
 
-  // Use the opponent each player faces most often as a proxy, then group players sharing opponents
   for (const name of Object.keys(players)) {
-    const pGames = playerGames[name] || [];
-    // The team a player is on = NOT the opponents. Derive from co-occurrence clusters.
-    // Simple approach: find the player's most frequent co-players, form a cluster
-    if (playerTeamMap[name]) continue;
-
-    // BFS to find all teammates
+    if (visited.has(name)) continue;
     const cluster = new Set<string>([name]);
     const queue = [name];
     while (queue.length > 0) {
@@ -257,25 +250,67 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
         }
       }
     }
+    for (const p of cluster) visited.add(p);
+    clusters.push(cluster);
+  }
 
-    // Determine team name: use the most common opponent across cluster members' games
-    // Actually, we need the team name. Since we don't have it directly, use a heuristic:
-    // The team is identified by the set of opponents they face. Pick the cluster's "identity"
-    // by finding which team from `teamsSet` is NOT in their opponents list.
+  // For each cluster, compute candidate teams (teams the cluster never faced)
+  const clusterCandidates: Map<number, Set<string>> = new Map();
+  for (let i = 0; i < clusters.length; i++) {
     const clusterOpps = new Set<string>();
-    for (const p of cluster) {
+    for (const p of clusters[i]) {
       for (const g of (playerGames[p] || [])) {
         clusterOpps.add(g.opp);
       }
     }
-    // The team name = one of the teams that this cluster never faces (i.e., their own team)
-    const possibleTeams = Array.from(teamsSet).filter(t => !clusterOpps.has(t));
-    const teamName = possibleTeams.length > 0 ? possibleTeams[0] : `Team_${Object.keys(teamPlayersMap).length + 1}`;
+    const candidates = new Set(Array.from(teamsSet).filter(t => !clusterOpps.has(t)));
+    clusterCandidates.set(i, candidates);
+  }
 
-    if (!teamPlayersMap[teamName]) teamPlayersMap[teamName] = new Set();
-    for (const p of cluster) {
-      playerTeamMap[p] = teamName;
-      teamPlayersMap[teamName].add(p);
+  // Constraint propagation: assign clusters with exactly 1 candidate, then eliminate
+  const clusterTeam: Map<number, string> = new Map();
+  const assignedTeams = new Set<string>();
+
+  let progress = true;
+  while (progress) {
+    progress = false;
+    for (let i = 0; i < clusters.length; i++) {
+      if (clusterTeam.has(i)) continue;
+      const candidates = clusterCandidates.get(i)!;
+      // Remove already-assigned teams
+      for (const t of assignedTeams) candidates.delete(t);
+      if (candidates.size === 1) {
+        const team = Array.from(candidates)[0];
+        clusterTeam.set(i, team);
+        assignedTeams.add(team);
+        progress = true;
+      }
+    }
+  }
+
+  // Fallback for any remaining unassigned clusters
+  for (let i = 0; i < clusters.length; i++) {
+    if (clusterTeam.has(i)) continue;
+    const candidates = clusterCandidates.get(i)!;
+    for (const t of assignedTeams) candidates.delete(t);
+    if (candidates.size > 0) {
+      const team = Array.from(candidates)[0];
+      clusterTeam.set(i, team);
+      assignedTeams.add(team);
+    } else {
+      clusterTeam.set(i, `Team_${i + 1}`);
+    }
+  }
+
+  // Build maps
+  const playerTeamMap: Record<string, string> = {};
+  const teamPlayersMap: Record<string, Set<string>> = {};
+  for (let i = 0; i < clusters.length; i++) {
+    const team = clusterTeam.get(i)!;
+    if (!teamPlayersMap[team]) teamPlayersMap[team] = new Set();
+    for (const p of clusters[i]) {
+      playerTeamMap[p] = team;
+      teamPlayersMap[team].add(p);
     }
   }
 
