@@ -115,7 +115,7 @@ function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: n
   return 1;
 }
 
-function derivePlayerTeam(player: PlayerData, allTeams: string[], relevantTeams?: Set<string>): string | null {
+function derivePlayerTeam(player: PlayerData, allTeams: string[], relevantTeams?: Set<string>, opponent?: string): string | null {
   // Use vs_opp keys (full season) + recent opponents for broadest coverage
   const opponents = new Set([
     ...Object.keys(player.vs_opp || {}),
@@ -125,7 +125,11 @@ function derivePlayerTeam(player: PlayerData, allTeams: string[], relevantTeams?
 
   // If we have relevant teams from injury report, narrow candidates to those
   if (relevantTeams && relevantTeams.size > 0) {
-    const narrowed = candidates.filter(t => relevantTeams.has(t));
+    let narrowed = candidates.filter(t => relevantTeams.has(t));
+    // Exclude the opponent — the player can't be on the team they're playing against
+    if (opponent) {
+      narrowed = narrowed.filter(t => t !== opponent);
+    }
     if (narrowed.length === 1) return narrowed[0];
   }
 
@@ -135,7 +139,8 @@ function derivePlayerTeam(player: PlayerData, allTeams: string[], relevantTeams?
 function getInjuryMinuteBoost(
   data: NBAData,
   playerName: string,
-  injuries: InjuryReport[]
+  injuries: InjuryReport[],
+  opponent?: string
 ): { boost: number; note: string } {
   if (!injuries || injuries.length === 0) return { boost: 0, note: "" };
 
@@ -148,7 +153,7 @@ function getInjuryMinuteBoost(
   // Resolve player's team: use stored data or derive from game logs
   let playerTeam = data.player_teams?.[playerName] ?? null;
   if (!playerTeam) {
-    playerTeam = derivePlayerTeam(currentPlayer, data.teams, injuryTeams);
+    playerTeam = derivePlayerTeam(currentPlayer, data.teams, injuryTeams, opponent);
   }
   if (!playerTeam) return { boost: 0, note: "" };
 
@@ -239,7 +244,7 @@ export function runSimulation(
   estMins *= blowoutMultiplier;
 
   // Injury minute boost
-  const { boost: injuryBoostMins, note: injuryNote } = getInjuryMinuteBoost(data, playerName, injuries || []);
+  const { boost: injuryBoostMins, note: injuryNote } = getInjuryMinuteBoost(data, playerName, injuries || [], opponent);
   estMins = Math.min(estMins + injuryBoostMins, 42);
   const injuryBoost = injuryBoostMins;
 
