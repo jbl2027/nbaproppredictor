@@ -17,6 +17,72 @@ interface Props {
   teams: string[];
 }
 
+// NBA short name -> full team name mapping
+const TEAM_NAME_MAP: Record<string, string> = {
+  "Hawks": "Atlanta Hawks", "Celtics": "Boston Celtics", "Nets": "Brooklyn Nets",
+  "Hornets": "Charlotte Hornets", "Bulls": "Chicago Bulls", "Cavaliers": "Cleveland Cavaliers",
+  "Mavericks": "Dallas Mavericks", "Nuggets": "Denver Nuggets", "Pistons": "Detroit Pistons",
+  "Warriors": "Golden State Warriors", "Rockets": "Houston Rockets", "Pacers": "Indiana Pacers",
+  "Clippers": "Los Angeles Clippers", "Lakers": "Los Angeles Lakers", "Grizzlies": "Memphis Grizzlies",
+  "Heat": "Miami Heat", "Bucks": "Milwaukee Bucks", "Timberwolves": "Minnesota Timberwolves",
+  "Pelicans": "New Orleans Pelicans", "Knicks": "New York Knicks", "Thunder": "Oklahoma City Thunder",
+  "Magic": "Orlando Magic", "76ers": "Philadelphia 76ers", "Suns": "Phoenix Suns",
+  "Trail Blazers": "Portland Trail Blazers", "Blazers": "Portland Trail Blazers",
+  "Kings": "Sacramento Kings", "Spurs": "San Antonio Spurs", "Raptors": "Toronto Raptors",
+  "Jazz": "Utah Jazz", "Wizards": "Washington Wizards",
+};
+
+// Build reverse lookup: lowercase short name and full name both map to full name
+function buildTeamLookup(teamsFromProps: string[]): Map<string, string> {
+  const lookup = new Map<string, string>();
+  // Add all known short names
+  for (const [short, full] of Object.entries(TEAM_NAME_MAP)) {
+    lookup.set(short.toLowerCase(), full);
+    lookup.set(full.toLowerCase(), full);
+  }
+  // Also add teams from props as-is
+  for (const t of teamsFromProps) {
+    lookup.set(t.toLowerCase(), t);
+  }
+  return lookup;
+}
+
+function parseStructuredReport(text: string, teamsFromProps: string[]): ParsedPlayer[] | null {
+  const lookup = buildTeamLookup(teamsFromProps);
+  const lines = text.split(/\r?\n/);
+  const players: ParsedPlayer[] = [];
+  let currentTeam: string | null = null;
+  let foundAnyTeam = false;
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    // Skip game headers like "ATL @ PHI" or "ATL vs PHI"
+    if (/ @ /i.test(line) || / vs\.? /i.test(line)) continue;
+
+    const teamMatch = lookup.get(line.toLowerCase());
+    if (teamMatch) {
+      currentTeam = teamMatch;
+      foundAnyTeam = true;
+      continue;
+    }
+
+    // If we have a current team, this line is a player name
+    if (currentTeam) {
+      players.push({
+        player_name: line,
+        team: currentTeam,
+        status: "OUT",
+        notes: null,
+        selected: true,
+      });
+    }
+  }
+
+  // Only return results if we found at least one team header
+  return foundAnyTeam && players.length > 0 ? players : null;
+}
+
 export function AdminInjuriesTab({ teams }: Props) {
   const today = format(new Date(), "yyyy-MM-dd");
   const { injuries, isLoading, addInjury, removeInjury, addBulkInjuries } = useInjuries(today);
@@ -65,6 +131,17 @@ export function AdminInjuriesTab({ teams }: Props) {
     if (reportText.trim().length < 20) return toast.error("Paste a longer injury report text");
     setParsing(true);
     setParsedPlayers([]);
+
+    // Try client-side structured parsing first
+    const structured = parseStructuredReport(reportText, teams);
+    if (structured) {
+      setParsedPlayers(structured);
+      toast.success(`Parsed ${structured.length} OUT player(s) instantly`);
+      setParsing(false);
+      return;
+    }
+
+    // Fallback to AI parsing for unstructured text
     try {
       const { data, error } = await supabase.functions.invoke("parse-injury-report", {
         body: { reportText: reportText.trim() },
