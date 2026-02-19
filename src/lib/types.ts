@@ -106,4 +106,7 @@ export interface SimulationResult {
   paceMultiplier: number;
   recentGames: GameLog[];
   gameCount: number;
+  returnRisk: boolean;
+  daysSinceLastGame: number;
+  returnMinsMult: number;
 }

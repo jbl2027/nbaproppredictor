@@ -1,3 +1,4 @@
+import { differenceInDays, parseISO, isValid } from "date-fns";
 import type { NBAData, StatType, SimulationResult, GameLog } from "./types";
 
 // Helper to get stat value from a game log, computing composites if missing
@@ -34,6 +35,62 @@ function classifyRotationTier(baseMins: number, recentMins: number): "core" | "s
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
+}
+
+function parseGameDate(d: string): Date | null {
+  const date = parseISO(d);
+  if (isValid(date)) return date;
+  const fallback = new Date(d);
+  return isValid(fallback) && !isNaN(fallback.getTime()) ? fallback : null;
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function detectReturnRisk(recent: GameLog[]): { returnRisk: boolean; daysSinceLastGame: number; hasReturnGame: boolean } {
+  if (recent.length < 1) return { returnRisk: false, daysSinceLastGame: 0, hasReturnGame: false };
+
+  const lastGameDate = parseGameDate(recent[0].d);
+  if (!lastGameDate) return { returnRisk: false, daysSinceLastGame: 0, hasReturnGame: false };
+
+  // Case A: pre-game — compare last game to today
+  const today = new Date();
+  const daysSinceToday = differenceInDays(today, lastGameDate);
+  if (daysSinceToday >= 10) {
+    return { returnRisk: true, daysSinceLastGame: daysSinceToday, hasReturnGame: false };
+  }
+
+  // Case B: post-game — compare recent[0] to recent[1]
+  if (recent.length >= 2) {
+    const prevGameDate = parseGameDate(recent[1].d);
+    if (prevGameDate) {
+      const gapDays = differenceInDays(lastGameDate, prevGameDate);
+      if (gapDays >= 10) {
+        return { returnRisk: true, daysSinceLastGame: gapDays, hasReturnGame: true };
+      }
+    }
+  }
+
+  return { returnRisk: false, daysSinceLastGame: 0, hasReturnGame: false };
+}
+
+function computeReturnBaseline(recent: GameLog[], hasReturnGame: boolean): number {
+  if (hasReturnGame) {
+    // Case B: return game exists at recent[0]
+    const returnGameMins = recent[0].min;
+    const preAbsenceGames = recent.slice(1, 6);
+    const preAbsenceMins = preAbsenceGames.length > 0 ? median(preAbsenceGames.map(g => g.min)) : returnGameMins;
+    return 0.60 * returnGameMins + 0.40 * preAbsenceMins;
+  } else {
+    // Case A: no return game yet — all recent games are pre-absence
+    const preAbsenceGames = recent.slice(0, 5);
+    const preAbsenceMins = preAbsenceGames.length > 0 ? median(preAbsenceGames.map(g => g.min)) : 0;
+    return preAbsenceMins * 0.80;
+  }
 }
 
 function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: number): number {
@@ -82,7 +139,20 @@ export function runSimulation(
     ? recentGames.reduce((s, g) => s + g.min, 0) / recentGames.length
     : baseMins;
 
-  let estMins = 0.5 * baseMins + 0.5 * recentMins;
+  // Return risk detection
+  const { returnRisk, daysSinceLastGame, hasReturnGame } = detectReturnRisk(recent);
+  let returnMinsMult = 1;
+  let estMins: number;
+
+  if (returnRisk) {
+    const returnBaseline = computeReturnBaseline(recent, hasReturnGame);
+    const absenceWeeks = daysSinceLastGame / 7;
+    const absenceHaircut = clamp(1 - (absenceWeeks - 1) * 0.025, 0.88, 1.0);
+    estMins = returnBaseline * absenceHaircut;
+    returnMinsMult = absenceHaircut;
+  } else {
+    estMins = 0.5 * baseMins + 0.5 * recentMins;
+  }
 
   // Rotation tier & blowout adjustment (replaces spread component of paceMultiplier)
   const tier = classifyRotationTier(baseMins, recentMins);
@@ -137,7 +207,10 @@ export function runSimulation(
   const formDivergence = Math.abs(recentStat - getAvgStat(avg as any, stat));
   const divergenceBoost = 1 + (formDivergence / Math.max(getAvgStat(avg as any, stat), 1)) * 0.3;
   const blendedVar = (0.4 * seasonVar + 0.6 * recentVar) * divergenceBoost;
-  const std = Math.sqrt(Math.max(blendedVar, 0.5));
+  let std = Math.sqrt(Math.max(blendedVar, 0.5));
+
+  // Inflate variance for return risk games
+  if (returnRisk) std *= 1.2;
 
   // Monte Carlo
   const NUM_SIMS = 10000;
@@ -211,5 +284,8 @@ export function runSimulation(
     gameCount: avg.n,
     rotationTier: tier,
     blowoutMultiplier: Math.round(blowoutMultiplier * 1000) / 1000,
+    returnRisk,
+    daysSinceLastGame,
+    returnMinsMult: Math.round(returnMinsMult * 1000) / 1000,
   };
 }
