@@ -1,30 +1,67 @@
 
 
-## Fix: derivePlayerTeam Returns Null for Most Players
+## Fix Injury Boost: Broken Team Name Assignment in Excel Parser
 
-### Root Cause
-The `derivePlayerTeam` function finds all 30 NBA teams the player has never faced as an opponent, then only returns a result if there is exactly 1 such team. Mid-season, players have typically faced only 15-20 unique teams, so there are 10-15 candidates -- the function returns `null` and the entire injury boost is skipped.
+### Root Cause (Confirmed via Database Query)
 
-### Solution
-Instead of requiring exactly 1 candidate out of all 30 teams, narrow candidates to only teams that have OUT players in the current injury report. This makes the logic much more targeted: if Jarace Walker has never played against "Pacers" and the injury report lists Pacers players as OUT, he is almost certainly on the Pacers.
+The Excel parser's roster derivation produces wrong team names. Querying the database shows:
+
+- `player_teams['Jarace Walker']` = "Team_1" (should be "Pacers")
+- Only 6 rosters exist out of 30 teams, one named "Team_1"
+- Injury reports use correct names like "Pacers"
+- The mismatch means `inj.team !== playerTeam` always evaluates to true, filtering out all OUT teammates, resulting in zero boost
+
+The UI display code is correct -- it already shows injury boost when the value is non-zero.
+
+### What's Broken in the Parser
+
+In `src/lib/excelParser.ts` (lines 260-280), the roster derivation:
+
+1. Clusters players using BFS on co-occurrence (players who share game dates + opponents)
+2. For each cluster, finds teams from `teamsSet` that the cluster never faced as opponents
+3. **Bug**: Mid-season, most clusters have NOT faced all 29 opponents, so `possibleTeams` has multiple entries
+4. The code just picks `possibleTeams[0]` (arbitrary/wrong) or falls back to "Team_X"
+
+### Fix: Global Team Assignment with Elimination
+
+Replace the naive "pick first" logic with a two-pass global assignment:
+
+**Pass 1**: For each cluster, collect ALL candidate teams (teams the cluster never faced). Some clusters will have exactly 1 candidate -- assign those immediately.
+
+**Pass 2**: For remaining unassigned clusters, remove already-assigned teams from their candidate lists. Repeat until all clusters are assigned or no more progress can be made.
+
+This is a constraint-propagation approach that resolves ambiguity by process of elimination. It works because:
+- Each of the 30 NBA teams maps to exactly one cluster
+- As we assign certain teams, other clusters' candidate lists shrink
+- Eventually each cluster narrows to exactly 1 candidate
 
 ### Changes
 
-**`src/lib/simulation.ts`**
+**File: `src/lib/excelParser.ts`** (lines ~235-280)
 
-1. Update `derivePlayerTeam` to accept an optional list of "relevant teams" (teams from the injury report) and filter candidates against those first. If that narrows to exactly 1, return it.
+Replace the current team assignment block with:
 
-2. Additionally, use `player.vs_opp` keys (which cover the entire season, not just the last 20 games) instead of just `player.recent` for opponent detection -- this gives broader coverage.
+```text
+1. Build clusters as before (BFS on co-occurrence)
+2. For each cluster, compute candidateTeams = teamsSet minus cluster's opponents
+3. Loop:
+   a. Find any cluster with exactly 1 candidate -- assign it
+   b. Remove that team from all other clusters' candidate lists
+   c. Repeat until all assigned or stuck
+4. For any remaining unassigned clusters, pick the candidate 
+   with highest overlap in game dates (fallback)
+```
 
-3. In `getInjuryMinuteBoost`, pass the set of unique injury-report teams into the derivation so the function can narrow candidates effectively.
+**File: `src/lib/simulation.ts`**
 
-4. Same improvement for the teammate-derivation loop: use injury teams to help identify which team each player belongs to.
+No changes needed. The `getInjuryMinuteBoost` function already correctly:
+- Looks up `data.player_teams[playerName]`
+- Matches against `inj.team`
+- Computes boost from `data.rosters[playerTeam]`
 
-### Why This Works
-- The injury report already tells us which teams have OUT players (e.g., Pacers)
-- A player who has never faced "Pacers" all season and plays in a game involving the Pacers is on the Pacers
-- By intersecting "teams never faced" with "teams in injury report," we reliably get exactly 1 match
+It just needs correct data, which the parser fix will provide.
 
-### Files Changed
-- `src/lib/simulation.ts` (fix `derivePlayerTeam` logic + callers)
+### After Implementation
+
+The user must re-upload the Excel file on the Admin page. The new parser will produce correct team names (e.g., "Pacers" instead of "Team_1"), and injury boosts will work immediately since the matching logic in the simulation engine is already correct.
 
