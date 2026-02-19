@@ -83,6 +83,8 @@ export const STAT_LABELS: Record<StatType, string> = {
 };
 
 export interface SimulationResult {
+  rotationTier: "core" | "strong" | "bench";
+  blowoutMultiplier: number;
   projected: number;
   median: number;
   std: number;

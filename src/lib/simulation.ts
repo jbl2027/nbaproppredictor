@@ -26,6 +26,38 @@ function randNormal(mean: number, std: number): number {
   return mean + std * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
 }
 
+function classifyRotationTier(baseMins: number, recentMins: number): "core" | "strong" | "bench" {
+  if (baseMins >= 30 && recentMins >= 28) return "core";
+  if (baseMins >= 26 || recentMins >= 26) return "strong";
+  return "bench";
+}
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
+function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: number): number {
+  const absSpread = Math.abs(spread);
+  const isFavorite = spread < 0;
+  const isUnderdog = spread > 0;
+
+  if (isFavorite) {
+    const ramp = clamp((absSpread - 7) / 13, 0, 1); // 0 at |spread|=7, 1 at |spread|=20
+    if (tier === "core")   return clamp(1 - ramp * 0.12, 0.85, 1);
+    if (tier === "strong") return clamp(1 - ramp * 0.06, 0.90, 1);
+    if (tier === "bench")  return clamp(1 + ramp * 0.10, 1, 1.15);
+  }
+
+  if (isUnderdog) {
+    const ramp = clamp((absSpread - 10) / 10, 0, 1); // 0 at spread=10, 1 at spread=20
+    if (tier === "core")   return clamp(1 - ramp * 0.06, 0.94, 1);
+    if (tier === "strong") return clamp(1 - ramp * 0.03, 0.97, 1);
+    // bench: no change for underdogs
+  }
+
+  return 1;
+}
+
 export function runSimulation(
   data: NBAData,
   playerName: string,
@@ -52,15 +84,16 @@ export function runSimulation(
 
   let estMins = 0.5 * baseMins + 0.5 * recentMins;
 
-  // Spread/total adjustments
+  // Rotation tier & blowout adjustment (replaces spread component of paceMultiplier)
+  const tier = classifyRotationTier(baseMins, recentMins);
+  const blowoutMultiplier = spread !== undefined ? getBlowoutMinuteMultiplier(tier, spread) : 1;
+  estMins *= blowoutMultiplier;
+
+  // Game total pace adjustment only (spread component removed)
   let paceMultiplier = 1;
   if (total) {
     const avgTotal = 224;
     paceMultiplier = 0.7 + 0.3 * (total / avgTotal);
-  }
-  if (spread !== undefined) {
-    const spreadAdj = spread < 0 ? 1 + Math.abs(spread) * 0.003 : 1 - spread * 0.003;
-    paceMultiplier *= Math.max(0.9, Math.min(1.1, spreadAdj));
   }
 
   // Season rate
@@ -176,5 +209,7 @@ export function runSimulation(
     paceMultiplier: Math.round(paceMultiplier * 1000) / 1000,
     recentGames: recent.slice(0, 10),
     gameCount: avg.n,
+    rotationTier: tier,
+    blowoutMultiplier: Math.round(blowoutMultiplier * 1000) / 1000,
   };
 }

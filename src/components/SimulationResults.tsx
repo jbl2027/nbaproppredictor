@@ -72,6 +72,10 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
             color={r.edge >= 0 ? "bg-nba-green" : "bg-nba-red"}
             label={`Edge: ${r.edge >= 0 ? "+" : ""}${r.edge.toFixed(1)}`}
           />
+          <InfoChip
+            color={r.rotationTier === "core" ? "bg-nba-blue" : r.rotationTier === "strong" ? "bg-nba-yellow" : "bg-text3"}
+            label={`Tier: ${r.rotationTier === "core" ? "Core" : r.rotationTier === "strong" ? "Strong" : "Bench"}`}
+          />
         </div>
       </div>
 
@@ -118,6 +122,15 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
               <BreakdownRow label="Recent Form (L5)" value={(r.recentAvg ?? 0).toFixed(1)} />
               <BreakdownRow label="Season Minutes" value={String(r.baseMins)} />
               <BreakdownRow label="Recent Minutes (L5)" value={String(r.recentMins)} />
+              <BreakdownRow
+                label="Rotation Tier"
+                value={r.rotationTier === "core" ? "Core (30+ min avg)" : r.rotationTier === "strong" ? "Strong (26–29 min)" : "Bench (<26 min)"}
+              />
+              <BreakdownRow
+                label="Blowout Adj"
+                value={`${r.blowoutMultiplier >= 1 ? "+" : ""}${((r.blowoutMultiplier - 1) * 100).toFixed(1)}%`}
+                valueClass={r.blowoutMultiplier > 1 ? "text-nba-green" : r.blowoutMultiplier < 1 ? "text-nba-red" : "text-foreground"}
+              />
               <BreakdownRow label="Est. Minutes" value={String(r.estMins)} />
               <BreakdownRow label="Opp Modifier" value={`${(r.oppModifier * 100 - 100).toFixed(1)}%`} />
               <BreakdownRow label="Pace Factor" value={`${((r.paceMultiplier - 1) * 100).toFixed(1)}%`} />
@@ -194,11 +207,11 @@ function ResultBox({ label, value, sub, variant }: { label: string; value: strin
   );
 }
 
-function BreakdownRow({ label, value }: { label: string; value: string }) {
+function BreakdownRow({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
   return (
     <tr className="border-b border-border">
       <td className="py-2 text-text2">{label}</td>
-      <td className="py-2 text-right font-medium text-foreground">{value}</td>
+      <td className={`py-2 text-right font-medium ${valueClass ?? "text-foreground"}`}>{value}</td>
     </tr>
   );
 }
