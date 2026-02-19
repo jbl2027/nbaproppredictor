@@ -1,25 +1,30 @@
 
 
-## Fix: Injury Boost Not Working (Missing Team Data)
+## Fix: derivePlayerTeam Returns Null for Most Players
 
 ### Root Cause
-The game data currently stored in the database was uploaded before the roster-derivation logic was added to the Excel parser. As a result, the `player_teams` and `rosters` fields are missing from the stored data. The injury boost function checks for a player's team first -- when it's missing, it returns zero boost and skips all calculations.
+The `derivePlayerTeam` function finds all 30 NBA teams the player has never faced as an opponent, then only returns a result if there is exactly 1 such team. Mid-season, players have typically faced only 15-20 unique teams, so there are 10-15 candidates -- the function returns `null` and the entire injury boost is skipped.
 
 ### Solution
-Add a runtime fallback in the simulation so injury boosts work even when `player_teams`/`rosters` are missing from the stored game data. This way it works immediately without needing a re-upload.
-
-### How the fallback works
-When `data.player_teams` is missing, derive the player's team by checking which team in the injury report matches the player's game log opponents. If a player has never played against "Pacers", they're likely on the Pacers. This uses the same logic the Excel parser uses, just applied on-the-fly for the specific player being simulated.
+Instead of requiring exactly 1 candidate out of all 30 teams, narrow candidates to only teams that have OUT players in the current injury report. This makes the logic much more targeted: if Jarace Walker has never played against "Pacers" and the injury report lists Pacers players as OUT, he is almost certainly on the Pacers.
 
 ### Changes
 
-**1. `src/lib/simulation.ts` -- Add team derivation fallback**
-- In `getInjuryMinuteBoost()`, if `data.player_teams` is missing or doesn't have the player, derive the team from the player's game logs (the team they never face as an opponent)
-- Same approach for finding eligible teammates: if `data.rosters` is missing, scan all players in the dataset to find others on the same derived team
+**`src/lib/simulation.ts`**
 
-**2. Re-upload reminder**
-- After the fix, the injury boost will work immediately
-- Re-uploading the Excel file will also permanently fix this since the parser now generates the team mappings
+1. Update `derivePlayerTeam` to accept an optional list of "relevant teams" (teams from the injury report) and filter candidates against those first. If that narrows to exactly 1, return it.
+
+2. Additionally, use `player.vs_opp` keys (which cover the entire season, not just the last 20 games) instead of just `player.recent` for opponent detection -- this gives broader coverage.
+
+3. In `getInjuryMinuteBoost`, pass the set of unique injury-report teams into the derivation so the function can narrow candidates effectively.
+
+4. Same improvement for the teammate-derivation loop: use injury teams to help identify which team each player belongs to.
+
+### Why This Works
+- The injury report already tells us which teams have OUT players (e.g., Pacers)
+- A player who has never faced "Pacers" all season and plays in a game involving the Pacers is on the Pacers
+- By intersecting "teams never faced" with "teams in injury report," we reliably get exactly 1 match
 
 ### Files Changed
-- `src/lib/simulation.ts` (add fallback team derivation in `getInjuryMinuteBoost`)
+- `src/lib/simulation.ts` (fix `derivePlayerTeam` logic + callers)
+
