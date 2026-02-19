@@ -115,9 +115,20 @@ function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: n
   return 1;
 }
 
-function derivePlayerTeam(player: PlayerData, allTeams: string[]): string | null {
-  const opponents = new Set(player.recent.map(g => g.opp));
+function derivePlayerTeam(player: PlayerData, allTeams: string[], relevantTeams?: Set<string>): string | null {
+  // Use vs_opp keys (full season) + recent opponents for broadest coverage
+  const opponents = new Set([
+    ...Object.keys(player.vs_opp || {}),
+    ...player.recent.map(g => g.opp),
+  ]);
   const candidates = allTeams.filter(t => !opponents.has(t));
+
+  // If we have relevant teams from injury report, narrow candidates to those
+  if (relevantTeams && relevantTeams.size > 0) {
+    const narrowed = candidates.filter(t => relevantTeams.has(t));
+    if (narrowed.length === 1) return narrowed[0];
+  }
+
   return candidates.length === 1 ? candidates[0] : null;
 }
 
@@ -131,10 +142,13 @@ function getInjuryMinuteBoost(
   const currentPlayer = data.players[playerName];
   if (!currentPlayer) return { boost: 0, note: "" };
 
+  // Collect relevant teams from injury report for targeted derivation
+  const injuryTeams = new Set(injuries.map(i => i.team));
+
   // Resolve player's team: use stored data or derive from game logs
   let playerTeam = data.player_teams?.[playerName] ?? null;
   if (!playerTeam) {
-    playerTeam = derivePlayerTeam(currentPlayer, data.teams);
+    playerTeam = derivePlayerTeam(currentPlayer, data.teams, injuryTeams);
   }
   if (!playerTeam) return { boost: 0, note: "" };
 
@@ -163,7 +177,7 @@ function getInjuryMinuteBoost(
     // Derive teammates: players whose derived team matches
     teammates = Object.keys(data.players).filter(n => {
       if (outNames.has(n)) return false;
-      const t = data.player_teams?.[n] ?? derivePlayerTeam(data.players[n], data.teams);
+      const t = data.player_teams?.[n] ?? derivePlayerTeam(data.players[n], data.teams, injuryTeams);
       return t === playerTeam;
     });
   }
