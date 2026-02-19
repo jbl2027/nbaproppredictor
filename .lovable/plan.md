@@ -1,55 +1,48 @@
 
 
-## Auto-Parse NBA Injury Report in Admin Injuries Tab
+## Client-Side Injury Report Parser
 
-### Overview
-Add a "Paste Injury Report" section to the Injuries tab where you can copy-paste the text from the NBA injury report PDF. A backend function powered by AI will parse it, extract only players marked **OUT**, and display them for review before saving to the database.
+### Problem
+The current "Paste Injury Report" feature sends text to a backend AI function, which is slow and unnecessary when the input is already structured as team headers followed by player names.
 
-### How It Works
+### Solution
+Add a fast, client-side parser that detects the structured format you're using and parses it instantly -- no backend call needed. The AI parser remains as a fallback for unstructured PDF text.
 
-1. You open the NBA injury report PDF, select all text, copy it
-2. Paste into a large text area in the Injuries tab
-3. Click "Parse Report" -- it sends the text to a backend function
-4. The backend function uses Lovable AI (Gemini Flash) to extract structured data: player name, team, status, and reason
-5. Only **OUT** players are returned and displayed in a preview list
-6. You review the list, remove any you don't want, then click "Import All" to save them to the database
-7. The simulation automatically picks up the new injuries
+### How the parser works
+
+Your input follows a clear pattern:
+```text
+ATL @ PHI        <-- game header (ignored)
+                 <-- blank line
+Hawks            <-- team name (matches known NBA teams)
+RayJ Dennis      <-- player (OUT)
+Caleb Houstan    <-- player (OUT)
+...
+76ers            <-- next team
+Joel Embiid      <-- player (OUT)
+```
+
+The parser will:
+1. Split the text into lines
+2. Skip blank lines and game headers (lines containing " @ " or " vs ")
+3. When a line matches a known NBA team name, set that as the current team
+4. All other non-blank lines are treated as player names under the current team
+5. Every player is marked as OUT with their team
+
+This produces the same preview table you already have, letting you review, deselect, and import.
 
 ### Changes
 
-**1. New edge function: `supabase/functions/parse-injury-report/index.ts`**
-- Receives the pasted text in the request body
-- Calls Gemini 2.5 Flash (via Lovable AI -- no API key needed) with a prompt that instructs it to extract only OUT players
-- Returns structured JSON array: `[{ player_name, team, status: "OUT", notes }]`
-- Validates auth token so only logged-in admins can use it
+**1. `src/components/AdminInjuriesTab.tsx`**
+- Add a `parseStructuredReport()` function that does client-side parsing using the team list from props
+- Update `handleParse` to first try client-side parsing (if team names are detected in the text), and only fall back to the AI edge function for unstructured text
+- Result: instant parsing for your format, AI fallback for messy PDF dumps
 
-**2. `src/components/AdminInjuriesTab.tsx` -- Add paste-and-parse UI**
-- New collapsible section at top: "Paste Injury Report"
-- Large textarea for pasting the PDF text
-- "Parse Report" button that calls the edge function
-- Shows a preview table of parsed OUT players with checkboxes
-- "Import Selected" button that bulk-inserts checked players into `injury_reports`
-- Existing manual add form stays below as a fallback
-
-**3. `src/hooks/useInjuries.ts` -- Add bulk insert mutation**
-- New `addBulkInjuries` mutation that inserts multiple rows at once
-- Deduplicates against existing injuries for today (same player + team = skip)
+**2. No other files change** -- the preview table, import flow, deduplication, and simulation boost all work exactly the same once players are parsed.
 
 ### Technical Details
 
-**AI prompt structure:**
-```
-Extract all players with status "Out" from this NBA injury report.
-Return JSON array with: player_name, team (full team name), reason.
-Only include players marked as "Out", skip "Questionable", "Doubtful", "Probable", "GTD".
-```
+Team matching will use a lookup map of all known team names (full names like "Philadelphia 76ers" and short names like "76ers", "Hawks", etc.) to identify team header lines vs player name lines. The map is built from the `teams` prop already passed to the component.
 
-**Edge function uses Lovable AI endpoint** -- no external API key required. Uses `LOVABLE_API_KEY` secret which is already configured.
-
-**Deduplication:** Before importing, the frontend checks existing injuries for today and filters out duplicates so you can safely re-paste an updated report without creating duplicate entries.
-
-### Files Changed
-- New: `supabase/functions/parse-injury-report/index.ts`
-- Edit: `src/components/AdminInjuriesTab.tsx` (paste UI + preview table)
-- Edit: `src/hooks/useInjuries.ts` (bulk insert mutation)
+The NBA team short-to-full name mapping (e.g., "Hawks" to "Atlanta Hawks") will be included so the `team` field stored in the database uses full team names, matching what the simulation engine expects.
 
