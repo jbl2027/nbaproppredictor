@@ -116,6 +116,13 @@ function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: n
 }
 
 
+function getAbsorptionRate(avgMin: number): number {
+  if (avgMin >= 30) return 0.65;  // starter
+  if (avgMin >= 24) return 0.45;  // rotation
+  if (avgMin >= 18) return 0.25;  // role player
+  return 0;                        // deep bench, ignored
+}
+
 function getInjuryMinuteBoost(
   data: NBAData,
   playerName: string,
@@ -129,22 +136,22 @@ function getInjuryMinuteBoost(
   const playerTeam = data.player_teams?.[playerName] ?? null;
   if (!playerTeam) return { boost: 0, note: "" };
 
-  // Find OUT players on the same team who average 25+ min
+  // Find OUT players on the same team who average 18+ min
   const teamOutPlayers = injuries.filter(inj => {
     if (inj.status !== "OUT") return false;
     if (inj.team !== playerTeam) return false;
     if (inj.player_name === playerName) return false;
     const p = data.players[inj.player_name];
-    return p && p.avg.min >= 30;
+    return p && p.avg.min >= 18;
   });
 
   if (teamOutPlayers.length === 0) return { boost: 0, note: "" };
 
-  const rawFreedMinutes = teamOutPlayers.reduce((sum, inj) => {
+  const freedMinutes = teamOutPlayers.reduce((sum, inj) => {
     const p = data.players[inj.player_name];
-    return sum + (p ? p.avg.min : 0);
+    if (!p) return sum;
+    return sum + p.avg.min * getAbsorptionRate(p.avg.min);
   }, 0);
-  const freedMinutes = rawFreedMinutes * 0.65;
 
   // Get eligible teammates from rosters
   const outNames = new Set(injuries.filter(i => i.status === "OUT" && i.team === playerTeam).map(i => i.player_name));
