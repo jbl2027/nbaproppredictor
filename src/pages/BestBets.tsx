@@ -289,7 +289,7 @@ const BestBets = () => {
             {rows.length === 0 && !propsData?.props?.length &&
           <div className="bg-card border border-border rounded-2xl p-10 text-center mb-5">
                 <p className="text-text2 mb-2">No upcoming games with prop lines available</p>
-                <p className="text-text3 text-sm">Lines are refreshed daily at 12:00 PM, 5:30 PM, and 9:00 PM ET.</p>
+                <p className="text-text3 text-sm">Lines refresh every 1–2 hours from 10 AM to 10:30 PM ET.</p>
               </div>
           }
 

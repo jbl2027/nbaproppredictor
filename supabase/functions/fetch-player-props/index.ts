@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const oddsApiKey = Deno.env.get("ODDS_API")!;
+    const oddsApiKey = Deno.env.get("ODDS_API2")!;
 
     // This function is called by cron only — no user auth needed
     // Service role client for DB writes
