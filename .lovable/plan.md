@@ -1,69 +1,67 @@
 
 
-## Optimize API Usage: Time-Aware Prop Fetching
+## Fix Player Team Matching in Best Bets
 
-### The Idea
+### The Bug
 
-Instead of always fetching today + tomorrow for every refresh, only include tomorrow's games in the later scans when users actually start researching the next day's slate.
+The current code (lines 64-94 in `BestBets.tsx`) tries to determine a player's opponent by scanning their recent game opponents and fuzzy-matching against `home_team` / `away_team` from the API. This is unreliable because:
 
-### Proposed Schedule
+- Team names from the API (e.g., "Memphis Grizzlies") don't match the short names in the Excel data (e.g., "Grizzlies")
+- The matching logic can flip which team is the player's team vs. their opponent
+- Jaylen Wells plays FOR the Grizzlies, but the code incorrectly assigns him as playing AGAINST them
 
-| Scan Time (ET) | UTC Hour | Fetch Scope |
-|----------------|----------|-------------|
-| 10:00 AM | 15 | Today only |
-| 12:00 PM | 17 | Today only |
-| 2:00 PM | 19 | Today only |
-| 4:00 PM | 21 | Today only |
-| 5:30 PM | 22 | Today only |
-| 6:30 PM | 23 | Today only |
-| 7:30 PM | 0 | Today only |
-| 9:00 PM | 2 | Today + Tomorrow |
-| 10:30 PM | 3 | Today + Tomorrow |
+### The Fix
 
-The first 7 scans only fetch games tipping off today (saves ~50% of API calls on those runs). The last 2 scans expand to include tomorrow so users have next-day lines ready by morning.
+Replace the entire opponent-guessing block with a direct lookup using `gameData.player_teams`, which already maps every player to their team from the uploaded Excel file.
 
-### How It Works
+**File: `src/pages/BestBets.tsx`** (lines 60-99)
 
-The edge function already knows the current UTC hour. We just add a simple check:
-
-- If the current UTC hour is before 2 AM UTC (before 9 PM ET), set the cutoff to end-of-today
-- If it's 2 AM UTC or later (9 PM ET+), set the cutoff to end-of-tomorrow
-
-This is clean because we don't need to change the cron jobs at all -- the function itself decides what to fetch based on when it runs.
-
-### Technical Change
-
-**File: `supabase/functions/fetch-player-props/index.ts`** (lines 117-124)
-
-Replace the static "tomorrow" cutoff with a dynamic one:
+Replace the opponent detection logic with:
 
 ```typescript
-// Determine fetch window based on time of day
-// Before 9 PM ET (2 AM UTC next day): today's games only
-// 9 PM ET onward: include tomorrow's games too
-const utcHour = now.getUTCHours();
-const includeTomorrow = utcHour >= 2 && utcHour < 15; 
-// UTC 2-14 = ET 9PM-9AM (evening + overnight)
-// UTC 15-1 = ET 10AM-8PM (daytime, today only)
+// Look up the player's team from the Excel data
+const playerTeam = gameData.player_teams[matchedName];
+if (!playerTeam) continue;
 
-const cutoff = new Date(now);
-if (includeTomorrow) {
-  cutoff.setUTCDate(cutoff.getUTCDate() + 2);
+// Match player's team against home/away to determine opponent
+const playerIsHome =
+  homeTeam.toLowerCase().includes(playerTeam.toLowerCase()) ||
+  playerTeam.toLowerCase().includes(homeTeam.toLowerCase());
+const playerIsAway =
+  awayTeam.toLowerCase().includes(playerTeam.toLowerCase()) ||
+  playerTeam.toLowerCase().includes(awayTeam.toLowerCase());
+
+let opponent = "";
+if (playerIsHome) {
+  // Player is on home team, opponent is away team
+  opponent = gameData.teams.find(t =>
+    awayTeam.toLowerCase().includes(t.toLowerCase()) ||
+    t.toLowerCase().includes(awayTeam.toLowerCase())
+  ) || awayTeam;
+} else if (playerIsAway) {
+  // Player is on away team, opponent is home team
+  opponent = gameData.teams.find(t =>
+    homeTeam.toLowerCase().includes(t.toLowerCase()) ||
+    t.toLowerCase().includes(homeTeam.toLowerCase())
+  ) || homeTeam;
 } else {
-  cutoff.setUTCDate(cutoff.getUTCDate() + 1);
+  continue; // Can't determine matchup, skip
 }
-cutoff.setUTCHours(23, 59, 59, 999);
-
-const eventsToFetch = eventIds.filter((id: string) => {
-  const event = futureEvents.find((e: any) => e.id === id);
-  return event && new Date(event.commence_time) <= cutoff;
-});
 ```
 
-### Impact
+This also fixes the spread sign logic (lines 101-109), since we now know definitively whether the player is home or away:
 
-- Saves roughly 50% of per-event API calls on 7 out of 9 daily runs
-- Tomorrow's lines still appear by 9 PM ET, giving users overnight to research
-- No cron job changes needed -- the logic is self-contained in the function
-- Game line data (spreads/totals) for all future events is still fetched every run since that's a single cheap API call
+```typescript
+// Spread is stored as home team's spread
+// If the player is on the away team, flip the sign for their perspective
+const playerSpread = prop.spread != null
+  ? (playerIsAway ? -prop.spread : prop.spread)
+  : undefined;
+```
+
+### Why This Works
+
+- `gameData.player_teams` is populated directly from the "Team" column in the uploaded Excel file
+- No fuzzy guessing or opponent-history scanning needed
+- Correctly handles all cases: home team, away team, and spread direction
 
