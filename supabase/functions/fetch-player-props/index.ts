@@ -114,13 +114,25 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Fetch player props for today's and tomorrow's games only
-    const tomorrow = new Date(now);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 2); // end of tomorrow
-    tomorrow.setUTCHours(23, 59, 59, 999);
+    // Determine fetch window based on time of day
+    // Before 9 PM ET (2 AM UTC next day): today's games only
+    // 9 PM ET onward: include tomorrow's games too
+    const utcHour = now.getUTCHours();
+    const includeTomorrow = utcHour >= 2 && utcHour < 15;
+    // UTC 2-14 = ET 9PM-9AM (evening + overnight)
+    // UTC 15-1 = ET 10AM-8PM (daytime, today only)
+
+    const cutoff = new Date(now);
+    if (includeTomorrow) {
+      cutoff.setUTCDate(cutoff.getUTCDate() + 2);
+    } else {
+      cutoff.setUTCDate(cutoff.getUTCDate() + 1);
+    }
+    cutoff.setUTCHours(23, 59, 59, 999);
+
     const eventsToFetch = eventIds.filter((id: string) => {
       const event = futureEvents.find((e: any) => e.id === id);
-      return event && new Date(event.commence_time) <= tomorrow;
+      return event && new Date(event.commence_time) <= cutoff;
     });
     for (const eventId of eventsToFetch) {
       try {
