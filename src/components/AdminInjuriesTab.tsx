@@ -85,7 +85,8 @@ function parseStructuredReport(text: string, teamsFromProps: string[]): ParsedPl
 
 export function AdminInjuriesTab({ teams }: Props) {
   const today = format(new Date(), "yyyy-MM-dd");
-  const { injuries, isLoading, addInjury, removeInjury, addBulkInjuries } = useInjuries(today);
+  const { injuries, isLoading, addInjury, removeInjury, addBulkInjuries, removeAllInjuries } = useInjuries(today);
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
   // Manual form state
   const [playerName, setPlayerName] = useState("");
@@ -388,6 +389,45 @@ export function AdminInjuriesTab({ teams }: Props) {
         ) : injuries.length === 0 ? (
           <p className="text-sm text-text3 text-center py-8">No injury reports for today.</p>
         ) : (
+          <>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs text-text3 font-semibold">
+                {injuries.length} report{injuries.length !== 1 ? "s" : ""} today
+              </span>
+              {!confirmDeleteAll ? (
+                <button
+                  onClick={() => setConfirmDeleteAll(true)}
+                  className="text-xs text-text3 hover:text-nba-red transition-colors bg-transparent border-none cursor-pointer"
+                >
+                  Delete All
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-nba-red font-medium">Are you sure?</span>
+                  <button
+                    onClick={async () => {
+                      try {
+                        await removeAllInjuries.mutateAsync();
+                        toast.success("All injury reports cleared");
+                        setConfirmDeleteAll(false);
+                      } catch (err: any) {
+                        toast.error("Failed: " + err.message);
+                      }
+                    }}
+                    disabled={removeAllInjuries.isPending}
+                    className="text-xs text-nba-red font-semibold bg-transparent border-none cursor-pointer hover:underline"
+                  >
+                    {removeAllInjuries.isPending ? "Deleting..." : "Yes, delete all"}
+                  </button>
+                  <button
+                    onClick={() => setConfirmDeleteAll(false)}
+                    className="text-xs text-text3 bg-transparent border-none cursor-pointer hover:underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -425,6 +465,7 @@ export function AdminInjuriesTab({ teams }: Props) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

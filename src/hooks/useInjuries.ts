@@ -57,5 +57,13 @@ export function useInjuries(dateStr?: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["injuries"] }),
   });
 
-  return { injuries, isLoading, addInjury, removeInjury, addBulkInjuries };
+  const removeAllInjuries = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("injury_reports").delete().eq("game_date", today);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["injuries"] }),
+  });
+
+  return { injuries, isLoading, addInjury, removeInjury, addBulkInjuries, removeAllInjuries };
 }
