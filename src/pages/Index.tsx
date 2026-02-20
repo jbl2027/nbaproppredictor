@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useGameData } from "@/hooks/useGameData";
 import { useInjuries } from "@/hooks/useInjuries";
 import { runSimulation } from "@/lib/simulation";
@@ -14,18 +15,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { InfoModalContent } from "@/components/InfoModalContent";
 
 const Index = () => {
+  const [searchParams] = useSearchParams();
   const { data: gameData, isLoading: dataLoading } = useGameData();
   const { injuries } = useInjuries();
-  const [playerName, setPlayerName] = useState("");
-  const [opponent, setOpponent] = useState("");
-  const [stat, setStat] = useState<StatType>("pts");
-  const [spread, setSpread] = useState("");
-  const [total, setTotal] = useState("");
-  const [line, setLine] = useState("");
+  const [playerName, setPlayerName] = useState(searchParams.get("player") || "");
+  const [opponent, setOpponent] = useState(searchParams.get("opponent") || "");
+  const [stat, setStat] = useState<StatType>((searchParams.get("stat") as StatType) || "pts");
+  const [spread, setSpread] = useState(searchParams.get("spread") || "");
+  const [total, setTotal] = useState(searchParams.get("total") || "");
+  const [line, setLine] = useState(searchParams.get("line") || "");
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [error, setError] = useState("");
   const [simulating, setSimulating] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const autoRanRef = useRef(false);
 
   const players = gameData ? Object.keys(gameData.players).sort() : [];
   const teams = gameData?.teams ?? [];
@@ -59,6 +62,14 @@ const Index = () => {
       setSimulating(false);
     }, 100);
   };
+
+  // Auto-run simulation when navigated from Best Bets with query params
+  useEffect(() => {
+    if (autoRanRef.current || !gameData || !playerName || !line) return;
+    if (!searchParams.get("player")) return;
+    autoRanRef.current = true;
+    handleRun();
+  }, [gameData]);
 
   return (
     <>

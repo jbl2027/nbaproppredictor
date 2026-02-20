@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Table,
   TableBody,
@@ -26,6 +27,7 @@ export interface BestBetRow {
   direction: "OVER" | "UNDER";
   spread: number | null;
   total: number | null;
+  opponent: string;
 }
 
 type SortKey = "edge" | "overProb" | "projected" | "confidence" | "stat" | "player";
@@ -40,6 +42,7 @@ interface Props {
 }
 
 export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge }: Props) {
+  const navigate = useNavigate();
   const [sortKey, setSortKey] = useState<SortKey>("confidence");
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -117,10 +120,22 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge }: P
         <TableBody>
           {sorted.map((row, i) => {
             const isOver = row.direction === "OVER";
+            const handleRowClick = () => {
+              const params = new URLSearchParams({
+                player: row.playerName,
+                opponent: row.opponent,
+                stat: row.stat,
+                line: String(row.line),
+              });
+              if (row.spread != null) params.set("spread", String(row.spread));
+              if (row.total != null) params.set("total", String(row.total));
+              navigate(`/predictor?${params.toString()}`);
+            };
             return (
               <TableRow
                 key={`${row.apiName}-${row.stat}-${i}`}
-                className="border-border hover:bg-secondary/50"
+                className="border-border hover:bg-secondary/50 cursor-pointer"
+                onClick={handleRowClick}
               >
                 <TableCell className="font-medium">{row.playerName}</TableCell>
                 <TableCell className="text-text3 text-xs whitespace-nowrap">
