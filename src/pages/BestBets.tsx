@@ -137,7 +137,8 @@ const BestBets = () => {
           confidence: simResult.confidence,
           direction: simResult.direction,
           spread: playerSpread ?? null,
-          total: prop.total
+          total: prop.total,
+          opponent,
         });
       } catch {
 
