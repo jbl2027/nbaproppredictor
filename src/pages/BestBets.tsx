@@ -60,52 +60,37 @@ const BestBets = () => {
       const homeTeam = prop.home_team;
       const awayTeam = prop.away_team;
 
-      // Determine opponent by checking which game team appears
-      // in the player's recent opponents list
-      const recentOpps = (player.recent?.slice(0, 10) || []).map(g => g.opp.toLowerCase());
+      // Look up the player's team from the Excel data
+      const playerTeam = gameData.player_teams?.[matchedName];
+      if (!playerTeam) continue;
 
-      const homeMatches = recentOpps.some(opp =>
-        homeTeam.toLowerCase().includes(opp) || opp.includes(homeTeam.toLowerCase())
-      );
-      const awayMatches = recentOpps.some(opp =>
-        awayTeam.toLowerCase().includes(opp) || opp.includes(awayTeam.toLowerCase())
-      );
+      // Match player's team against home/away to determine opponent
+      const playerIsHome =
+        homeTeam.toLowerCase().includes(playerTeam.toLowerCase()) ||
+        playerTeam.toLowerCase().includes(homeTeam.toLowerCase());
+      const playerIsAway =
+        awayTeam.toLowerCase().includes(playerTeam.toLowerCase()) ||
+        playerTeam.toLowerCase().includes(awayTeam.toLowerCase());
 
       let opponent = "";
-      if (homeMatches && !awayMatches) {
+      if (playerIsHome) {
         opponent = gameData.teams.find(t =>
-          t.toLowerCase().includes(homeTeam.toLowerCase()) ||
-          homeTeam.toLowerCase().includes(t.toLowerCase())
-        ) || homeTeam;
-      } else if (awayMatches && !homeMatches) {
-        opponent = gameData.teams.find(t =>
-          t.toLowerCase().includes(awayTeam.toLowerCase()) ||
-          awayTeam.toLowerCase().includes(t.toLowerCase())
+          awayTeam.toLowerCase().includes(t.toLowerCase()) ||
+          t.toLowerCase().includes(awayTeam.toLowerCase())
         ) || awayTeam;
+      } else if (playerIsAway) {
+        opponent = gameData.teams.find(t =>
+          homeTeam.toLowerCase().includes(t.toLowerCase()) ||
+          t.toLowerCase().includes(homeTeam.toLowerCase())
+        ) || homeTeam;
       } else {
-        for (const teamCandidate of [homeTeam, awayTeam]) {
-          const found = gameData.teams.find(t =>
-            t.toLowerCase() === teamCandidate.toLowerCase() ||
-            teamCandidate.toLowerCase().includes(t.toLowerCase()) ||
-            t.toLowerCase().includes(teamCandidate.toLowerCase())
-          );
-          if (found) { opponent = found; break; }
-        }
+        continue; // Can't determine matchup, skip
       }
 
-      if (!opponent) {
-        // Fallback: use the first team that exists in our teams list
-        opponent = gameData.teams[0] || "";
-      }
-
-      // prop.spread is always stored as the HOME team's spread.
-      // If the opponent is the home team, the player is on the away team → flip the sign.
-      const opponentIsHomeTeam =
-        homeTeam.toLowerCase().includes(opponent.toLowerCase()) ||
-        opponent.toLowerCase().includes(homeTeam.toLowerCase());
-
+      // Spread is stored as home team's spread
+      // If the player is on the away team, flip the sign for their perspective
       const playerSpread = prop.spread != null
-        ? (opponentIsHomeTeam ? -prop.spread : prop.spread)
+        ? (playerIsAway ? -prop.spread : prop.spread)
         : undefined;
 
       try {
