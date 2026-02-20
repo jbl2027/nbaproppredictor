@@ -1,38 +1,69 @@
 
 
-## Switch to New API Key and Expand to 9 Daily Refreshes
+## Optimize API Usage: Time-Aware Prop Fetching
 
-### 1. Update Edge Function to Use `ODDS_API2`
+### The Idea
 
-In `supabase/functions/fetch-player-props/index.ts`, change the secret name from `ODDS_API` to `ODDS_API2` on line 33.
+Instead of always fetching today + tomorrow for every refresh, only include tomorrow's games in the later scans when users actually start researching the next day's slate.
 
-### 2. Replace 3 Cron Jobs with 9
+### Proposed Schedule
 
-Remove the existing 3 cron jobs (IDs 1, 2, 3) and create 9 new ones. Here are the recommended times, optimized around the NBA schedule (most games tip off between 7-10 PM ET):
+| Scan Time (ET) | UTC Hour | Fetch Scope |
+|----------------|----------|-------------|
+| 10:00 AM | 15 | Today only |
+| 12:00 PM | 17 | Today only |
+| 2:00 PM | 19 | Today only |
+| 4:00 PM | 21 | Today only |
+| 5:30 PM | 22 | Today only |
+| 6:30 PM | 23 | Today only |
+| 7:30 PM | 0 | Today only |
+| 9:00 PM | 2 | Today + Tomorrow |
+| 10:30 PM | 3 | Today + Tomorrow |
 
-| # | Time (ET) | UTC Cron | Why |
-|---|-----------|----------|-----|
-| 1 | 10:00 AM | `0 15 * * *` | Morning lines posted overnight |
-| 2 | 12:00 PM | `0 17 * * *` | Midday update, early injury news |
-| 3 | 2:00 PM | `0 19 * * *` | Afternoon movement |
-| 4 | 4:00 PM | `0 21 * * *` | Pre-game, shootaround reports in |
-| 5 | 5:30 PM | `30 22 * * *` | Key pre-game window |
-| 6 | 6:30 PM | `30 23 * * *` | Final lines before first tipoffs |
-| 7 | 7:30 PM | `30 0 * * *` | Just after early games tip |
-| 8 | 9:00 PM | `0 2 * * *` | Late-slate pre-game |
-| 9 | 10:30 PM | `30 3 * * *` | West coast game lines |
+The first 7 scans only fetch games tipping off today (saves ~50% of API calls on those runs). The last 2 scans expand to include tomorrow so users have next-day lines ready by morning.
 
-This gives strong coverage: 3 refreshes in the morning/early afternoon for research, 3 in the critical pre-game window (4-6:30 PM), and 3 during the evening for live-slate games.
+### How It Works
 
-### 3. Update UI Text
+The edge function already knows the current UTC hour. We just add a simple check:
 
-The Best Bets page currently says lines refresh at "12:00 PM, 5:30 PM, and 9:00 PM ET." Update this to reflect the new 9x schedule with a simpler message like "Lines refresh every 1-2 hours from 10 AM to 10:30 PM ET."
+- If the current UTC hour is before 2 AM UTC (before 9 PM ET), set the cutoff to end-of-today
+- If it's 2 AM UTC or later (9 PM ET+), set the cutoff to end-of-tomorrow
 
-### Technical Steps
+This is clean because we don't need to change the cron jobs at all -- the function itself decides what to fetch based on when it runs.
 
-1. Edit `supabase/functions/fetch-player-props/index.ts` -- change `ODDS_API` to `ODDS_API2`
-2. Deploy the updated edge function
-3. Run SQL to delete old cron jobs (IDs 1, 2, 3)
-4. Run SQL to create 9 new cron jobs
-5. Update the schedule text in `src/pages/BestBets.tsx`
+### Technical Change
+
+**File: `supabase/functions/fetch-player-props/index.ts`** (lines 117-124)
+
+Replace the static "tomorrow" cutoff with a dynamic one:
+
+```typescript
+// Determine fetch window based on time of day
+// Before 9 PM ET (2 AM UTC next day): today's games only
+// 9 PM ET onward: include tomorrow's games too
+const utcHour = now.getUTCHours();
+const includeTomorrow = utcHour >= 2 && utcHour < 15; 
+// UTC 2-14 = ET 9PM-9AM (evening + overnight)
+// UTC 15-1 = ET 10AM-8PM (daytime, today only)
+
+const cutoff = new Date(now);
+if (includeTomorrow) {
+  cutoff.setUTCDate(cutoff.getUTCDate() + 2);
+} else {
+  cutoff.setUTCDate(cutoff.getUTCDate() + 1);
+}
+cutoff.setUTCHours(23, 59, 59, 999);
+
+const eventsToFetch = eventIds.filter((id: string) => {
+  const event = futureEvents.find((e: any) => e.id === id);
+  return event && new Date(event.commence_time) <= cutoff;
+});
+```
+
+### Impact
+
+- Saves roughly 50% of per-event API calls on 7 out of 9 daily runs
+- Tomorrow's lines still appear by 9 PM ET, giving users overnight to research
+- No cron job changes needed -- the logic is self-contained in the function
+- Game line data (spreads/totals) for all future events is still fetched every run since that's a single cheap API call
 
