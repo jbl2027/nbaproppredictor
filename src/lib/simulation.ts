@@ -240,10 +240,10 @@ export function runSimulation(
   let oppModifier = 1;
   let oppNote = "";
 
-  if (oppData && oppData.n >= 2) {
+  if (oppData && oppData.n >= 3) {
     const playerVsOppRate = getAvgStat(oppData as any, stat) / Math.max(oppData.min, 1);
     const oppHistoryRatio = playerVsOppRate / Math.max(seasonRate, 0.01);
-    const oppWeight = Math.min(oppData.n / 8, 0.4);
+    const oppWeight = Math.min((oppData.n - 2) / 10, 0.30);
     oppModifier *= (1 - oppWeight) + oppWeight * oppHistoryRatio;
     oppNote = `${oppData.n} games vs ${opponent} (avg ${getAvgStat(oppData as any, stat).toFixed(1)})`;
   }
@@ -252,6 +252,8 @@ export function runSimulation(
     const defRatio = getAvgStat(leagueOpp as any, stat) / Math.max(getAvgStat(leagueAvg as any, stat), 0.01);
     oppModifier *= (0.7 + 0.3 * defRatio);
   }
+
+  oppModifier = clamp(oppModifier, 0.85, 1.15);
 
   projectedStat *= oppModifier;
   projectedStat = Math.max(projectedStat, 0);
