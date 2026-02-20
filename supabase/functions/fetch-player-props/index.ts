@@ -114,8 +114,14 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Fetch player props per event (batch up to 5 events to stay within budget)
-    const eventsToFetch = eventIds.slice(0, 5);
+    // Fetch player props for today's and tomorrow's games only
+    const tomorrow = new Date(now);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 2); // end of tomorrow
+    tomorrow.setUTCHours(23, 59, 59, 999);
+    const eventsToFetch = eventIds.filter((id: string) => {
+      const event = futureEvents.find((e: any) => e.id === id);
+      return event && new Date(event.commence_time) <= tomorrow;
+    });
     for (const eventId of eventsToFetch) {
       try {
         const propsRes = await fetch(
