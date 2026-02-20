@@ -1,57 +1,33 @@
 
 
-## Tune Injury Boost to Be More Realistic
+## Link Best Bet Rows to Predictor with Auto-Run
 
-### Problem
-The current logic is too aggressive: it considers any OUT player averaging 25+ minutes as significant, redistributes 100% of their minutes to teammates, and has no per-player cap. This inflates projections across the board, creating too many "high confidence" bets.
+### Overview
+Each row in the Best Bets table will become clickable, linking to the Predictor page with all inputs pre-filled and the simulation auto-run on page load.
 
-### Changes (all in `src/lib/simulation.ts`, function `getInjuryMinuteBoost`)
+### Changes
 
-**1. Raise the minute threshold from 25 to 30**
-Only players averaging 30+ minutes trigger a boost. This limits the feature to genuine starter-level absences rather than every rotation player.
+**1. `src/components/BestBetsTable.tsx`** -- Make rows clickable links
+- Import `useNavigate` from `react-router-dom`
+- Build a URL like `/predictor?player=Jayson Tatum&opponent=Celtics&stat=pts&line=24.5&spread=-4.5&total=224.5` for each row
+- Wrap each `TableRow` in navigation logic (onClick + cursor-pointer styling)
+- Use `playerName` (the matched dataset name) for the player param since that's what the predictor uses
 
-**2. Redistribute only 65% of freed minutes**
-Currently all freed minutes are distributed. Change to multiply `freedMinutes` by 0.65 before distributing. The other 35% represents minutes absorbed by deep bench players not in the dataset, coaching adjustments, and pace changes.
+**2. `src/pages/Index.tsx`** -- Read URL params and auto-run simulation
+- Import `useSearchParams` from `react-router-dom`
+- On mount, read query params (`player`, `opponent`, `stat`, `line`, `spread`, `total`)
+- If all required params are present, populate the form fields and automatically trigger `handleRun`
+- Use a `useEffect` that fires once when `gameData` is loaded and URL params exist
 
-**3. Cap individual boost at 4 minutes**
-Add `Math.min(playerShare, 4)` so no single player gains more than 4 extra projected minutes from teammate injuries. This prevents unrealistic spikes for high-usage players.
+### User Experience
+- Clicking any row on the Best Bets page navigates to the Predictor
+- The Predictor loads with all fields pre-filled and the simulation results already showing
+- Users can then tweak inputs and re-run if they want
+- The row will have a subtle hover effect to indicate it's clickable
 
-### Exact Code Changes
-
-Line 132: Change threshold comment and filter
-```
-// Before
-return p && p.avg.min >= 25;
-
-// After  
-return p && p.avg.min >= 30;
-```
-
-Line 143-146: Apply redistribution discount
-```
-// Before
-const freedMinutes = teamOutPlayers.reduce(...);
-
-// After
-const rawFreedMinutes = teamOutPlayers.reduce(...);
-const freedMinutes = rawFreedMinutes * 0.65;
-```
-
-Line 155: Cap the per-player boost
-```
-// Before
-const playerShare = (currentPlayer.avg.min / totalEligibleMins) * freedMinutes;
-
-// After
-const playerShare = Math.min(
-  (currentPlayer.avg.min / totalEligibleMins) * freedMinutes,
-  4
-);
-```
-
-### Impact
-- Fewer players will receive any injury boost at all (only when a 30+ min player is OUT)
-- Boosts will be smaller (65% redistribution + 4-min cap)
-- This should meaningfully reduce the number of inflated high-confidence picks
-- No re-upload needed -- this is pure simulation logic, not data parsing
+### Technical Details
+- Query params are URL-encoded to handle spaces in player names
+- The `spread` and `total` params are optional (only included if non-null in the bet row)
+- The opponent value comes from the matched dataset team name, which aligns with the predictor's team dropdown
+- Auto-run uses a `useEffect` watching `gameData` to ensure data is loaded before simulating
 
