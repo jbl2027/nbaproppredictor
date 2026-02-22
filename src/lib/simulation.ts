@@ -117,9 +117,9 @@ function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: n
 
 
 function getAbsorptionRate(avgMin: number): number {
-  if (avgMin >= 30) return 0.65;  // starter
-  if (avgMin >= 24) return 0.45;  // rotation
-  if (avgMin >= 18) return 0.25;  // role player
+  if (avgMin >= 30) return 0.75;  // starter
+  if (avgMin >= 24) return 0.52;  // rotation
+  if (avgMin >= 18) return 0.28;  // role player
   return 0;                        // deep bench, ignored
 }
 
@@ -162,7 +162,7 @@ function getInjuryMinuteBoost(
 
   const playerShare = Math.min(
     (currentPlayer.avg.min / totalEligibleMins) * freedMinutes,
-    4
+    6
   );
   const note = teamOutPlayers.map(i => i.player_name).join(", ") + " (OUT)";
   return { boost: playerShare, note };
