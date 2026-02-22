@@ -61,24 +61,5 @@ export const InfoModalContent = () => (
       A higher over/under probability indicates more expected value for that side. The confidence tag (high/medium/low) gives a qualitative sense of reliability. Always combine the model's output with your own research (injuries, rest days, matchups) before wagering.
     </Step>
 
-    <div className="border-t border-border my-5" />
-
-    <Section title="Disclaimers & Responsible Use" />
-
-    <Bullet label="Research tool, not a pick service">
-      Prop Predictor is designed to help bettors identify edges but does not guarantee winners. Outcomes are subject to variance, and no simulation can account for all real‑world factors.
-    </Bullet>
-
-    <Bullet label="Injury/news limitation">
-      The tool does not ingest real‑time injury reports or lineup news. Projections may be skewed if a star player is ruled out or plays limited minutes. Always check reputable injury sources and beat writers before betting.
-    </Bullet>
-
-    <Bullet label="Gambling carries risk">
-      Betting involves financial risk. Only stake money you can afford to lose, and ensure sports betting is legal in your jurisdiction. Use the model to inform decisions, not as a sole determinant.
-    </Bullet>
-
-    <Bullet label="Paid features">
-      Access to full daily "Best Bets" and advanced simulations may require a subscription. Details are available on the site's pricing page.
-    </Bullet>
   </div>
 );

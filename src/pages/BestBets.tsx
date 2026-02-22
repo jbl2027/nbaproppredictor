@@ -9,9 +9,8 @@ import { BestBetsTable, type BestBetRow } from "@/components/BestBetsTable";
 import { AppNavigation } from "@/components/AppNavigation";
 import { STAT_LABELS, type StatType } from "@/lib/types";
 import logo from "@/assets/logo.png";
-import { Instagram, Info } from "lucide-react";
+import { Instagram, AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { InfoModalContent } from "@/components/InfoModalContent";
 
 function formatGameDate(dateStr: string): string {
   const d = new Date(dateStr);
@@ -161,10 +160,10 @@ const BestBets = () => {
           <div className="ml-auto flex items-center gap-3">
             <button
               onClick={() => setInfoOpen(true)}
-              className="text-text3 hover:text-foreground transition-colors"
-              aria-label="How it works"
+              className="text-amber-500 hover:text-amber-400 transition-colors"
+              aria-label="Injury notice"
             >
-              <Info size={22} />
+              <AlertTriangle size={22} />
             </button>
             <a
               href="https://www.instagram.com/prop.predictor/"
@@ -179,11 +178,17 @@ const BestBets = () => {
         </header>
 
         <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
-          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogContent className="max-w-lg">
             <DialogHeader>
-              <DialogTitle className="font-serif text-2xl font-normal gradient-title">How Prop Predictor Works</DialogTitle>
+              <DialogTitle className="font-serif text-2xl font-normal text-amber-500 flex items-center gap-2">
+                <AlertTriangle size={24} /> Injury Report Notice
+              </DialogTitle>
             </DialogHeader>
-            <InfoModalContent />
+            <div className="text-sm text-text2 leading-relaxed space-y-3">
+              <p>Injuries are now tracked and <span className="text-foreground font-medium">updated throughout the day</span> on this app.</p>
+              <p>However, the NBA does not release its <span className="text-foreground font-medium">official final injury report until 5:00 PM ET</span> each game day. Until then, injury data may be incomplete or subject to change.</p>
+              <p>We recommend doing your own injury research before 5 PM ET, or at minimum being aware that projections may shift once the final report drops.</p>
+            </div>
           </DialogContent>
         </Dialog>
 
