@@ -218,7 +218,7 @@ export function runSimulation(
 
   // Injury minute boost
   const { boost: injuryBoostMins, note: injuryNote } = getInjuryMinuteBoost(data, playerName, injuries || []);
-  estMins = Math.min(estMins + injuryBoostMins, 42);
+  estMins = Math.min(estMins + injuryBoostMins, 38);
   const injuryBoost = injuryBoostMins;
 
   // Game total pace adjustment only (spread component removed)
