@@ -123,6 +123,12 @@ function getAbsorptionRate(avgMin: number): number {
   return 0;                        // deep bench, ignored
 }
 
+function teamsMatch(injuryTeam: string, dataTeam: string): boolean {
+  const a = injuryTeam.toLowerCase();
+  const b = dataTeam.toLowerCase();
+  return a === b || a.includes(b) || b.includes(a);
+}
+
 function getInjuryMinuteBoost(
   data: NBAData,
   playerName: string,
@@ -139,7 +145,7 @@ function getInjuryMinuteBoost(
   // Find OUT players on the same team who average 18+ min
   const teamOutPlayers = injuries.filter(inj => {
     if (inj.status !== "OUT") return false;
-    if (inj.team !== playerTeam) return false;
+    if (!teamsMatch(inj.team, playerTeam)) return false;
     if (inj.player_name === playerName) return false;
     const p = data.players[inj.player_name];
     return p && p.avg.min >= 18;
@@ -154,7 +160,7 @@ function getInjuryMinuteBoost(
   }, 0);
 
   // Get eligible teammates from rosters
-  const outNames = new Set(injuries.filter(i => i.status === "OUT" && i.team === playerTeam).map(i => i.player_name));
+  const outNames = new Set(injuries.filter(i => i.status === "OUT" && teamsMatch(i.team, playerTeam)).map(i => i.player_name));
   const teammates = (data.rosters?.[playerTeam] || []).filter(n => !outNames.has(n) && data.players[n]);
 
   const totalEligibleMins = teammates.reduce((sum, n) => sum + data.players[n].avg.min, 0);
