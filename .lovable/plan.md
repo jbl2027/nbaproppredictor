@@ -1,57 +1,39 @@
 
 
-## Tiered Injury Minute Redistribution
+## Replace Disclaimers with Injury Alert Notice
 
-### The Problem
+### What Changes
 
-Currently, the injury boost logic has a hard cutoff at 30+ minutes -- only players averaging 30+ min/game are considered when redistributing minutes. This means:
+1. **Remove the "Disclaimers & Responsible Use" section** from `InfoModalContent.tsx` (lines 64-82) -- the entire bottom section with the four bullet points about research tool, injury/news limitation, gambling risk, and paid features.
 
-- 4 players out who each average 22 minutes = **0 boost** (all ignored)
-- 1 player out averaging 30 minutes = **full boost applied**
+2. **Replace the Info icon with an AlertTriangle icon** on both the Predictor (`Index.tsx`) and Best Bets (`BestBets.tsx`) pages. Change the icon from `Info` to `AlertTriangle` (from lucide-react) and style it with a warning amber/yellow color so it stands out.
 
-This creates inflated probabilities for bench players when multiple mid-rotation guys are out, because the system either gives full weight or nothing.
+3. **Change the modal content** to show a focused injury-awareness alert instead of the full how-it-works guide. The modal will display:
+   - A clear heading like "Injury Report Notice"
+   - A message explaining that injuries are now tracked and updated throughout the day on the app
+   - A warning that the NBA does not release its official final injury report until 5:00 PM ET each day
+   - A reminder to do your own injury research before 5 PM or at least be aware that the injury data may be incomplete until then
 
-### The Fix
+4. **Keep the how-to-use sections** in the InfoModalContent (Best Bets guide and Manual Predictor guide) -- only the disclaimers section at the bottom gets removed.
 
-Replace the binary 30-minute threshold with a **tiered absorption rate** based on how important the absent player is:
+### Files Modified
 
-| Absent Player's Avg Minutes | Absorption Rate | Logic |
-|------------------------------|-----------------|-------|
-| 30+ min (starter) | 65% of their minutes redistributed | High-usage player, teammates absorb a lot |
-| 24-29 min (rotation) | 45% of their minutes redistributed | Mid-rotation, less impact on teammates |
-| 18-23 min (role player) | 25% of their minutes redistributed | Role player, minimal redistribution |
-| Under 18 min | 0% (ignored) | Deep bench, replacement-level |
-
-This means 4 role players averaging 22 min each would free up `4 x 22 x 0.25 = 22 freed minutes` spread across the team, compared to 1 starter at 30 min freeing `30 x 0.65 = 19.5 minutes`. The starter still has more per-player impact, but multiple absences stack proportionally.
+- `src/components/InfoModalContent.tsx` -- Remove lines 64-82 (the disclaimers section)
+- `src/pages/Index.tsx` -- Swap `Info` icon import for `AlertTriangle`, add a separate alert modal with the injury notice, keep the info modal for the how-it-works content (or combine into just the alert)
+- `src/pages/BestBets.tsx` -- Same icon and modal changes
 
 ### Technical Details
 
-**File: `src/lib/simulation.ts`** -- `getInjuryMinuteBoost` function (lines 119-161)
+**Icon change** in both `Index.tsx` and `BestBets.tsx`:
+- Import `AlertTriangle` from `lucide-react` instead of (or alongside) `Info`
+- Style the button with `text-amber-500 hover:text-amber-400` to make it look like a warning/alert
+- Change the aria-label to "Injury notice"
 
-1. Remove the `p.avg.min >= 30` filter (line 138) and replace with `p.avg.min >= 18` to include role players
+**New alert modal content** (replaces the disclaimers, shown when clicking the alert icon):
+- Title: "Injury Report Notice"
+- Body: Short, clear message about injuries being updated throughout the day, the NBA's 5 PM ET final report, and a reminder to supplement with your own research
 
-2. Replace the flat `rawFreedMinutes * 0.65` calculation (lines 143-147) with a per-player tiered absorption:
+**InfoModalContent.tsx** cleanup:
+- Delete the divider and entire "Disclaimers & Responsible Use" section (lines 64-82)
+- The how-to-use guides remain untouched
 
-```typescript
-function getAbsorptionRate(avgMin: number): number {
-  if (avgMin >= 30) return 0.65;  // starter
-  if (avgMin >= 24) return 0.45;  // rotation
-  if (avgMin >= 18) return 0.25;  // role player
-  return 0;                        // deep bench, ignored
-}
-
-const freedMinutes = teamOutPlayers.reduce((sum, inj) => {
-  const p = data.players[inj.player_name];
-  if (!p) return sum;
-  return sum + p.avg.min * getAbsorptionRate(p.avg.min);
-}, 0);
-```
-
-3. Keep the existing per-player cap of 4 minutes and team cap of 42 total minutes unchanged -- these already prevent runaway projections.
-
-### Impact
-
-- Starters being out still has the strongest effect (65% absorption)
-- Multiple mid-rotation absences now stack but at a discounted rate
-- Deep bench players (under 18 min) are still ignored to avoid noise
-- Existing safeguards (4-min individual cap, 42-min team cap) remain in place
