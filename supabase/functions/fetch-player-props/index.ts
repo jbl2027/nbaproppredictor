@@ -115,12 +115,11 @@ Deno.serve(async (req) => {
     }
 
     // Determine fetch window based on time of day
-    // Before 9 PM ET (2 AM UTC next day): today's games only
-    // 9 PM ET onward: include tomorrow's games too
+    // Only 9 PM ET (UTC 2) and 10:30 PM ET (UTC 3:30) runs include tomorrow's games
     const utcHour = now.getUTCHours();
-    const includeTomorrow = utcHour >= 2 && utcHour < 15;
-    // UTC 2-14 = ET 9PM-9AM (evening + overnight)
-    // UTC 15-1 = ET 10AM-8PM (daytime, today only)
+    const includeTomorrow = utcHour >= 2 && utcHour < 5;
+    // UTC 2-4 = ET 9PM-11PM (evening runs, include tomorrow)
+    // All other times = today's games only
 
     const cutoff = new Date(now);
     if (includeTomorrow) {
