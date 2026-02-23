@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { useGameData } from "@/hooks/useGameData";
 import { useDailyProps } from "@/hooks/useDailyProps";
 import { useInjuries } from "@/hooks/useInjuries";
+import { useSeasonExclusions } from "@/hooks/useSeasonExclusions";
+import { useDailyExclusions } from "@/hooks/useDailyExclusions";
 import { buildNameCache } from "@/lib/nameMatching";
 import { runSimulation } from "@/lib/simulation";
 import { BestBetsTable, type BestBetRow } from "@/components/BestBetsTable";
@@ -28,6 +30,8 @@ const BestBets = () => {
   const { data: gameData, isLoading: dataLoading } = useGameData();
   const { data: propsData, isLoading: propsLoading, error: propsError, dataUpdatedAt } = useDailyProps();
   const { injuries } = useInjuries();
+  const { exclusions: seasonExclusions } = useSeasonExclusions();
+  const { exclusions: dailyExclusions } = useDailyExclusions();
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
@@ -101,7 +105,8 @@ const BestBets = () => {
           prop.line,
           playerSpread,
           prop.total ?? undefined,
-          injuries
+          injuries,
+          seasonExclusions
         );
 
         if (simResult.overProb >= 0.90 || simResult.underProb >= 0.90) continue;
@@ -130,14 +135,18 @@ const BestBets = () => {
 
 
         // Skip props that fail simulation
-      }} // Sort by confidence (high>medium>low), then probability descending
-    const confOrder = { high: 3, medium: 2, low: 1 };results.sort((a, b) => {
+      }} // Filter out daily exclusions
+    const dailyExcludedNames = new Set(dailyExclusions.map(e => e.player_name.toLowerCase()));
+    const filtered = results.filter(r => !dailyExcludedNames.has(r.playerName.toLowerCase()));
+
+    // Sort by confidence (high>medium>low), then probability descending
+    const confOrder = { high: 3, medium: 2, low: 1 };filtered.sort((a, b) => {
       const c = confOrder[b.confidence] - confOrder[a.confidence];
       if (c !== 0) return c;
       return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
     });
-    return results;
-  }, [gameData, propsData, injuries]);
+    return filtered;
+  }, [gameData, propsData, injuries, seasonExclusions, dailyExclusions]);
 
   const isLoading = dataLoading || propsLoading;
 

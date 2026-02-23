@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useGameData } from "@/hooks/useGameData";
 import { useInjuries } from "@/hooks/useInjuries";
+import { useSeasonExclusions } from "@/hooks/useSeasonExclusions";
 import { runSimulation } from "@/lib/simulation";
 import { PlayerSearch } from "@/components/PlayerSearch";
 import { SimulationResults } from "@/components/SimulationResults";
@@ -17,6 +18,7 @@ const Index = () => {
   const [searchParams] = useSearchParams();
   const { data: gameData, isLoading: dataLoading } = useGameData();
   const { injuries } = useInjuries();
+  const { exclusions: seasonExclusions } = useSeasonExclusions();
   const [playerName, setPlayerName] = useState(searchParams.get("player") || "");
   const [opponent, setOpponent] = useState(searchParams.get("opponent") || "");
   const [stat, setStat] = useState<StatType>((searchParams.get("stat") as StatType) || "pts");
@@ -52,7 +54,8 @@ const Index = () => {
           parseFloat(line),
           spread ? parseFloat(spread) : undefined,
           total ? parseFloat(total) : undefined,
-          injuries
+          injuries,
+          seasonExclusions
         );
         setResult(r);
       } catch (e: any) {

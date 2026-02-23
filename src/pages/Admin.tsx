@@ -6,6 +6,7 @@ import { useGameData } from "@/hooks/useGameData";
 import { parseExcelToNBAData } from "@/lib/excelParser";
 import { toast } from "sonner";
 import { AdminInjuriesTab } from "@/components/AdminInjuriesTab";
+import { AdminExclusionsTab } from "@/components/AdminExclusionsTab";
 
 type AppUser = { id: string; email?: string; created_at: string; last_sign_in_at?: string };
 
@@ -16,7 +17,7 @@ export default function Admin() {
   const [uploading, setUploading] = useState(false);
   const [fileName, setFileName] = useState("");
   const [preview, setPreview] = useState<{ players: number; teams: number } | null>(null);
-  const [activeTab, setActiveTab] = useState<"upload" | "users" | "injuries">("upload");
+  const [activeTab, setActiveTab] = useState<"upload" | "users" | "injuries" | "exclusions">("upload");
   const [users, setUsers] = useState<AppUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const { data: gameData } = useGameData();
@@ -144,7 +145,7 @@ export default function Admin() {
 
         {/* Tab switcher */}
         <div className="flex gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit">
-          {(["upload", "injuries", "users"] as const).map((tab) => (
+          {(["upload", "injuries", "exclusions", "users"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -154,7 +155,7 @@ export default function Admin() {
                   : "text-text2 hover:text-foreground bg-transparent"
               }`}
             >
-              {tab === "upload" ? "Upload Data" : tab === "injuries" ? "Injuries" : "Users"}
+              {tab === "upload" ? "Upload Data" : tab === "injuries" ? "Injuries" : tab === "exclusions" ? "Exclusions" : "Users"}
             </button>
           ))}
         </div>
@@ -212,6 +213,11 @@ export default function Admin() {
         {/* Injuries tab */}
         {activeTab === "injuries" && (
           <AdminInjuriesTab teams={gameData?.teams ?? []} />
+        )}
+
+        {/* Exclusions tab */}
+        {activeTab === "exclusions" && (
+          <AdminExclusionsTab />
         )}
 
         {/* Users tab */}
