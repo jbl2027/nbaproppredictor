@@ -132,7 +132,8 @@ function teamsMatch(injuryTeam: string, dataTeam: string): boolean {
 function getInjuryMinuteBoost(
   data: NBAData,
   playerName: string,
-  injuries: InjuryReport[]
+  injuries: InjuryReport[],
+  seasonExclusions?: { player_name: string }[]
 ): { boost: number; note: string } {
   if (!injuries || injuries.length === 0) return { boost: 0, note: "" };
 
@@ -142,11 +143,17 @@ function getInjuryMinuteBoost(
   const playerTeam = data.player_teams?.[playerName] ?? null;
   if (!playerTeam) return { boost: 0, note: "" };
 
-  // Find OUT players on the same team who average 18+ min
+  // Build set of season-excluded player names (case-insensitive)
+  const seasonExcludedNames = new Set(
+    (seasonExclusions || []).map(e => e.player_name.toLowerCase())
+  );
+
+  // Find OUT players on the same team who average 18+ min, excluding season-outs
   const teamOutPlayers = injuries.filter(inj => {
     if (inj.status !== "OUT") return false;
     if (!teamsMatch(inj.team, playerTeam)) return false;
     if (inj.player_name === playerName) return false;
+    if (seasonExcludedNames.has(inj.player_name.toLowerCase())) return false;
     const p = data.players[inj.player_name];
     return p && p.avg.min >= 18;
   });
@@ -182,7 +189,8 @@ export function runSimulation(
   line: number,
   spread?: number,
   total?: number,
-  injuries?: InjuryReport[]
+  injuries?: InjuryReport[],
+  seasonExclusions?: { player_name: string }[]
 ): SimulationResult {
   const player = data.players[playerName];
   if (!player) throw new Error(`Player "${playerName}" not found`);
@@ -223,7 +231,7 @@ export function runSimulation(
   estMins *= blowoutMultiplier;
 
   // Injury minute boost
-  const { boost: injuryBoostMins, note: injuryNote } = getInjuryMinuteBoost(data, playerName, injuries || []);
+  const { boost: injuryBoostMins, note: injuryNote } = getInjuryMinuteBoost(data, playerName, injuries || [], seasonExclusions);
   estMins = Math.min(estMins + injuryBoostMins, 38);
   const injuryBoost = injuryBoostMins;
 

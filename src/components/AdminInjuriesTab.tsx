@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useInjuries } from "@/hooks/useInjuries";
+import { useSeasonExclusions } from "@/hooks/useSeasonExclusions";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { Trash2, ChevronDown, ChevronUp, ClipboardPaste, Loader2 } from "lucide-react";
+import { Trash2, ChevronDown, ChevronUp, ClipboardPaste, Loader2, X, ShieldOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface ParsedPlayer {
@@ -86,6 +87,7 @@ function parseStructuredReport(text: string, teamsFromProps: string[]): ParsedPl
 export function AdminInjuriesTab({ teams }: Props) {
   const today = format(new Date(), "yyyy-MM-dd");
   const { injuries, isLoading, addInjury, removeInjury, addBulkInjuries, removeAllInjuries } = useInjuries(today);
+  const { exclusions: seasonExclusions, isLoading: seasonLoading, addExclusion: addSeasonExclusion, removeExclusion: removeSeasonExclusion } = useSeasonExclusions();
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
   // Manual form state
@@ -93,6 +95,11 @@ export function AdminInjuriesTab({ teams }: Props) {
   const [team, setTeam] = useState("");
   const [status, setStatus] = useState("OUT");
   const [notes, setNotes] = useState("");
+
+  // Season exclusion form state
+  const [sePlayerName, setSePlayerName] = useState("");
+  const [seTeam, setSeTeam] = useState("");
+  const [seReason, setSeReason] = useState("");
 
   // Paste & parse state
   const [pasteOpen, setPasteOpen] = useState(true);
@@ -466,6 +473,104 @@ export function AdminInjuriesTab({ teams }: Props) {
             </table>
           </div>
           </>
+        )}
+      </div>
+
+      {/* Season-Out Exclusion List */}
+      <div className="bg-card border border-border rounded-2xl p-7">
+        <div className="flex items-center gap-2 mb-5">
+          <ShieldOff size={16} className="text-primary" />
+          <span className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3">
+            Season-Out List
+          </span>
+        </div>
+
+        <p className="text-sm text-text2 mb-4">
+          Players out for the season whose absences are already baked into team rotations. These players are <span className="text-foreground font-medium">excluded from injury minute redistribution</span>.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
+          <input
+            value={sePlayerName}
+            onChange={(e) => setSePlayerName(e.target.value)}
+            placeholder="Player name"
+            className="bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
+          />
+          <select
+            value={seTeam}
+            onChange={(e) => setSeTeam(e.target.value)}
+            className="bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
+          >
+            <option value="">Select team...</option>
+            {teams.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+          <input
+            value={seReason}
+            onChange={(e) => setSeReason(e.target.value)}
+            placeholder="Reason (optional)"
+            className="bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
+          />
+          <button
+            onClick={async () => {
+              if (!sePlayerName.trim() || !seTeam) return toast.error("Enter player name and team");
+              try {
+                await addSeasonExclusion.mutateAsync({
+                  player_name: sePlayerName.trim(),
+                  team: seTeam,
+                  reason: seReason.trim() || undefined,
+                });
+                toast.success(`Added ${sePlayerName.trim()} to season-out list`);
+                setSePlayerName("");
+                setSeReason("");
+              } catch (err: any) {
+                toast.error("Failed: " + err.message);
+              }
+            }}
+            disabled={addSeasonExclusion.isPending}
+            className="py-3 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-primary/80 text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none"
+          >
+            {addSeasonExclusion.isPending ? "Adding..." : "Add"}
+          </button>
+        </div>
+
+        {seasonLoading ? (
+          <div className="flex justify-center py-6">
+            <div className="w-6 h-6 border-[3px] border-border border-t-primary rounded-full animate-spin" />
+          </div>
+        ) : seasonExclusions.length === 0 ? (
+          <p className="text-sm text-text3 text-center py-6">No season-out players listed.</p>
+        ) : (
+          <div className="space-y-2">
+            {seasonExclusions.map((ex) => (
+              <div
+                key={ex.id}
+                className="flex items-center justify-between bg-surface2 rounded-xl px-4 py-3"
+              >
+                <div>
+                  <span className="text-foreground font-medium text-sm">{ex.player_name}</span>
+                  <span className="text-text3 text-xs ml-2">({ex.team})</span>
+                  {ex.reason && (
+                    <span className="text-text3 text-xs ml-2">— {ex.reason}</span>
+                  )}
+                </div>
+                <button
+                  onClick={async () => {
+                    try {
+                      await removeSeasonExclusion.mutateAsync(ex.id);
+                      toast.success("Removed from season-out list");
+                    } catch (err: any) {
+                      toast.error("Failed: " + err.message);
+                    }
+                  }}
+                  className="text-text3 hover:text-nba-red transition-colors bg-transparent border-none cursor-pointer p-1"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

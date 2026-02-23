@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_exclusions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          exclusion_date: string
+          id: string
+          player_name: string
+          reason: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          exclusion_date?: string
+          id?: string
+          player_name: string
+          reason?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          exclusion_date?: string
+          id?: string
+          player_name?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
       daily_props: {
         Row: {
           away_team: string
@@ -121,6 +148,33 @@ export type Database = {
           notes?: string | null
           player_name?: string
           status?: string
+          team?: string
+        }
+        Relationships: []
+      }
+      season_exclusions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          player_name: string
+          reason: string | null
+          team: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          player_name: string
+          reason?: string | null
+          team: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          player_name?: string
+          reason?: string | null
           team?: string
         }
         Relationships: []
