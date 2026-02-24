@@ -179,6 +179,33 @@ export type Database = {
         }
         Relationships: []
       }
+      simulation_usage: {
+        Row: {
+          bonus_sims: number
+          created_at: string
+          id: string
+          sim_count: number
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          bonus_sims?: number
+          created_at?: string
+          id?: string
+          sim_count?: number
+          usage_date?: string
+          user_id: string
+        }
+        Update: {
+          bonus_sims?: number
+          created_at?: string
+          id?: string
+          sim_count?: number
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -193,6 +220,36 @@ export type Database = {
         Update: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_subscriptions: {
+        Row: {
+          current_period_end: string | null
+          id: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          subscription_tier: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          current_period_end?: string | null
+          id?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_tier?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          current_period_end?: string | null
+          id?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_tier?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
