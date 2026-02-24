@@ -7,8 +7,11 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
 import BestBets from "./pages/BestBets";
+import Landing from "./pages/Landing";
+import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { PublicOrAuthRoute } from "./components/PublicOrAuthRoute";
 
 const queryClient = new QueryClient();
 
@@ -19,10 +22,11 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<ProtectedRoute><BestBets /></ProtectedRoute>} />
+          <Route path="/" element={<PublicOrAuthRoute publicElement={<Landing />} authElement={<BestBets />} />} />
           <Route path="/predictor" element={<ProtectedRoute><Index /></ProtectedRoute>} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+          <Route path="/pricing" element={<ProtectedRoute><Pricing /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

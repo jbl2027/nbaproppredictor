@@ -1,17 +1,39 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { TIERS } from "@/lib/subscription";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
 
 export default function Auth() {
+  const [searchParams] = useSearchParams();
+  const plan = searchParams.get("plan") || "free";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const navigate = useNavigate();
+
+  const redirectAfterAuth = async () => {
+    if (plan === 'pro' || plan === 'premium') {
+      const priceId = plan === 'pro' ? TIERS.pro.price_id : TIERS.premium.price_id;
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) { navigate("/"); return; }
+        const { data, error } = await supabase.functions.invoke('create-checkout', {
+          body: { priceId },
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (error) throw error;
+        if (data?.url) { window.location.href = data.url; return; }
+      } catch (e: any) {
+        toast.error("Could not start checkout: " + e.message);
+      }
+    }
+    navigate("/");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,7 +51,7 @@ export default function Auth() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        navigate("/");
+        await redirectAfterAuth();
       }
     } catch (err: any) {
       toast.error(err.message);
@@ -56,6 +78,12 @@ export default function Auth() {
             <img src={logo} alt="Logo" className="w-11 h-11 rounded-lg" />
             <h1 className="font-serif text-4xl gradient-title">{isSignUp ? "Sign Up" : "Log In"}</h1>
           </div>
+
+          {plan !== 'free' && (
+            <div className="text-center mb-4 text-sm text-text3">
+              Selected plan: <span className="text-foreground font-medium capitalize">{plan}</span>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-7 space-y-4">
             <div>

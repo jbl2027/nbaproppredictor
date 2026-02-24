@@ -1,0 +1,64 @@
+import { useNavigate } from "react-router-dom";
+import { PricingCards } from "@/components/PricingCards";
+import { useSubscription } from "@/hooks/useSubscription";
+import { TIERS, type SubscriptionTier } from "@/lib/subscription";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { AppNavigation } from "@/components/AppNavigation";
+import { AccountMenu } from "@/components/AccountMenu";
+import logo from "@/assets/logo.png";
+import { Instagram } from "lucide-react";
+
+export default function Pricing() {
+  const { tier, loading } = useSubscription();
+  const navigate = useNavigate();
+
+  const handleSelect = async (plan: SubscriptionTier) => {
+    if (plan === 'free') return;
+
+    const priceId = plan === 'pro' ? TIERS.pro.price_id : TIERS.premium.price_id;
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return toast.error("Please log in first");
+
+      const { data, error } = await supabase.functions.invoke('create-checkout', {
+        body: { priceId },
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (error) throw error;
+      if (data?.url) window.open(data.url, '_blank');
+    } catch (e: any) {
+      toast.error(e.message || "Failed to start checkout");
+    }
+  };
+
+  return (
+    <>
+      <div className="noise-overlay" />
+      <div className="glow-orb glow-orb-orange" />
+      <div className="glow-orb glow-orb-blue" />
+
+      <div className="max-w-[1200px] mx-auto px-5 py-8 pb-16 relative z-[1]">
+        <header className="flex items-center gap-4 mb-6">
+          <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
+          <div>
+            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">Pricing</h1>
+            <p className="text-text3 text-xs font-light tracking-widest">CHOOSE YOUR PLAN</p>
+          </div>
+          <div className="ml-auto flex items-center gap-3">
+            <a href="https://www.instagram.com/prop.predictor/" target="_blank" rel="noopener noreferrer" className="text-text3 hover:text-foreground transition-colors" aria-label="Instagram">
+              <Instagram size={22} />
+            </a>
+            <AccountMenu />
+          </div>
+        </header>
+
+        <AppNavigation />
+
+        <div className="mt-8">
+          <PricingCards currentTier={tier} onSelectPlan={handleSelect} loading={loading} />
+        </div>
+      </div>
+    </>
+  );
+}
