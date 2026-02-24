@@ -11,6 +11,15 @@ export function useSubscription() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setTier('free'); setLoading(false); return; }
 
+      // Admin users always get premium access
+      const { data: roleData } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", session.user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (roleData) { setTier('premium'); setLoading(false); return; }
+
       const { data, error } = await supabase.functions.invoke('check-subscription', {
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
