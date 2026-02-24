@@ -1,61 +1,201 @@
 
 
-## Two New Admin Features: Season-Out List and Daily Best Bets Exclusions
+## Full Stripe Subscription and Pricing System
 
-### Feature 1: Season-Out Exclusion List
+This plan adds a three-tier subscription model (Free, Pro, Premium), a landing page, pricing page, simulation limits, and gated Best Bets access.
 
-An ongoing list of players who are out for the season. These players are excluded from the injury minute redistribution logic because their teams have already adjusted.
+---
 
-**Database**: New `season_exclusions` table with columns:
-- `id` (uuid, primary key)
-- `player_name` (text, not null)
-- `team` (text, not null)
-- `reason` (text, nullable) -- e.g. "ACL tear"
-- `created_by` (uuid, nullable)
+### Phase 1: Stripe Products and Prices
+
+Create the following in Stripe using the tool:
+
+| Product | Price | Type |
+|---------|-------|------|
+| Pro Plan | $15.99/month | Subscription |
+| Premium Plan | $29.99/month | Subscription |
+| 25 Extra Sims | $4.99 | One-time |
+| 50 Extra Sims | $9.99 | One-time |
+
+The product and price IDs will be stored as constants in a new `src/lib/subscription.ts` file.
+
+---
+
+### Phase 2: Database Changes
+
+**New table: `simulation_usage`**
+- `id` (uuid, PK)
+- `user_id` (uuid, not null)
+- `usage_date` (date, default CURRENT_DATE)
+- `sim_count` (integer, default 0)
+- `bonus_sims` (integer, default 0)
 - `created_at` (timestamptz, default now())
+- Unique constraint on (user_id, usage_date)
+- RLS: users can read/update their own rows, insert their own rows
 
-RLS: Admins can insert/delete, authenticated users can read.
+This tracks daily simulation usage and any purchased bonus sims.
 
-**Simulation change**: In `getInjuryMinuteBoost` in `simulation.ts`, filter out any injury report entries whose player name matches someone on the season exclusion list. The exclusion data will be fetched via a new hook `useSeasonExclusions` and passed into `runSimulation`.
+**New table: `user_subscriptions`** (cache of Stripe subscription state)
+- `id` (uuid, PK)
+- `user_id` (uuid, not null, unique)
+- `stripe_customer_id` (text)
+- `subscription_tier` (text, default 'free') -- 'free', 'pro', 'premium'
+- `stripe_subscription_id` (text)
+- `current_period_end` (timestamptz)
+- `updated_at` (timestamptz, default now())
+- RLS: users can read their own row
 
-**Admin UI**: A new section in the Injuries tab (or a new sub-section below the current injury content) with:
-- A simple form to add a player name, team, and optional reason
-- A persistent list showing all season-excluded players with a delete button on each
-- This list persists across days (no date scoping)
+This acts as a local cache so the app doesn't call Stripe on every page load. It gets refreshed by the `check-subscription` edge function.
 
-### Feature 2: Daily Best Bets Player Exclusions
+---
 
-Lets you hide specific players from the Best Bets table for the current day when you think qualitative factors are affecting their projections.
+### Phase 3: Edge Functions
 
-**Database**: New `daily_exclusions` table with columns:
-- `id` (uuid, primary key)
-- `player_name` (text, not null)
-- `reason` (text, nullable) -- optional note
-- `exclusion_date` (date, not null, default CURRENT_DATE)
-- `created_by` (uuid, nullable)
-- `created_at` (timestamptz, default now())
+**1. `check-subscription`**
+- Authenticates the user, looks up their Stripe customer by email
+- Checks for active subscriptions, determines tier (free/pro/premium) by matching the product ID
+- Upserts into `user_subscriptions` table
+- Returns `{ subscribed, tier, subscription_end }`
 
-RLS: Admins can insert/delete, authenticated users can read.
+**2. `create-checkout`**
+- Accepts `priceId` in the request body
+- Creates a Stripe Checkout Session (mode: subscription or payment depending on the price)
+- Returns the checkout URL
 
-**Best Bets change**: In `BestBets.tsx`, fetch today's `daily_exclusions` and filter out any matching player names from the results before rendering.
+**3. `customer-portal`**
+- Creates a Stripe Customer Portal session for the authenticated user
+- Returns the portal URL for managing billing
 
-**Admin UI**: A new tab or section in Admin (likely a new "Exclusions" tab alongside Upload/Injuries/Users) with:
-- A text input to type a player name + optional reason, with an "Exclude" button
-- A list of today's excluded players with delete buttons
-- A "Clear All" button for daily reset
+---
 
-### Technical Details
+### Phase 4: Subscription Context (Frontend)
+
+**New file: `src/hooks/useSubscription.ts`**
+- Calls `check-subscription` on login and every 60 seconds
+- Exposes: `tier` ('free' | 'pro' | 'premium'), `loading`, `refreshSubscription()`
+- Stores the tier mapping with product/price IDs
+
+**New file: `src/lib/subscription.ts`**
+- Constants for Stripe product/price IDs and tier definitions
+- Helper: `canAccessFeature(tier, feature)` for gating logic
+
+---
+
+### Phase 5: Simulation Usage Tracking
+
+**Modified: `src/pages/Index.tsx` (Predictor page)**
+- Before running a simulation, check the user's tier
+- If free tier: query `simulation_usage` for today, check if `sim_count < 5 + bonus_sims`
+- Show counter: "Sims remaining today: X"
+- On limit hit, show a modal with upgrade buttons and extra sim purchase options
+- Pro/Premium: unlimited, no counter
+
+**Modified: `src/hooks/useSimulationUsage.ts`** (new)
+- Query and increment `simulation_usage` for the current user/day
+- Track bonus sims from one-time purchases
+
+---
+
+### Phase 6: Best Bets Access Gating
+
+**Modified: `src/components/BestBetsTable.tsx`**
+- Accept a `tier` prop
+- **Free tier**: Show rank #1 row fully visible. All other rows render but with CSS blur + an "Upgrade to unlock" overlay
+- **Pro tier**: Show all Medium + Low confidence bets fully visible. Show only the top 1 High confidence bet (others hidden entirely, not blurred). Show an "Upgrade to see all High Confidence Bets" button linking to pricing
+- **Premium tier**: Full access, no restrictions
+
+**Modified: `src/pages/BestBets.tsx`**
+- Pass the subscription tier to `BestBetsTable`
+- For Pro: filter to show only 1 high-confidence row, plus all medium/low
+- For Free: confidence filter and other filters hidden behind upgrade prompt
+
+---
+
+### Phase 7: Landing Page
+
+**New file: `src/pages/Landing.tsx`**
+- Shown to unauthenticated users at `/` instead of Best Bets
+- Hero section: "Smarter bets start with better simulations" tagline with subtitle about Monte Carlo / Bayesian models
+- Three pricing cards (Free, Pro, Premium) styled after the uploaded HTML design
+  - Dark card backgrounds matching the app's existing dark theme
+  - "MOST POPULAR" badge on Pro
+  - Feature bullet points for each tier
+  - CTA buttons: "Continue Free" / "Upgrade to Pro" / "Upgrade to Premium"
+- Clicking any plan goes to `/auth` with a `?plan=free|pro|premium` query param
+- After signup + email verification, the user is redirected to checkout (for paid plans) or straight to the app (free)
+
+---
+
+### Phase 8: Pricing Page
+
+**New file: `src/pages/Pricing.tsx`**
+- Same pricing cards as the landing page but available to logged-in users
+- Highlights the user's current plan with a "Your Plan" badge and green border
+- Pro/Premium buttons trigger `create-checkout` and redirect to Stripe
+- Route: `/pricing`
+
+---
+
+### Phase 9: Navigation Updates
+
+**Modified: `src/components/AppNavigation.tsx`**
+- Add "Pricing" tab to the navigation
+
+**New: Account Settings dropdown** (in the header area)
+- User avatar/icon button in the top-right
+- Dropdown with: "Manage Billing" (calls `customer-portal`), "Logout"
+- Visible on all authenticated pages
+
+---
+
+### Phase 10: Auth Flow Update
+
+**Modified: `src/pages/Auth.tsx`**
+- Read `?plan=` from URL
+- After successful signup/login, if plan is pro/premium, invoke `create-checkout` and redirect to Stripe
+- If plan is free or no plan, redirect to app
+
+**Modified: `src/App.tsx`**
+- Add routes: `/pricing`, `/landing`
+- Root `/` shows Landing for unauthenticated users, Best Bets for authenticated
+- Existing users default to 'free' tier automatically (no subscription record = free)
+
+**Modified: `src/components/ProtectedRoute.tsx`**
+- No changes to auth gating -- subscription gating happens inside the page components, not at the route level
+
+---
+
+### Phase 11: Extra Sim Purchases
+
+- When a free user hits the 5-sim limit, a modal appears with:
+  - "Upgrade to Pro" and "Upgrade to Premium" buttons
+  - "Buy 25 More Sims -- $4.99" and "Buy 50 More Sims -- $9.99" (one-time payment via `create-checkout` with mode: payment)
+- After successful payment, the success page increments `bonus_sims` in `simulation_usage` for today
+
+---
+
+### Summary of New/Modified Files
 
 **New files:**
-- `src/hooks/useSeasonExclusions.ts` -- query/mutate `season_exclusions`
-- `src/hooks/useDailyExclusions.ts` -- query/mutate `daily_exclusions`
+- `src/lib/subscription.ts` -- tier constants, price/product IDs
+- `src/hooks/useSubscription.ts` -- subscription state hook
+- `src/hooks/useSimulationUsage.ts` -- daily sim counter
+- `src/pages/Landing.tsx` -- landing page for unauthenticated users
+- `src/pages/Pricing.tsx` -- pricing page
+- `src/components/AccountMenu.tsx` -- account settings dropdown
+- `src/components/SimLimitModal.tsx` -- modal when free user hits limit
+- `supabase/functions/check-subscription/index.ts`
+- `supabase/functions/create-checkout/index.ts`
+- `supabase/functions/customer-portal/index.ts`
 
 **Modified files:**
-- `src/lib/simulation.ts` -- accept optional `seasonExclusions` param in `runSimulation` and `getInjuryMinuteBoost`; skip injury entries matching season-excluded players
-- `src/pages/BestBets.tsx` -- fetch daily exclusions, filter rows; pass season exclusions to `runSimulation`
-- `src/pages/Index.tsx` -- pass season exclusions to `runSimulation` (if used there too)
-- `src/components/AdminInjuriesTab.tsx` -- add Season-Out list section at the bottom
-- `src/pages/Admin.tsx` -- add "Exclusions" tab for daily best bets exclusions (or integrate into existing tabs)
+- `src/App.tsx` -- new routes, conditional landing page
+- `src/pages/Auth.tsx` -- plan-aware signup flow
+- `src/pages/BestBets.tsx` -- pass tier for gating
+- `src/pages/Index.tsx` -- simulation counter + limit enforcement
+- `src/components/BestBetsTable.tsx` -- blur/lock rows by tier
+- `src/components/AppNavigation.tsx` -- add Pricing tab + account menu
 
-**Database migration**: Creates both tables with appropriate RLS policies in a single migration.
+**Database migration:**
+- Create `simulation_usage` and `user_subscriptions` tables with RLS policies
 
