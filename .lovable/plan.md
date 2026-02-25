@@ -1,49 +1,36 @@
 
 
-## Limit Injury Minute Boosts to Short-Term Absences
+## Recency-Weighted Minutes for Last 5 Games
 
 ### Problem
-Currently, the simulation engine applies an injury-based minute boost whenever a teammate is marked OUT, regardless of how long they've been absent. For players who have already missed 3+ games, the team's rotation has likely adjusted, and the recent minute averages for remaining players already reflect the new workload. Applying a boost on top of that double-counts the effect.
+Currently, projected minutes use a flat average of the last 5 games, treating each game equally. More recent games should carry more weight since they better reflect current rotation and usage patterns.
 
 ### Solution
-In the `getInjuryMinuteBoost` function in `src/lib/simulation.ts`, before applying a boost for each OUT teammate, check how many consecutive games that teammate has already missed. If they've missed more than 2 games, skip them -- the rotation adjustment is already baked into recent averages.
-
-### How Consecutive Missed Games Are Determined
-Since we have each player's game logs with dates, we can compare the OUT player's most recent played game (with minutes > 0) to today's date. In the NBA regular season, teams play roughly every other day, so:
-- 1-2 missed games corresponds to roughly 2-5 days since last played
-- 3+ missed games corresponds to roughly 6+ days since last played
-
-A threshold of **6 days** will be used to distinguish short-term (1-2 games) from longer absences (3+).
+Replace the flat average on lines 222-224 of `src/lib/simulation.ts` with a recency-weighted average using weights: 33%, 27%, 20%, 13%, 7% (most recent first).
 
 ### Technical Details
 
 **File: `src/lib/simulation.ts`**
 
-Modify the `getInjuryMinuteBoost` function (around lines 152-159) to add a check on each OUT teammate's game logs:
+Replace the `recentMins` calculation (lines 222-224):
 
 ```typescript
-const teamOutPlayers = injuries.filter(inj => {
-  if (inj.status !== "OUT") return false;
-  if (!teamsMatch(inj.team, playerTeam)) return false;
-  if (inj.player_name === playerName) return false;
-  if (seasonExcludedNames.has(inj.player_name.toLowerCase())) return false;
-  const p = data.players[inj.player_name];
-  if (!p || p.avg.min < 18) return false;
+// Current (flat average):
+const recentMins = recentGames.length > 0
+  ? recentGames.reduce((s, g) => s + g.min, 0) / recentGames.length
+  : baseMins;
 
-  // Only boost if teammate has missed 2 or fewer consecutive games
-  // (~5 days). If absent longer, recent averages already reflect it.
-  const playedGames = (p.recent || []).filter(g => g.min > 0);
-  if (playedGames.length > 0) {
-    const lastPlayedDate = parseGameDate(playedGames[0].d);
-    if (lastPlayedDate) {
-      const daysSincePlayed = differenceInDays(new Date(), lastPlayedDate);
-      if (daysSincePlayed > 5) return false; // 3+ games missed
-    }
-  }
-
-  return true;
-});
+// New (recency-weighted):
+const RECENCY_WEIGHTS = [0.33, 0.27, 0.20, 0.13, 0.07];
+const recentMins = recentGames.length > 0
+  ? (() => {
+      const weights = RECENCY_WEIGHTS.slice(0, recentGames.length);
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      return recentGames.reduce((s, g, i) => s + g.min * (weights[i] / totalWeight), 0);
+    })()
+  : baseMins;
 ```
 
-This is the only change needed. The rest of the boost calculation (absorption rates, sharing, caps) remains the same.
+When fewer than 5 games are available, the weights are sliced and renormalized so they still sum to 1. The 50/50 blend with season average (`estMins = 0.5 * baseMins + 0.5 * recentMins`) remains unchanged.
 
+This is a single-location change -- no other files affected.
