@@ -155,7 +155,20 @@ function getInjuryMinuteBoost(
     if (inj.player_name === playerName) return false;
     if (seasonExcludedNames.has(inj.player_name.toLowerCase())) return false;
     const p = data.players[inj.player_name];
-    return p && p.avg.min >= 18;
+    if (!p || p.avg.min < 18) return false;
+
+    // Only boost if teammate has missed 2 or fewer consecutive games
+    // (~5 days). If absent longer, recent averages already reflect it.
+    const playedGames = (p.recent || []).filter(g => g.min > 0);
+    if (playedGames.length > 0) {
+      const lastPlayedDate = parseGameDate(playedGames[0].d);
+      if (lastPlayedDate) {
+        const daysSincePlayed = differenceInDays(new Date(), lastPlayedDate);
+        if (daysSincePlayed > 5) return false;
+      }
+    }
+
+    return true;
   });
 
   if (teamOutPlayers.length === 0) return { boost: 0, note: "" };
