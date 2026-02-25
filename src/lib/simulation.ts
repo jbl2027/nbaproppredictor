@@ -219,8 +219,13 @@ export function runSimulation(
   // Minutes estimation
   const baseMins = avg.min;
   const recentGames = recentPlayed.slice(0, 5);
+  const RECENCY_WEIGHTS = [0.33, 0.27, 0.20, 0.13, 0.07];
   const recentMins = recentGames.length > 0
-    ? recentGames.reduce((s, g) => s + g.min, 0) / recentGames.length
+    ? (() => {
+        const weights = RECENCY_WEIGHTS.slice(0, recentGames.length);
+        const totalWeight = weights.reduce((a, b) => a + b, 0);
+        return recentGames.reduce((s, g, i) => s + g.min * (weights[i] / totalWeight), 0);
+      })()
     : baseMins;
 
   // Return risk detection (use played games so DNPs don't reset absence counter)
