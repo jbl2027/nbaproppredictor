@@ -240,7 +240,7 @@ export function runSimulation(
     estMins = returnBaseline * absenceHaircut;
     returnMinsMult = absenceHaircut;
   } else {
-    estMins = 0.5 * baseMins + 0.5 * recentMins;
+    estMins = 0.3 * baseMins + 0.7 * recentMins;
   }
 
   // Rotation tier & blowout adjustment (replaces spread component of paceMultiplier)
