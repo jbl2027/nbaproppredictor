@@ -67,8 +67,8 @@ serve(async (req) => {
       stripeSubId = sub.id;
 
       // Determine tier from product ID
-      const PRO_PRODUCT = 'prod_U2E39DTZE4nwDE';
-      const PREMIUM_PRODUCT = 'prod_U2E3bdGmyZ66xe';
+      const PRO_PRODUCT = 'prod_U30ZuMlXNvONBx';
+      const PREMIUM_PRODUCT = 'prod_U30ZLvUgMC5HBn';
       if (productId === PRO_PRODUCT) tier = 'pro';
       else if (productId === PREMIUM_PRODUCT) tier = 'premium';
       logStep("Active subscription", { tier, productId });
