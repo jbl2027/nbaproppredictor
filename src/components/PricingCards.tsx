@@ -20,20 +20,20 @@ const plans = [
   {
     tier: 'pro' as SubscriptionTier,
     name: 'PRO',
-    price: '$15.99',
+    price: '$9.99',
     subtitle: 'Unlimited sims and unlock more confidence tiers.',
     features: ['Unlimited simulations', 'Unlock Medium + Low confidence bets', 'Everything in Free'],
     cta: 'Upgrade to Pro',
-    popular: true,
+    popular: false,
   },
   {
     tier: 'premium' as SubscriptionTier,
     name: 'PREMIUM',
-    price: '$29.99',
+    price: '$19.99',
     subtitle: 'Every tool, every filter, every edge — unlocked.',
     features: ['Unlimited simulations', 'Full Best Bets access', 'All rankings + filters', 'Everything in Pro'],
     cta: 'Upgrade to Premium',
-    popular: false,
+    popular: true,
   },
 ];
 

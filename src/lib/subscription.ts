@@ -5,14 +5,14 @@ export const TIERS = {
     product_id: 'prod_U2E39DTZE4nwDE',
     price_id: 'price_1T49auQzgIzACNV0IHntILXu',
     name: 'Pro',
-    price: '$15.99',
+    price: '$9.99',
     interval: 'month',
   },
   premium: {
     product_id: 'prod_U2E3bdGmyZ66xe',
     price_id: 'price_1T49bCQzgIzACNV0becLBhhD',
     name: 'Premium',
-    price: '$29.99',
+    price: '$19.99',
     interval: 'month',
   },
 } as const;
