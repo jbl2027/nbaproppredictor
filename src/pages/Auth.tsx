@@ -116,6 +116,7 @@ export default function Auth() {
                   <p>The Platform provides statistical projections, probability estimates, simulations, and analytical tools for informational, educational, and entertainment purposes only. Nothing on this Platform constitutes gambling advice, betting advice, financial advice, legal advice, or investment advice.</p>
                   <p>All projections are generated from mathematical models using historical data and assumptions. Sports outcomes are inherently unpredictable, and past performance or model outputs do not guarantee future results. You understand that wagering involves financial risk and that you may lose some or all money wagered.</p>
                   <p>You are solely responsible for your decisions and for complying with all applicable laws in your jurisdiction. By using this Platform, you agree that the platform and its owners are not liable for any losses, damages, or consequences arising from your use of the Platform.</p>
+                  <p>By creating an account, you agree to receive informational and promotional emails from us. You may unsubscribe at any time using the link provided in each email.</p>
                 </div>
                 <label className="flex items-start gap-2.5 cursor-pointer text-sm text-text2">
                   <input
