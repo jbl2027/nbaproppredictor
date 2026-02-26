@@ -2,15 +2,15 @@ export type SubscriptionTier = 'free' | 'pro' | 'premium';
 
 export const TIERS = {
   pro: {
-    product_id: 'prod_U2E39DTZE4nwDE',
-    price_id: 'price_1T49auQzgIzACNV0IHntILXu',
+    product_id: 'prod_U30ZuMlXNvONBx',
+    price_id: 'price_1T4uYPQzgIzACNV0krDpdAqu',
     name: 'Pro',
     price: '$9.99',
     interval: 'month',
   },
   premium: {
-    product_id: 'prod_U2E3bdGmyZ66xe',
-    price_id: 'price_1T49bCQzgIzACNV0becLBhhD',
+    product_id: 'prod_U30ZLvUgMC5HBn',
+    price_id: 'price_1T4uYgQzgIzACNV0qDVBetx5',
     name: 'Premium',
     price: '$19.99',
     interval: 'month',

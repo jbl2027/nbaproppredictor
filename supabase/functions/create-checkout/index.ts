@@ -9,8 +9,8 @@ const corsHeaders = {
 
 // Price IDs that are subscriptions vs one-time
 const SUBSCRIPTION_PRICES = new Set([
-  'price_1T49auQzgIzACNV0IHntILXu', // Pro
-  'price_1T49bCQzgIzACNV0becLBhhD', // Premium
+  'price_1T4uYPQzgIzACNV0krDpdAqu', // Pro
+  'price_1T4uYgQzgIzACNV0qDVBetx5', // Premium
 ]);
 
 serve(async (req) => {
