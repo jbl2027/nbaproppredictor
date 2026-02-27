@@ -370,6 +370,7 @@ export function AdminInjuriesTab({ teams }: Props) {
             className="bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
           >
             <option value="OUT">OUT</option>
+            <option value="DOUBTFUL">DOUBTFUL</option>
             <option value="GTD">Game-Time Decision</option>
           </select>
           <input
