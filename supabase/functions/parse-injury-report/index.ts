@@ -143,7 +143,7 @@ Rules:
     const players = (parsed.players || []).map((p: any) => ({
       player_name: p.player_name,
       team: p.team,
-      status: "OUT",
+      status: p.status || "OUT",
       notes: p.notes || null,
     }));
 
