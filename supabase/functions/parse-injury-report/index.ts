@@ -97,9 +97,10 @@ Rules:
                       properties: {
                         player_name: { type: "string" },
                         team: { type: "string" },
+                        status: { type: "string", enum: ["OUT", "DOUBTFUL"] },
                         notes: { type: "string" },
                       },
-                      required: ["player_name", "team", "notes"],
+                      required: ["player_name", "team", "status", "notes"],
                       additionalProperties: false,
                     },
                   },
