@@ -343,7 +343,7 @@ export function AdminInjuriesTab({ teams }: Props) {
         </div>
 
         <p className="text-sm text-text2 mb-4">
-          Mark players as <span className="text-nba-red font-semibold">OUT</span> to boost teammate minutes in simulations.
+          Mark players as <span className="text-nba-red font-semibold">OUT</span> or <span className="text-amber-500 font-semibold">DOUBTFUL</span> to boost teammate minutes in simulations.
           Only players averaging 25+ min will trigger adjustments.
         </p>
 
