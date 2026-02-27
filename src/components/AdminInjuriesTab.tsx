@@ -161,9 +161,9 @@ export function AdminInjuriesTab({ teams }: Props) {
         selected: true,
       }));
       if (players.length === 0) {
-        toast.info("No OUT players found in the report");
+        toast.info("No OUT/DOUBTFUL players found in the report");
       } else {
-        toast.success(`Found ${players.length} OUT player(s)`);
+        toast.success(`Found ${players.length} OUT/DOUBTFUL player(s)`);
       }
       setParsedPlayers(players);
     } catch (err: any) {
