@@ -180,7 +180,7 @@ function getInjuryMinuteBoost(
   }, 0);
 
   // Get eligible teammates from rosters
-  const outNames = new Set(injuries.filter(i => i.status === "OUT" && teamsMatch(i.team, playerTeam)).map(i => i.player_name));
+  const outNames = new Set(injuries.filter(i => (i.status === "OUT" || i.status === "DOUBTFUL") && teamsMatch(i.team, playerTeam)).map(i => i.player_name));
   const teammates = (data.rosters?.[playerTeam] || []).filter(n => !outNames.has(n) && data.players[n]);
 
   const totalEligibleMins = teammates.reduce((sum, n) => sum + data.players[n].avg.min, 0);
