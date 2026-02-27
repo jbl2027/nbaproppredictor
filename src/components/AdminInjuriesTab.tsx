@@ -231,8 +231,7 @@ export function AdminInjuriesTab({ teams }: Props) {
         {pasteOpen && (
           <div className="mt-4 space-y-4">
             <p className="text-sm text-text2">
-              Copy all text from the NBA injury report PDF and paste it below. The AI will extract only <span className="text-nba-red font-semibold">OUT</span> players.
-            </p>
+              Copy all text from the NBA injury report PDF and paste it below. The AI will extract <span className="text-nba-red font-semibold">OUT</span> and <span className="text-yellow-500 font-semibold">DOUBTFUL</span> players.
 
             <textarea
               value={reportText}
