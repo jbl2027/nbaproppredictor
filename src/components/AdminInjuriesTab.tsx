@@ -144,7 +144,7 @@ export function AdminInjuriesTab({ teams }: Props) {
     const structured = parseStructuredReport(reportText, teams);
     if (structured) {
       setParsedPlayers(structured);
-      toast.success(`Parsed ${structured.length} OUT player(s) instantly`);
+      toast.success(`Parsed ${structured.length} OUT/DOUBTFUL player(s) instantly`);
       setParsing(false);
       return;
     }
@@ -161,9 +161,9 @@ export function AdminInjuriesTab({ teams }: Props) {
         selected: true,
       }));
       if (players.length === 0) {
-        toast.info("No OUT players found in the report");
+        toast.info("No OUT/DOUBTFUL players found in the report");
       } else {
-        toast.success(`Found ${players.length} OUT player(s)`);
+        toast.success(`Found ${players.length} OUT/DOUBTFUL player(s)`);
       }
       setParsedPlayers(players);
     } catch (err: any) {
@@ -192,7 +192,7 @@ export function AdminInjuriesTab({ teams }: Props) {
         selected.map((p) => ({
           player_name: p.player_name,
           team: p.team,
-          status: "OUT",
+          status: p.status || "OUT",
           game_date: today,
           notes: p.notes || undefined,
         }))
@@ -231,7 +231,7 @@ export function AdminInjuriesTab({ teams }: Props) {
         {pasteOpen && (
           <div className="mt-4 space-y-4">
             <p className="text-sm text-text2">
-              Copy all text from the NBA injury report PDF and paste it below. The AI will extract only <span className="text-nba-red font-semibold">OUT</span> players.
+              Copy all text from the NBA injury report PDF and paste it below. The AI will extract <span className="text-nba-red font-semibold">OUT</span> and <span className="text-amber-500 font-semibold">DOUBTFUL</span> players.
             </p>
 
             <textarea
@@ -343,7 +343,7 @@ export function AdminInjuriesTab({ teams }: Props) {
         </div>
 
         <p className="text-sm text-text2 mb-4">
-          Mark players as <span className="text-nba-red font-semibold">OUT</span> to boost teammate minutes in simulations.
+          Mark players as <span className="text-nba-red font-semibold">OUT</span> or <span className="text-amber-500 font-semibold">DOUBTFUL</span> to boost teammate minutes in simulations.
           Only players averaging 25+ min will trigger adjustments.
         </p>
 
@@ -370,6 +370,7 @@ export function AdminInjuriesTab({ teams }: Props) {
             className="bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm"
           >
             <option value="OUT">OUT</option>
+            <option value="DOUBTFUL">DOUBTFUL</option>
             <option value="GTD">Game-Time Decision</option>
           </select>
           <input

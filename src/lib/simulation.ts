@@ -150,7 +150,7 @@ function getInjuryMinuteBoost(
 
   // Find OUT players on the same team who average 18+ min, excluding season-outs
   const teamOutPlayers = injuries.filter(inj => {
-    if (inj.status !== "OUT") return false;
+    if (inj.status !== "OUT" && inj.status !== "DOUBTFUL") return false;
     if (!teamsMatch(inj.team, playerTeam)) return false;
     if (inj.player_name === playerName) return false;
     if (seasonExcludedNames.has(inj.player_name.toLowerCase())) return false;
@@ -180,7 +180,7 @@ function getInjuryMinuteBoost(
   }, 0);
 
   // Get eligible teammates from rosters
-  const outNames = new Set(injuries.filter(i => i.status === "OUT" && teamsMatch(i.team, playerTeam)).map(i => i.player_name));
+  const outNames = new Set(injuries.filter(i => (i.status === "OUT" || i.status === "DOUBTFUL") && teamsMatch(i.team, playerTeam)).map(i => i.player_name));
   const teammates = (data.rosters?.[playerTeam] || []).filter(n => !outNames.has(n) && data.players[n]);
 
   const totalEligibleMins = teammates.reduce((sum, n) => sum + data.players[n].avg.min, 0);

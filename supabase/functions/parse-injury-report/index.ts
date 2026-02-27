@@ -61,18 +61,19 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are a data extraction assistant. Extract all players with status "Out" from the NBA injury report text provided. 
+            content: `You are a data extraction assistant. Extract all players with status "Out" or "Doubtful" from the NBA injury report text provided. 
 
 Return ONLY a JSON array. Each object must have:
 - player_name: full player name (e.g. "Joel Embiid")
 - team: full NBA team name (e.g. "Philadelphia 76ers")  
+- status: either "OUT" or "DOUBTFUL" depending on their listed status
 - notes: the reason/injury description (e.g. "Left Knee; Injury Management")
 
 Rules:
-- ONLY include players explicitly marked as "Out". 
-- Skip players listed as "Questionable", "Doubtful", "Probable", "Game Time Decision", "GTD", "Available", or any status other than "Out".
+- ONLY include players explicitly marked as "Out" or "Doubtful". 
+- Skip players listed as "Questionable", "Probable", "Game Time Decision", "GTD", "Available", or any status other than "Out" or "Doubtful".
 - Use standard full NBA team names (e.g. "Los Angeles Lakers", not "LAL" or "Lakers").
-- Return an empty array [] if no OUT players are found.
+- Return an empty array [] if no OUT or DOUBTFUL players are found.
 - Do NOT include any markdown formatting, code fences, or explanation. Return ONLY the raw JSON array.`,
           },
           {
@@ -96,9 +97,10 @@ Rules:
                       properties: {
                         player_name: { type: "string" },
                         team: { type: "string" },
+                        status: { type: "string", enum: ["OUT", "DOUBTFUL"] },
                         notes: { type: "string" },
                       },
-                      required: ["player_name", "team", "notes"],
+                      required: ["player_name", "team", "status", "notes"],
                       additionalProperties: false,
                     },
                   },
@@ -141,7 +143,7 @@ Rules:
     const players = (parsed.players || []).map((p: any) => ({
       player_name: p.player_name,
       team: p.team,
-      status: "OUT",
+      status: p.status || "OUT",
       notes: p.notes || null,
     }));
 
