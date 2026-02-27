@@ -150,7 +150,7 @@ function getInjuryMinuteBoost(
 
   // Find OUT players on the same team who average 18+ min, excluding season-outs
   const teamOutPlayers = injuries.filter(inj => {
-    if (inj.status !== "OUT") return false;
+    if (inj.status !== "OUT" && inj.status !== "DOUBTFUL") return false;
     if (!teamsMatch(inj.team, playerTeam)) return false;
     if (inj.player_name === playerName) return false;
     if (seasonExcludedNames.has(inj.player_name.toLowerCase())) return false;
