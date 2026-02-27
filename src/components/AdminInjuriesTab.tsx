@@ -192,7 +192,7 @@ export function AdminInjuriesTab({ teams }: Props) {
         selected.map((p) => ({
           player_name: p.player_name,
           team: p.team,
-          status: "OUT",
+          status: p.status || "OUT",
           game_date: today,
           notes: p.notes || undefined,
         }))
