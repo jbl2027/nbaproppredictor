@@ -144,7 +144,7 @@ export function AdminInjuriesTab({ teams }: Props) {
     const structured = parseStructuredReport(reportText, teams);
     if (structured) {
       setParsedPlayers(structured);
-      toast.success(`Parsed ${structured.length} OUT player(s) instantly`);
+      toast.success(`Parsed ${structured.length} OUT/DOUBTFUL player(s) instantly`);
       setParsing(false);
       return;
     }
