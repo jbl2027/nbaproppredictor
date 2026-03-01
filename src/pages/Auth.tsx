@@ -5,6 +5,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { TIERS } from "@/lib/subscription";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
+import { ReferralSurveyModal } from "@/components/ReferralSurveyModal";
 
 export default function Auth() {
   const [searchParams] = useSearchParams();
@@ -14,6 +15,7 @@ export default function Auth() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [showReferral, setShowReferral] = useState(false);
   const navigate = useNavigate();
 
   const redirectAfterAuth = async () => {
@@ -48,6 +50,7 @@ export default function Auth() {
         });
         if (error) throw error;
         toast.success("Check your email to verify your account!");
+        setShowReferral(true);
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -163,6 +166,8 @@ export default function Auth() {
           </form>
         </div>
       </div>
+
+      <ReferralSurveyModal open={showReferral} onComplete={() => setShowReferral(false)} />
     </>
   );
 }
