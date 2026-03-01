@@ -57,21 +57,25 @@ function detectReturnRisk(recent: GameLog[]): { returnRisk: boolean; daysSinceLa
   const lastGameDate = parseGameDate(recent[0].d);
   if (!lastGameDate) return { returnRisk: false, daysSinceLastGame: 0, hasReturnGame: false };
 
-  // Case A: pre-game — compare last game to today
+  // Case A: pre-game — compare last played game to today
   const today = new Date();
   const daysSinceToday = differenceInDays(today, lastGameDate);
   if (daysSinceToday >= 10) {
     return { returnRisk: true, daysSinceLastGame: daysSinceToday, hasReturnGame: false };
   }
 
-  // Case B: post-game — compare recent[0] to recent[1]
-  if (recent.length >= 2) {
-    const prevGameDate = parseGameDate(recent[1].d);
-    if (prevGameDate) {
-      const gapDays = differenceInDays(lastGameDate, prevGameDate);
-      if (gapDays >= 10) {
-        return { returnRisk: true, daysSinceLastGame: gapDays, hasReturnGame: true };
-      }
+  // Case B: post-game — scan for a 10+ day gap between consecutive played games
+  for (let i = 0; i < recent.length - 1; i++) {
+    const currDate = parseGameDate(recent[i].d);
+    const prevDate = parseGameDate(recent[i + 1].d);
+    if (!currDate || !prevDate) continue;
+
+    const gapDays = differenceInDays(currDate, prevDate);
+    if (gapDays >= 10) {
+      // i = number of games played since the gap
+      // If player has played 2+ games since the gap, risk is cleared
+      if (i >= 2) break;
+      return { returnRisk: true, daysSinceLastGame: gapDays, hasReturnGame: true };
     }
   }
 
