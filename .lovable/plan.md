@@ -1,31 +1,26 @@
 
 
-## Treat Doubtful Players as Out in Injury System
+## Fix Return Risk: Clear After 2 Games
 
-### Overview
-Currently, the app only processes players with "Out" status from injury reports. This change will also include "Doubtful" players, treating them identically to "Out" players in simulations and best bets (minute redistribution, etc.).
+### Problem
+The current `detectReturnRisk` function only checks the gap between the most recent game and today (Case A) or between the two most recent games (Case B). It doesn't account for a gap that exists deeper in the history -- e.g., a player returned 3 games ago from a long absence, but the flag persists because filtered DNP games create artificial gaps.
 
-### Changes Required
+### Solution
+Rewrite `detectReturnRisk` in `src/lib/simulation.ts` to scan through all consecutive played-game pairs looking for a 10+ day gap. If found, only flag return risk if the player has played **2 or fewer** games since that gap (i.e., the gap is at index 0, 1, or between indices 0-1 and 1-2).
 
-**1. AI Injury Parser (Edge Function)**
-- File: `supabase/functions/parse-injury-report/index.ts`
-- Update the system prompt to extract both "Out" AND "Doubtful" players from pasted injury reports
-- Tag extracted Doubtful players with status "DOUBTFUL" (or "OUT" directly -- see below)
+### Changes
 
-**2. Simulation Engine**
-- File: `src/lib/simulation.ts`
-- Update the `getInjuryMinuteBoost` function to treat "DOUBTFUL" the same as "OUT":
-  - Line 153: Change `if (inj.status !== "OUT")` to `if (inj.status !== "OUT" && inj.status !== "DOUBTFUL")`
-  - Line 183: Update the `outNames` filter similarly to include DOUBTFUL players
-- This ensures minute redistribution happens for both statuses
+**File: `src/lib/simulation.ts` -- `detectReturnRisk` function (lines ~53-78)**
 
-**3. Admin Injuries Tab (Manual Entry)**
-- File: `src/components/AdminInjuriesTab.tsx`
-- Add "DOUBTFUL" as a selectable status option in the manual injury entry form (if not already present)
+Replace the current logic with:
 
-### Technical Details
+1. **Case A (pre-game)**: Keep checking last played game vs today. If 10+ days gap, flag return risk with `hasReturnGame: false`.
+2. **Case B (post-game)**: Loop through `recentPlayed[i]` vs `recentPlayed[i+1]` for `i = 0, 1, ...`. On finding a 10+ day gap:
+   - If `i <= 1` (player has played 0-1 games after the gap), flag return risk with `hasReturnGame: true` and `daysSinceLastGame` = the gap.
+   - If `i >= 2`, the player has re-established their rhythm -- do NOT flag return risk.
+   - Break after finding the first gap either way.
 
-The key principle: everywhere in `simulation.ts` that checks `inj.status === "OUT"` or `inj.status !== "OUT"`, we expand it to also match `"DOUBTFUL"`. This makes Doubtful players trigger the same minute absorption logic, blowout adjustments, and teammate redistribution as Out players -- which aligns with the conservative approach of treating likely-absent players as absent.
+This ensures that once a player has played 2 games after returning from absence, the return risk flag and its associated minute reduction and variance inflation are removed.
 
-No database changes needed -- the `injury_reports` table already has a free-text `status` column that can store "DOUBTFUL".
+No other files need changes -- the return value shape stays the same.
 
