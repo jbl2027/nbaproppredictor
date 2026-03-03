@@ -121,9 +121,9 @@ function getBlowoutMinuteMultiplier(tier: "core" | "strong" | "bench", spread: n
 
 
 function getAbsorptionRate(avgMin: number): number {
-  if (avgMin >= 30) return 0.75;  // starter
-  if (avgMin >= 24) return 0.52;  // rotation
-  if (avgMin >= 18) return 0.28;  // role player
+  if (avgMin >= 30) return 0.50;  // starter
+  if (avgMin >= 24) return 0.35;  // rotation
+  if (avgMin >= 18) return 0.18;  // role player
   return 0;                        // deep bench, ignored
 }
 
@@ -192,7 +192,7 @@ function getInjuryMinuteBoost(
 
   const playerShare = Math.min(
     (currentPlayer.avg.min / totalEligibleMins) * freedMinutes,
-    6
+    4
   );
   const note = teamOutPlayers.map(i => i.player_name).join(", ") + " (OUT)";
   return { boost: playerShare, note };
@@ -254,7 +254,7 @@ export function runSimulation(
 
   // Injury minute boost
   const { boost: injuryBoostMins, note: injuryNote } = getInjuryMinuteBoost(data, playerName, injuries || [], seasonExclusions);
-  estMins = Math.min(estMins + injuryBoostMins, 38);
+  estMins = Math.min(estMins + injuryBoostMins * 0.75, 38);
   const injuryBoost = injuryBoostMins;
 
   // Game total pace adjustment only (spread component removed)
@@ -274,7 +274,7 @@ export function runSimulation(
     : seasonRate;
 
   // Bayesian blended rate
-  const seasonWeight = Math.max(avg.n, 5) / (Math.max(avg.n, 5) + 10);
+  const seasonWeight = Math.max(avg.n, 5) / (Math.max(avg.n, 5) + 20);
   const blendedRate = seasonWeight * seasonRate + (1 - seasonWeight) * recentRate;
 
   let projectedStat = blendedRate * estMins * paceMultiplier;
@@ -296,10 +296,17 @@ export function runSimulation(
     oppModifier *= (0.7 + 0.3 * defRatio);
   }
 
-  oppModifier = clamp(oppModifier, 0.85, 1.15);
+  oppModifier = clamp(oppModifier, 0.78, 1.18);
 
   projectedStat *= oppModifier;
   projectedStat = Math.max(projectedStat, 0);
+
+  // Shrink projection toward the betting line
+  if (line != null) {
+    const rawEdge = Math.abs(projectedStat - line);
+    const shrinkFactor = 0.12 + 0.08 * clamp(rawEdge / line, 0, 0.3);
+    projectedStat = projectedStat * (1 - shrinkFactor) + line * shrinkFactor;
+  }
 
   // Variance estimation
   const seasonVar = getAvgStat(variance as any, stat);
@@ -307,10 +314,21 @@ export function runSimulation(
   const formDivergence = Math.abs(recentStat - getAvgStat(avg as any, stat));
   const divergenceBoost = 1 + (formDivergence / Math.max(getAvgStat(avg as any, stat), 1)) * 0.3;
   const blendedVar = (0.4 * seasonVar + 0.6 * recentVar) * divergenceBoost;
-  let std = Math.sqrt(Math.max(blendedVar, 0.5));
+  const statMagnitude = Math.max(projectedStat, 1);
+  const varianceFloor = Math.max(0.5, statMagnitude * 0.04);
+  let std = Math.sqrt(Math.max(blendedVar, varianceFloor * varianceFloor));
 
   // Inflate variance for return risk games
   if (returnRisk) std *= 1.2;
+
+  // Inflate uncertainty when model disagrees with line
+  if (line != null) {
+    const edgeRatio = Math.abs(projectedStat - line) / Math.max(line, 1);
+    if (edgeRatio > 0.06) {
+      const inflationFactor = 1 + clamp((edgeRatio - 0.06) / 0.20, 0, 0.35);
+      std *= inflationFactor;
+    }
+  }
 
   // Monte Carlo
   const NUM_SIMS = 10000;
@@ -347,15 +365,15 @@ export function runSimulation(
   }
 
   // Confidence
-  const edge = Math.abs(projectedStat - line);
-  const edgePct = edge / Math.max(line, 1);
   const cv = std / Math.max(projectedStat, 1);
+  const maxProb = Math.max(overProb, underProb);
+  const seasonRecentAgreement = 1 - Math.abs(seasonRate - recentRate) / Math.max(seasonRate, 0.01);
+  const signalStrength = seasonRecentAgreement * 0.5 + (1 - cv) * 0.5;
 
   let confidence: "high" | "medium" | "low";
-  const maxProb = Math.max(overProb, underProb);
-  if (maxProb >= 0.65 && edgePct >= 0.08 && cv < 0.6) {
+  if (maxProb >= 0.60 && signalStrength >= 0.70 && cv < 0.50) {
     confidence = "high";
-  } else if (maxProb >= 0.55 && edgePct >= 0.04) {
+  } else if (maxProb >= 0.55 && signalStrength >= 0.50) {
     confidence = "medium";
   } else {
     confidence = "low";
