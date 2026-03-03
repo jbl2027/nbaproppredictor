@@ -1,26 +1,29 @@
 
 
-## Fix Return Risk: Clear After 2 Games
+## Simulation Engine Tuning — 7 Changes
 
-### Problem
-The current `detectReturnRisk` function only checks the gap between the most recent game and today (Case A) or between the two most recent games (Case B). It doesn't account for a gap that exists deeper in the history -- e.g., a player returned 3 games ago from a long absence, but the flag persists because filtered DNP games create artificial gaps.
+All changes are in `src/lib/simulation.ts`. No other files affected.
 
-### Solution
-Rewrite `detectReturnRisk` in `src/lib/simulation.ts` to scan through all consecutive played-game pairs looking for a 10+ day gap. If found, only flag return risk if the player has played **2 or fewer** games since that gap (i.e., the gap is at index 0, 1, or between indices 0-1 and 1-2).
+### Change 1: Dial back injury minute boost
+- **Lines 123-128**: Lower absorption rates to 0.50 / 0.35 / 0.18
+- **Lines 193-196**: Cap playerShare at 4 instead of 6
+- **Line 257**: Discount boost to 75% effectiveness: `estMins + injuryBoostMins * 0.75`
 
-### Changes
+### Change 2: Shrink projection toward betting line
+- After line 302 (`projectedStat = Math.max(projectedStat, 0)`), insert line-shrinkage block using adaptive shrink factor (12-20% blend toward line, scaling with disagreement)
 
-**File: `src/lib/simulation.ts` -- `detectReturnRisk` function (lines ~53-78)**
+### Change 3: More weight to recent games
+- **Line 277**: Change denominator from `+ 10` to `+ 20` in Bayesian blend
 
-Replace the current logic with:
+### Change 4: Widen opponent defense range
+- **Line 299**: Change clamp from `(0.85, 1.15)` to `(0.78, 1.18)`
 
-1. **Case A (pre-game)**: Keep checking last played game vs today. If 10+ days gap, flag return risk with `hasReturnGame: false`.
-2. **Case B (post-game)**: Loop through `recentPlayed[i]` vs `recentPlayed[i+1]` for `i = 0, 1, ...`. On finding a 10+ day gap:
-   - If `i <= 1` (player has played 0-1 games after the gap), flag return risk with `hasReturnGame: true` and `daysSinceLastGame` = the gap.
-   - If `i >= 2`, the player has re-established their rhythm -- do NOT flag return risk.
-   - Break after finding the first gap either way.
+### Change 5: Scale uncertainty floor by stat magnitude
+- **Line 310**: Replace flat `0.5` floor with magnitude-proportional floor (`statMagnitude * 0.04`)
 
-This ensures that once a player has played 2 games after returning from absence, the return risk flag and its associated minute reduction and variance inflation are removed.
+### Change 6: Inflate uncertainty when model disagrees with line
+- Before line 316 (`const NUM_SIMS`), insert edge-ratio-based std inflation block
 
-No other files need changes -- the return value shape stays the same.
+### Change 7: Redefine confidence tiers
+- **Lines 349-362**: Replace edge-based confidence with consistency-based logic using `seasonRecentAgreement` and `signalStrength`
 
