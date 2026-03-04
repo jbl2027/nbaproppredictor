@@ -63,7 +63,12 @@ serve(async (req) => {
     if (subscriptions.data.length > 0) {
       const sub = subscriptions.data[0];
       productId = sub.items.data[0].price.product as string;
-      subscriptionEnd = new Date(sub.current_period_end * 1000).toISOString();
+      const endRaw = sub.current_period_end;
+      subscriptionEnd = typeof endRaw === 'number'
+        ? new Date(endRaw * 1000).toISOString()
+        : typeof endRaw === 'string'
+          ? new Date(endRaw).toISOString()
+          : null;
       stripeSubId = sub.id;
 
       // Determine tier from product ID
