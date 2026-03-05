@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { PricingCards } from "@/components/PricingCards";
+import { FaqSection } from "@/components/FaqSection";
 import { useSubscription } from "@/hooks/useSubscription";
 import { TIERS, type SubscriptionTier } from "@/lib/subscription";
 import { supabase } from "@/integrations/supabase/client";
@@ -58,6 +59,7 @@ export default function Pricing() {
         <div className="mt-8">
           <PricingCards currentTier={tier} onSelectPlan={handleSelect} loading={loading} />
         </div>
+        <FaqSection />
       </div>
     </>
   );
