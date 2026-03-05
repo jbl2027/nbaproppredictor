@@ -17,6 +17,7 @@ import { AppNavigation } from "@/components/AppNavigation";
 import logo from "@/assets/logo.png";
 import { Instagram, AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CreatorProgramModal } from "@/components/CreatorProgramModal";
 
 const Index = () => {
   const [searchParams] = useSearchParams();
@@ -37,6 +38,7 @@ const Index = () => {
   const [simulating, setSimulating] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [limitOpen, setLimitOpen] = useState(false);
+  const [creatorOpen, setCreatorOpen] = useState(false);
   const autoRanRef = useRef(false);
 
   const players = gameData ? Object.keys(gameData.players).sort() : [];
@@ -94,6 +96,7 @@ const Index = () => {
       <div className="glow-orb glow-orb-blue" />
 
       <SimLimitModal open={limitOpen} onOpenChange={setLimitOpen} />
+      <CreatorProgramModal open={creatorOpen} onOpenChange={setCreatorOpen} />
 
       <div className="max-w-[1000px] mx-auto px-5 py-8 pb-16 relative z-[1]">
         <header className="flex items-center gap-4 mb-10">
@@ -103,6 +106,12 @@ const Index = () => {
             <p className="text-text3 text-xs font-light tracking-widest">MONTE CARLO SIMULATION · BAYESIAN PROJECTION</p>
           </div>
           <div className="ml-auto flex items-center gap-3">
+            <button
+              onClick={() => setCreatorOpen(true)}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gradient-to-br from-primary to-[hsl(200,80%,35%)] text-primary-foreground tracking-wide transition-all hover:brightness-110 hover:shadow-[0_4px_16px_hsl(var(--primary)/0.35)]"
+            >
+              Earn Free Premium
+            </button>
             <button onClick={() => setInfoOpen(true)} className="text-amber-500 hover:text-amber-400 transition-colors" aria-label="Injury notice">
               <AlertTriangle size={22} />
             </button>
