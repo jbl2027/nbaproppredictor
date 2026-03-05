@@ -281,6 +281,22 @@ export default function Admin() {
                   </span>
                 )}
                 <button
+                  onClick={() => {
+                    const header = "Email,Date Signed Up\n";
+                    const rows = users.map(u => `"${u.email || ""}","${u.created_at ? new Date(u.created_at).toLocaleDateString("en-US") : ""}"`).join("\n");
+                    const blob = new Blob([header + rows], { type: "text/csv" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `users_${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="text-xs text-primary hover:text-primary/80 transition-colors bg-transparent border-none cursor-pointer font-medium"
+                >
+                  ↓ Download CSV
+                </button>
+                <button
                   onClick={fetchUsers}
                   className="text-xs text-text3 hover:text-foreground transition-colors bg-transparent border-none cursor-pointer"
                 >
