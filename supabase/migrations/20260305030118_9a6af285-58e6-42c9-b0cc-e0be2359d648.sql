@@ -1,0 +1,1 @@
+UPDATE public.user_subscriptions SET subscription_tier = 'premium', updated_at = now() WHERE user_id = 'aafb48da-d954-495f-885d-8508bd846efa';
