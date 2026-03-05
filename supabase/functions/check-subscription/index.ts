@@ -35,11 +35,31 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated");
     logStep("User authenticated", { email: user.email });
 
+    // Check for manually granted subscription (no stripe_customer_id)
+    const { data: manualSub } = await supabaseClient
+      .from('user_subscriptions')
+      .select('subscription_tier, stripe_customer_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
 
     if (customers.data.length === 0) {
       logStep("No Stripe customer found");
+
+      // If there's a manually granted tier (no stripe_customer_id), preserve it
+      if (manualSub && !manualSub.stripe_customer_id && manualSub.subscription_tier !== 'free') {
+        logStep("Preserving manually granted tier", { tier: manualSub.subscription_tier });
+        const PRO_PRODUCT = 'prod_U30ZuMlXNvONBx';
+        const PREMIUM_PRODUCT = 'prod_U30ZLvUgMC5HBn';
+        const productId = manualSub.subscription_tier === 'premium' ? PREMIUM_PRODUCT
+          : manualSub.subscription_tier === 'pro' ? PRO_PRODUCT : null;
+        return new Response(JSON.stringify({ subscribed: true, product_id: productId, subscription_end: null }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       // Upsert free tier
       await supabaseClient.from('user_subscriptions').upsert({
         user_id: user.id,
