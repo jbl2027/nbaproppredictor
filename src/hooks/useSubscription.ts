@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { tierFromProductId, type SubscriptionTier } from "@/lib/subscription";
+import type { SubscriptionTier } from "@/lib/subscription";
 
 export function useSubscription() {
   const [tier, setTier] = useState<SubscriptionTier>('free');
@@ -24,8 +24,8 @@ export function useSubscription() {
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
       if (error) throw error;
-      const productId = data?.product_id ?? null;
-      setTier(tierFromProductId(productId));
+      const tier = (data?.subscription_tier as SubscriptionTier) ?? 'free';
+      setTier(tier);
     } catch (e) {
       console.error('check-subscription error', e);
       setTier('free');
