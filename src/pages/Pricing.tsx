@@ -9,10 +9,13 @@ import { AppNavigation } from "@/components/AppNavigation";
 import { AccountMenu } from "@/components/AccountMenu";
 import logo from "@/assets/logo.png";
 import { Instagram } from "lucide-react";
+import { CreatorProgramModal } from "@/components/CreatorProgramModal";
+import { useState } from "react";
 
 export default function Pricing() {
   const { tier, loading } = useSubscription();
   const navigate = useNavigate();
+  const [creatorOpen, setCreatorOpen] = useState(false);
 
   const handleSelect = async (plan: SubscriptionTier) => {
     if (plan === 'free') return;
@@ -47,11 +50,18 @@ export default function Pricing() {
             <p className="text-text3 text-xs font-light tracking-widest">CHOOSE YOUR PLAN</p>
           </div>
           <div className="ml-auto flex items-center gap-3">
+            <button
+              onClick={() => setCreatorOpen(true)}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gradient-to-br from-primary to-[hsl(200,80%,35%)] text-primary-foreground tracking-wide transition-all hover:brightness-110 hover:shadow-[0_4px_16px_hsl(var(--primary)/0.35)]"
+            >
+              Earn Free Premium
+            </button>
             <a href="https://www.instagram.com/prop.predictor/" target="_blank" rel="noopener noreferrer" className="text-text3 hover:text-foreground transition-colors" aria-label="Instagram">
               <Instagram size={22} />
             </a>
             <AccountMenu />
           </div>
+          <CreatorProgramModal open={creatorOpen} onOpenChange={setCreatorOpen} />
         </header>
 
         <AppNavigation />
