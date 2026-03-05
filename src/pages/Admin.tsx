@@ -11,6 +11,8 @@ import { AdminReferralsTab } from "@/components/AdminReferralsTab";
 
 type AppUser = { id: string; email?: string; created_at: string; last_sign_in_at?: string };
 
+const ADMIN_PASSWORD = "Coolguy11";
+
 export default function Admin() {
   const { user, loading, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -21,6 +23,9 @@ export default function Admin() {
   const [activeTab, setActiveTab] = useState<"upload" | "users" | "injuries" | "exclusions" | "referrals">("upload");
   const [users, setUsers] = useState<AppUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [passwordUnlocked, setPasswordUnlocked] = useState(false);
+  const [passwordInput, setPasswordInput] = useState("");
+  const [passwordError, setPasswordError] = useState(false);
   const { data: gameData } = useGameData();
 
   const fetchUsers = useCallback(async () => {
@@ -69,6 +74,47 @@ export default function Admin() {
               Your account doesn't have admin privileges. Contact the administrator to get access.
             </p>
             <Link to="/" className="text-primary hover:underline text-sm">
+              ← Back to Predictor
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!passwordUnlocked) {
+    const handlePasswordSubmit = () => {
+      if (passwordInput === ADMIN_PASSWORD) {
+        setPasswordUnlocked(true);
+        setPasswordError(false);
+      } else {
+        setPasswordError(true);
+      }
+    };
+
+    return (
+      <>
+        <div className="noise-overlay" />
+        <div className="min-h-screen flex items-center justify-center px-5 relative z-[1]">
+          <div className="bg-card border border-border rounded-2xl p-10 text-center max-w-sm w-full">
+            <h2 className="font-serif text-2xl mb-2">Admin Access</h2>
+            <p className="text-text2 text-sm mb-6">Enter the admin password to continue.</p>
+            <input
+              type="password"
+              value={passwordInput}
+              onChange={(e) => { setPasswordInput(e.target.value); setPasswordError(false); }}
+              onKeyDown={(e) => e.key === "Enter" && handlePasswordSubmit()}
+              placeholder="Password"
+              className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm mb-3"
+            />
+            {passwordError && <p className="text-nba-red text-xs mb-3">Incorrect password.</p>}
+            <button
+              onClick={handlePasswordSubmit}
+              className="w-full py-3 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5"
+            >
+              Unlock
+            </button>
+            <Link to="/" className="text-primary hover:underline text-xs mt-4 inline-block">
               ← Back to Predictor
             </Link>
           </div>
