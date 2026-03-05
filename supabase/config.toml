@@ -2,3 +2,9 @@ project_id = "qexmhaildjosvnhhlghd"
 
 [functions.parse-injury-report]
 verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.check-subscription]
+verify_jwt = false
