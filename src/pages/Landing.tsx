@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { PricingCards } from "@/components/PricingCards";
+import { FaqSection } from "@/components/FaqSection";
 import type { SubscriptionTier } from "@/lib/subscription";
 import logo from "@/assets/logo.png";
 
@@ -30,6 +31,7 @@ export default function Landing() {
         </div>
 
         <PricingCards onSelectPlan={handleSelect} />
+        <FaqSection />
       </div>
     </>
   );
