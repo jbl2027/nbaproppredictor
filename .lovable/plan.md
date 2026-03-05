@@ -1,29 +1,57 @@
 
 
-## Simulation Engine Tuning — 7 Changes
+## Plan: Refactor Subscription System — Supabase as Source of Truth
 
-All changes are in `src/lib/simulation.ts`. No other files affected.
+### Problem
+The `check-subscription` edge function calls the Stripe API on every page load. For manually granted users (no Stripe customer), this can cause crashes, slow loads, and redirect loops when Stripe responses are inconsistent.
 
-### Change 1: Dial back injury minute boost
-- **Lines 123-128**: Lower absorption rates to 0.50 / 0.35 / 0.18
-- **Lines 193-196**: Cap playerShare at 4 instead of 6
-- **Line 257**: Discount boost to 75% effectiveness: `estMins + injuryBoostMins * 0.75`
+### Architecture Change
 
-### Change 2: Shrink projection toward betting line
-- After line 302 (`projectedStat = Math.max(projectedStat, 0)`), insert line-shrinkage block using adaptive shrink factor (12-20% blend toward line, scaling with disagreement)
+```text
+BEFORE:  Frontend → check-subscription → Stripe API → upsert Supabase → return tier
+AFTER:   Frontend → check-subscription → read Supabase → return tier
+         Stripe → webhook → stripe-webhook → upsert Supabase
+```
 
-### Change 3: More weight to recent games
-- **Line 277**: Change denominator from `+ 10` to `+ 20` in Bayesian blend
+### Changes
 
-### Change 4: Widen opponent defense range
-- **Line 299**: Change clamp from `(0.85, 1.15)` to `(0.78, 1.18)`
+**1. Simplify `check-subscription` edge function**
+- Remove all Stripe API calls (no more `stripe.customers.list`, `stripe.subscriptions.list`)
+- Authenticate user, query `user_subscriptions` table by `user_id`, return `subscription_tier`
+- If no row exists, return `free` (and optionally insert a free row)
+- Return `subscription_tier` directly instead of `product_id` — eliminates the product-to-tier translation on the frontend
 
-### Change 5: Scale uncertainty floor by stat magnitude
-- **Line 310**: Replace flat `0.5` floor with magnitude-proportional floor (`statMagnitude * 0.04`)
+**2. Create `stripe-webhook` edge function**
+- New file: `supabase/functions/stripe-webhook/index.ts`
+- Set `verify_jwt = false` in `config.toml` (webhooks come from Stripe, not authenticated users)
+- Verify Stripe webhook signature using a new `STRIPE_WEBHOOK_SECRET` secret
+- Handle events:
+  - `customer.subscription.created` / `customer.subscription.updated` — look up user by Stripe customer email, upsert `user_subscriptions` with tier, stripe IDs, period end
+  - `customer.subscription.deleted` — set `subscription_tier = 'free'`, clear stripe subscription fields
+- Map product IDs to tiers using existing constants (`prod_U30ZuMlXNvONBx` → pro, `prod_U30ZLvUgMC5HBn` → premium)
 
-### Change 6: Inflate uncertainty when model disagrees with line
-- Before line 316 (`const NUM_SIMS`), insert edge-ratio-based std inflation block
+**3. Update `supabase/config.toml`**
+- Add `[functions.stripe-webhook]` with `verify_jwt = false`
 
-### Change 7: Redefine confidence tiers
-- **Lines 349-362**: Replace edge-based confidence with consistency-based logic using `seasonRecentAgreement` and `signalStrength`
+**4. Update frontend `useSubscription` hook**
+- Instead of translating `product_id` via `tierFromProductId`, read `subscription_tier` directly from the response
+- Keep admin role check as-is
+- Keep the 60-second polling (now much cheaper since it only hits Supabase, not Stripe)
+
+**5. New secret required: `STRIPE_WEBHOOK_SECRET`**
+- You will need to configure a Stripe webhook endpoint pointing to your `stripe-webhook` function URL and add the signing secret
+
+### What stays the same
+- All existing `user_subscriptions` rows are untouched
+- Manual subscriptions continue working (they're already in the table)
+- `create-checkout` and `customer-portal` functions remain unchanged
+- Admin role override in `useSubscription` stays
+- Free tier sim limits stay
+
+### Deployment sequence
+1. Add `STRIPE_WEBHOOK_SECRET` secret
+2. Deploy `stripe-webhook` function
+3. Deploy simplified `check-subscription` function
+4. Deploy frontend changes
+5. Configure webhook URL in Stripe dashboard
 
