@@ -15,6 +15,7 @@ import { STAT_LABELS, type StatType } from "@/lib/types";
 import logo from "@/assets/logo.png";
 import { Instagram, AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CreatorProgramModal } from "@/components/CreatorProgramModal";
 
 function formatGameDate(dateStr: string): string {
   const d = new Date(dateStr);
@@ -39,6 +40,7 @@ const BestBets = () => {
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [minEdge, setMinEdge] = useState(0);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [creatorOpen, setCreatorOpen] = useState(false);
 
   const rows: BestBetRow[] = useMemo(() => {
     if (!gameData || !propsData?.props?.length) return [];
@@ -111,6 +113,12 @@ const BestBets = () => {
             <p className="text-text3 text-xs font-light tracking-widest">MONTE CARLO SIMULATION · BAYESIAN PROJECTION</p>
           </div>
           <div className="ml-auto flex items-center gap-3">
+            <button
+              onClick={() => setCreatorOpen(true)}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gradient-to-br from-primary to-[hsl(200,80%,35%)] text-primary-foreground tracking-wide transition-all hover:brightness-110 hover:shadow-[0_4px_16px_hsl(var(--primary)/0.35)]"
+            >
+              Earn Free Premium
+            </button>
             <button onClick={() => setInfoOpen(true)} className="text-amber-500 hover:text-amber-400 transition-colors" aria-label="Injury notice">
               <AlertTriangle size={22} />
             </button>
@@ -135,6 +143,7 @@ const BestBets = () => {
             </div>
           </DialogContent>
         </Dialog>
+        <CreatorProgramModal open={creatorOpen} onOpenChange={setCreatorOpen} />
 
         <AppNavigation />
 
