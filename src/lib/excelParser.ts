@@ -32,12 +32,12 @@ function parseExcelDate(value: unknown): string {
   // Excel serial number
   if (typeof value === "number") {
     const date = new Date(Math.round((value - 25569) * 86400 * 1000));
-    return format(date, "M/d/yyyy");
+    return format(date, "yyyy-MM-dd");
   }
   const str = String(value).trim();
   const d = new Date(str);
   if (!isNaN(d.getTime())) {
-    return format(d, "M/d/yyyy");
+    return format(d, "yyyy-MM-dd");
   }
   return str;
 }
