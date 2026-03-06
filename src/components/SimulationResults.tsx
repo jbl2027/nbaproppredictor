@@ -3,12 +3,16 @@ import type { SimulationResult, StatType, GameLog } from "@/lib/types";
 import { STAT_LABELS } from "@/lib/types";
 
 function formatGameDate(d: string): string {
-  // Try parsing common formats
+  // Parse yyyy-MM-dd manually to avoid UTC timezone shift
+  const parts = d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (parts) {
+    const date = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+    return format(date, "MMM d");
+  }
   const date = new Date(d);
   if (isValid(date) && !isNaN(date.getTime())) {
     return format(date, "MMM d");
   }
-  // Fallback: return trimmed original
   return d.length > 5 ? d.slice(5) : d;
 }
 
