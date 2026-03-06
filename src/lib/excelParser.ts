@@ -6,6 +6,7 @@ import type { NBAData, PlayerData, GameLog, PlayerAvg, PlayerVariance, LeagueAvg
 const COLUMN_MAP: Record<string, string> = {
   "Name": "Player",
   "gameDateTimeEst": "Date",
+  "gameDate": "Date",
   "opponentteamName": "Opponent",
   "Sum of numMinutes": "Minutes",
   "Sum of points": "Points",
