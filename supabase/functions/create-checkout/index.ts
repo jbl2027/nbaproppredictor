@@ -13,6 +13,11 @@ const SUBSCRIPTION_PRICES = new Set([
   'price_1T4uYgQzgIzACNV0qDVBetx5', // Premium
 ]);
 
+const logStep = (step: string, details?: any) => {
+  const d = details ? ` - ${JSON.stringify(details)}` : '';
+  console.log(`[CREATE-CHECKOUT] ${step}${d}`);
+};
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -38,6 +43,46 @@ serve(async (req) => {
     if (customers.data.length > 0) customerId = customers.data[0].id;
 
     const isSubscription = SUBSCRIPTION_PRICES.has(priceId);
+
+    // If this is a subscription price and the customer already has an active subscription,
+    // update the existing subscription instead of creating a new one
+    if (isSubscription && customerId) {
+      const existingSubs = await stripe.subscriptions.list({
+        customer: customerId,
+        status: 'active',
+        limit: 10,
+      });
+
+      // Find any active subscription that uses one of our subscription prices
+      const existingSub = existingSubs.data.find(sub =>
+        sub.items.data.some(item => {
+          const itemPriceId = typeof item.price === 'string' ? item.price : item.price.id;
+          return SUBSCRIPTION_PRICES.has(itemPriceId);
+        })
+      );
+
+      if (existingSub) {
+        logStep("Found existing subscription, updating instead of creating new", {
+          subscriptionId: existingSub.id,
+          newPriceId: priceId,
+        });
+
+        // Update the existing subscription to the new price (proration by default)
+        const subItem = existingSub.items.data[0];
+        await stripe.subscriptions.update(existingSub.id, {
+          items: [{
+            id: subItem.id,
+            price: priceId,
+          }],
+          proration_behavior: 'create_prorations',
+        });
+
+        return new Response(JSON.stringify({ updated: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     const origin = req.headers.get("origin") || "http://localhost:3000";
 
     const session = await stripe.checkout.sessions.create({
@@ -55,6 +100,7 @@ serve(async (req) => {
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
+    logStep("ERROR", { message: msg });
     return new Response(JSON.stringify({ error: msg }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,

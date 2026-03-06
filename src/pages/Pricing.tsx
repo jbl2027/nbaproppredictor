@@ -30,7 +30,12 @@ export default function Pricing() {
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
       if (error) throw error;
-      if (data?.url) window.open(data.url, '_blank');
+      if (data?.updated) {
+        toast.success("Subscription updated! Changes may take a moment to reflect.");
+        window.location.reload();
+      } else if (data?.url) {
+        window.open(data.url, '_blank');
+      }
     } catch (e: any) {
       toast.error(e.message || "Failed to start checkout");
     }
