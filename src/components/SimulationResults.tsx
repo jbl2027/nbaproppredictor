@@ -3,10 +3,10 @@ import type { SimulationResult, StatType, GameLog } from "@/lib/types";
 import { STAT_LABELS } from "@/lib/types";
 
 function formatGameDate(d: string): string {
-  // Parse yyyy-MM-dd manually to avoid UTC timezone shift
+  // Parse yyyy-MM-dd manually and shift +1 day to correct offset
   const parts = d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (parts) {
-    const date = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+    const date = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]) + 1);
     return format(date, "MMM d");
   }
   const date = new Date(d);
@@ -197,7 +197,7 @@ export function SimulationResults({ result: r, playerName, opponent, stat, line 
                 <tr key={i} className="border-b border-border last:border-0">
                   <td className="p-1.5 text-text2">{formatGameDate(g.d)}</td>
                   <td className="p-1.5 text-text2">{g.opp}</td>
-                  <td className="p-1.5 text-text2">{g.min}</td>
+                  <td className="p-1.5 text-text2">{Math.round(g.min * 100) / 100}</td>
                   <td className={`p-1.5 ${(g[stat] ?? 0) > line ? "text-accent font-semibold" : "text-text2"}`}>
                     {g[stat] ?? 0}
                   </td>
