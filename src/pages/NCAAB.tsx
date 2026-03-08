@@ -4,7 +4,9 @@ import { AccountMenu } from "@/components/AccountMenu";
 import { MatchupTab } from "@/components/ncaab/MatchupTab";
 import { TournamentTab } from "@/components/ncaab/TournamentTab";
 import { ConferenceTourneyTab, createACCConfig, createSECConfig, createBig10Config, createBig12Config } from "@/components/ncaab/ConferenceTourneyTab";
+import { PremiumGate } from "@/components/ncaab/PremiumGate";
 import { getTeamName, getTeamData } from "@/lib/ncaab/simulation";
+import { useSubscription } from "@/hooks/useSubscription";
 import type { TeamData } from "@/lib/ncaab/types";
 import logo from "@/assets/logo.png";
 
