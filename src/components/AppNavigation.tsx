@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 const tabs = [
   { label: "Best Bets", path: "/" },
   { label: "Predictor", path: "/predictor" },
+  { label: "NCAAB", path: "/ncaab" },
   { label: "Pricing", path: "/pricing" },
 ];
 
