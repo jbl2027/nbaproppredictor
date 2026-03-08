@@ -13,6 +13,8 @@ import logo from "@/assets/logo.png";
 type NCAABTab = "matchup" | "tournament" | "acc" | "sec" | "big10" | "big12";
 
 export default function NCAAB() {
+  const { tier } = useSubscription();
+  const isPremium = tier === 'premium';
   const [teamResults, setTeamResults] = useState<Record<string, any>[] | null>(null);
   const [fourFactors, setFourFactors] = useState<Record<string, any>[] | null>(null);
   const [gameLogs, setGameLogs] = useState<Record<string, any>[] | null>(null);
@@ -117,10 +119,22 @@ export default function NCAAB() {
 
         {/* Tab content */}
         {activeTab === "matchup" && (
-          <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} />
+          isPremium ? (
+            <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} />
+          ) : (
+            <PremiumGate>
+              <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} />
+            </PremiumGate>
+          )
         )}
         {activeTab === "tournament" && (
-          <TournamentTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} />
+          isPremium ? (
+            <TournamentTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} />
+          ) : (
+            <PremiumGate>
+              <TournamentTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} />
+            </PremiumGate>
+          )
         )}
         {activeTab === "acc" && (
           <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={accConfig} />
