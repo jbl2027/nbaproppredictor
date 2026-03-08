@@ -152,6 +152,27 @@ export type Database = {
         }
         Relationships: []
       }
+      ncaab_data: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
       referral_sources: {
         Row: {
           created_at: string
