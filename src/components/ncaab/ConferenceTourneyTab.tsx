@@ -117,9 +117,33 @@ export function ConferenceTourneyTab({ availableTeams, teamDataMap, allDataLoade
       {running && <ProgressBar progress={progress} colorClass={config.colorClass} />}
 
       {optimal && (
-        <div className="text-center mb-4 py-3.5 rounded-xl border" style={{ background: `${config.accentColor}15`, borderColor: `${config.accentColor}33` }}>
-          <div className="text-[9px] font-mono tracking-widest mb-1" style={{ color: config.accentColor }}>PREDICTED {config.name} CHAMPION</div>
-          <div className="text-2xl font-extrabold font-mono text-foreground">🏆 {optimal.champion}</div>
+        <div className="mb-6">
+          <div className="text-center mb-4 py-3.5 rounded-xl border" style={{ background: `${config.accentColor}15`, borderColor: `${config.accentColor}33` }}>
+            <div className="text-[9px] font-mono tracking-widest mb-1" style={{ color: config.accentColor }}>PREDICTED {config.name} CHAMPION</div>
+            <div className="text-2xl font-extrabold font-mono text-foreground">🏆 {optimal.champion}</div>
+          </div>
+
+          {optimal.rounds && (
+            <NCAABCard className="p-4 overflow-x-auto">
+              <div className="font-mono text-[10px] font-bold tracking-widest mb-3" style={{ color: config.accentColor }}>OPTIMAL BRACKET</div>
+              <div className="flex gap-1 text-[9px] font-mono min-w-fit">
+                {optimal.rounds.map((round: { name: string; matchups: { t1: string; t2: string; winner: string; pct: number }[] }, rIdx: number) => (
+                  <div key={rIdx} className="flex flex-col shrink-0" style={{ justifyContent: rIdx === 0 ? "flex-start" : "space-around" }}>
+                    <div className="text-[7px] text-muted-foreground text-center mb-1 tracking-wide">{round.name}</div>
+                    {round.matchups.map((m: { t1: string; t2: string; winner: string; pct: number }, mIdx: number) => (
+                      <div key={mIdx} className="mb-1">
+                        <BracketSlot name={m.t1} isWinner={m.winner === m.t1} compact />
+                        <BracketSlot name={m.t2} isWinner={m.winner === m.t2} compact />
+                        {m.pct > 0 && m.pct < 1 && (
+                          <div className="text-[6px] text-muted-foreground text-center">{(m.pct * 100).toFixed(0)}%</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </NCAABCard>
+          )}
         </div>
       )}
 
