@@ -4,13 +4,17 @@ import { AccountMenu } from "@/components/AccountMenu";
 import { MatchupTab } from "@/components/ncaab/MatchupTab";
 import { TournamentTab } from "@/components/ncaab/TournamentTab";
 import { ConferenceTourneyTab, createACCConfig, createSECConfig, createBig10Config, createBig12Config } from "@/components/ncaab/ConferenceTourneyTab";
+import { PremiumGate } from "@/components/ncaab/PremiumGate";
 import { getTeamName, getTeamData } from "@/lib/ncaab/simulation";
+import { useSubscription } from "@/hooks/useSubscription";
 import type { TeamData } from "@/lib/ncaab/types";
 import logo from "@/assets/logo.png";
 
 type NCAABTab = "matchup" | "tournament" | "acc" | "sec" | "big10" | "big12";
 
 export default function NCAAB() {
+  const { tier } = useSubscription();
+  const isPremium = tier === 'premium';
   const [teamResults, setTeamResults] = useState<Record<string, any>[] | null>(null);
   const [fourFactors, setFourFactors] = useState<Record<string, any>[] | null>(null);
   const [gameLogs, setGameLogs] = useState<Record<string, any>[] | null>(null);
@@ -115,10 +119,22 @@ export default function NCAAB() {
 
         {/* Tab content */}
         {activeTab === "matchup" && (
-          <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} />
+          isPremium ? (
+            <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} />
+          ) : (
+            <PremiumGate>
+              <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} />
+            </PremiumGate>
+          )
         )}
         {activeTab === "tournament" && (
-          <TournamentTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} />
+          isPremium ? (
+            <TournamentTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} />
+          ) : (
+            <PremiumGate>
+              <TournamentTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} />
+            </PremiumGate>
+          )
         )}
         {activeTab === "acc" && (
           <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={accConfig} />
