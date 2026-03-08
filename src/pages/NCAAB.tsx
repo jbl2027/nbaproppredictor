@@ -17,7 +17,7 @@ export default function NCAAB() {
   const [activeTab, setActiveTab] = useState<NCAABTab>("matchup");
 
   // Load data from localStorage on mount
-  useState(() => {
+  useEffect(() => {
     try {
       const stored = localStorage.getItem("ncaab_data");
       if (stored) {
@@ -27,7 +27,7 @@ export default function NCAAB() {
         if (parsed.gameLogs) setGameLogs(parsed.gameLogs);
       }
     } catch {}
-  });
+  }, []);
 
   const availableTeams = useMemo(() => {
     const s = new Set<string>();
