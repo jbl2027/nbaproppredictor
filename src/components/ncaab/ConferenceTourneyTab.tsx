@@ -249,7 +249,16 @@ export function createACCConfig(teamDataMap: Record<string, TeamData>): Conferen
       const qf1 = sb(s[1], g5.winner), qf2 = sb(s[2], g6.winner), qf3 = sb(s[0], g3.winner), qf4 = sb(s[3], g7.winner);
       const sf1 = sb(qf1.winner, qf2.winner), sf2 = sb(qf3.winner, qf4.winner);
       const finalG = sb(sf1.winner, sf2.winner);
-      return { champion: finalG.winner };
+      return {
+        champion: finalG.winner,
+        rounds: [
+          { name: "R1", matchups: [{ t1: s[9], t2: s[14], winner: g1.winner, pct: g1.pct }, { t1: s[10], t2: s[13], winner: g2.winner, pct: g2.pct }, { t1: s[7], t2: s[8], winner: g3.winner, pct: g3.pct }, { t1: s[11], t2: s[12], winner: g4.winner, pct: g4.pct }] },
+          { name: "2ND", matchups: [{ t1: s[6], t2: g1.winner, winner: g5.winner, pct: g5.pct }, { t1: s[5], t2: g2.winner, winner: g6.winner, pct: g6.pct }, { t1: s[4], t2: g4.winner, winner: g7.winner, pct: g7.pct }] },
+          { name: "QF", matchups: [{ t1: s[1], t2: g5.winner, winner: qf1.winner, pct: qf1.pct }, { t1: s[2], t2: g6.winner, winner: qf2.winner, pct: qf2.pct }, { t1: s[0], t2: g3.winner, winner: qf3.winner, pct: qf3.pct }, { t1: s[3], t2: g7.winner, winner: qf4.winner, pct: qf4.pct }] },
+          { name: "SF", matchups: [{ t1: qf1.winner, t2: qf2.winner, winner: sf1.winner, pct: sf1.pct }, { t1: qf3.winner, t2: qf4.winner, winner: sf2.winner, pct: sf2.pct }] },
+          { name: "FINAL", matchups: [{ t1: sf1.winner, t2: sf2.winner, winner: finalG.winner, pct: finalG.pct }] },
+        ],
+      };
     },
   };
 }
@@ -305,7 +314,16 @@ export function createSECConfig(teamDataMap: Record<string, TeamData>): Conferen
       const qf1 = sb(s[0], g5.winner), qf2 = sb(s[3], g6.winner), qf3 = sb(s[1], g7.winner), qf4 = sb(s[2], g8.winner);
       const sf1 = sb(qf1.winner, qf2.winner), sf2 = sb(qf3.winner, qf4.winner);
       const finalG = sb(sf1.winner, sf2.winner);
-      return { champion: finalG.winner };
+      return {
+        champion: finalG.winner,
+        rounds: [
+          { name: "R1", matchups: [{ t1: s[15], t2: s[8], winner: g1.winner, pct: g1.pct }, { t1: s[12], t2: s[11], winner: g2.winner, pct: g2.pct }, { t1: s[14], t2: s[9], winner: g3.winner, pct: g3.pct }, { t1: s[13], t2: s[10], winner: g4.winner, pct: g4.pct }] },
+          { name: "2ND", matchups: [{ t1: s[7], t2: g1.winner, winner: g5.winner, pct: g5.pct }, { t1: s[4], t2: g2.winner, winner: g6.winner, pct: g6.pct }, { t1: s[6], t2: g3.winner, winner: g7.winner, pct: g7.pct }, { t1: s[5], t2: g4.winner, winner: g8.winner, pct: g8.pct }] },
+          { name: "QF", matchups: [{ t1: s[0], t2: g5.winner, winner: qf1.winner, pct: qf1.pct }, { t1: s[3], t2: g6.winner, winner: qf2.winner, pct: qf2.pct }, { t1: s[1], t2: g7.winner, winner: qf3.winner, pct: qf3.pct }, { t1: s[2], t2: g8.winner, winner: qf4.winner, pct: qf4.pct }] },
+          { name: "SF", matchups: [{ t1: qf1.winner, t2: qf2.winner, winner: sf1.winner, pct: sf1.pct }, { t1: qf3.winner, t2: qf4.winner, winner: sf2.winner, pct: sf2.pct }] },
+          { name: "FINAL", matchups: [{ t1: sf1.winner, t2: sf2.winner, winner: finalG.winner, pct: finalG.pct }] },
+        ],
+      };
     },
   };
 }
@@ -364,7 +382,17 @@ export function createBig10Config(teamDataMap: Record<string, TeamData>): Confer
       const qf1 = sb(g7.winner, s[0]), qf2 = sb(g8.winner, s[3]), qf3 = sb(g9.winner, s[1]), qf4 = sb(g10.winner, s[2]);
       const sf1 = sb(qf1.winner, qf2.winner), sf2 = sb(qf3.winner, qf4.winner);
       const f = sb(sf1.winner, sf2.winner);
-      return { champion: f.winner };
+      return {
+        champion: f.winner,
+        rounds: [
+          { name: "R1", matchups: [{ t1: s[15], t2: s[16], winner: g1.winner, pct: g1.pct }, { t1: s[14], t2: s[17], winner: g2.winner, pct: g2.pct }] },
+          { name: "R2", matchups: [{ t1: g1.winner, t2: s[8], winner: g3.winner, pct: g3.pct }, { t1: s[12], t2: s[11], winner: g4.winner, pct: g4.pct }, { t1: g2.winner, t2: s[9], winner: g5.winner, pct: g5.pct }, { t1: s[13], t2: s[10], winner: g6.winner, pct: g6.pct }] },
+          { name: "R3", matchups: [{ t1: g3.winner, t2: s[7], winner: g7.winner, pct: g7.pct }, { t1: g4.winner, t2: s[4], winner: g8.winner, pct: g8.pct }, { t1: g5.winner, t2: s[6], winner: g9.winner, pct: g9.pct }, { t1: g6.winner, t2: s[5], winner: g10.winner, pct: g10.pct }] },
+          { name: "QF", matchups: [{ t1: g7.winner, t2: s[0], winner: qf1.winner, pct: qf1.pct }, { t1: g8.winner, t2: s[3], winner: qf2.winner, pct: qf2.pct }, { t1: g9.winner, t2: s[1], winner: qf3.winner, pct: qf3.pct }, { t1: g10.winner, t2: s[2], winner: qf4.winner, pct: qf4.pct }] },
+          { name: "SF", matchups: [{ t1: qf1.winner, t2: qf2.winner, winner: sf1.winner, pct: sf1.pct }, { t1: qf3.winner, t2: qf4.winner, winner: sf2.winner, pct: sf2.pct }] },
+          { name: "FINAL", matchups: [{ t1: sf1.winner, t2: sf2.winner, winner: f.winner, pct: f.pct }] },
+        ],
+      };
     },
   };
 }
@@ -420,7 +448,16 @@ export function createBig12Config(teamDataMap: Record<string, TeamData>): Confer
       const qf1 = sb(s[3], g5.winner), qf2 = sb(s[0], g6.winner), qf3 = sb(s[1], g7.winner), qf4 = sb(s[2], g8.winner);
       const sf1 = sb(qf1.winner, qf2.winner), sf2 = sb(qf3.winner, qf4.winner);
       const f = sb(sf1.winner, sf2.winner);
-      return { champion: f.winner };
+      return {
+        champion: f.winner,
+        rounds: [
+          { name: "R1", matchups: [{ t1: s[11], t2: s[12], winner: g1.winner, pct: g1.pct }, { t1: s[8], t2: s[15], winner: g2.winner, pct: g2.pct }, { t1: s[9], t2: s[14], winner: g3.winner, pct: g3.pct }, { t1: s[10], t2: s[13], winner: g4.winner, pct: g4.pct }] },
+          { name: "2ND", matchups: [{ t1: s[4], t2: g1.winner, winner: g5.winner, pct: g5.pct }, { t1: s[7], t2: g2.winner, winner: g6.winner, pct: g6.pct }, { t1: s[6], t2: g3.winner, winner: g7.winner, pct: g7.pct }, { t1: s[5], t2: g4.winner, winner: g8.winner, pct: g8.pct }] },
+          { name: "QF", matchups: [{ t1: s[3], t2: g5.winner, winner: qf1.winner, pct: qf1.pct }, { t1: s[0], t2: g6.winner, winner: qf2.winner, pct: qf2.pct }, { t1: s[1], t2: g7.winner, winner: qf3.winner, pct: qf3.pct }, { t1: s[2], t2: g8.winner, winner: qf4.winner, pct: qf4.pct }] },
+          { name: "SF", matchups: [{ t1: qf1.winner, t2: qf2.winner, winner: sf1.winner, pct: sf1.pct }, { t1: qf3.winner, t2: qf4.winner, winner: sf2.winner, pct: sf2.pct }] },
+          { name: "FINAL", matchups: [{ t1: sf1.winner, t2: sf2.winner, winner: f.winner, pct: f.pct }] },
+        ],
+      };
     },
   };
 }
