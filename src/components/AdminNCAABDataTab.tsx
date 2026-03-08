@@ -1,16 +1,13 @@
 import { useState, useRef } from "react";
 import { parseCSV } from "@/lib/ncaab/csvParser";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export function AdminNCAABDataTab() {
   const [teamResults, setTeamResults] = useState<Record<string, any>[] | null>(null);
   const [fourFactors, setFourFactors] = useState<Record<string, any>[] | null>(null);
   const [gameLogs, setGameLogs] = useState<Record<string, any>[] | null>(null);
-
-  // Check if data exists in localStorage
-  const [hasStoredData] = useState(() => {
-    try { return !!localStorage.getItem("ncaab_data"); } catch { return false; }
-  });
+  const [saving, setSaving] = useState(false);
 
   const handleUpload = (setter: (d: Record<string, any>[]) => void, label: string) => (file: File) => {
     const reader = new FileReader();
@@ -26,25 +23,38 @@ export function AdminNCAABDataTab() {
     reader.readAsText(file);
   };
 
-  const saveToLocalStorage = () => {
+  const saveToDatabase = async () => {
     if (!teamResults || !fourFactors || !gameLogs) {
       toast.error("Upload all 3 files first");
       return;
     }
+    setSaving(true);
     try {
-      localStorage.setItem("ncaab_data", JSON.stringify({ teamResults, fourFactors, gameLogs }));
-      toast.success("NCAAB data saved! Users will see it on the NCAAB page.");
+      // Delete old data first
+      await supabase.from("ncaab_data").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+      
+      const { error } = await supabase.from("ncaab_data").insert({
+        data: { teamResults, fourFactors, gameLogs } as any,
+        uploaded_by: (await supabase.auth.getUser()).data.user?.id,
+      });
+      if (error) throw error;
+      toast.success("NCAAB data saved! All users will now see updated data.");
     } catch (err: any) {
       toast.error("Failed to save: " + err.message);
     }
+    setSaving(false);
   };
 
-  const clearData = () => {
-    localStorage.removeItem("ncaab_data");
-    setTeamResults(null);
-    setFourFactors(null);
-    setGameLogs(null);
-    toast.success("NCAAB data cleared");
+  const clearData = async () => {
+    try {
+      await supabase.from("ncaab_data").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+      setTeamResults(null);
+      setFourFactors(null);
+      setGameLogs(null);
+      toast.success("NCAAB data cleared");
+    } catch (err: any) {
+      toast.error("Failed to clear: " + err.message);
+    }
   };
 
   return (
@@ -54,14 +64,9 @@ export function AdminNCAABDataTab() {
       </div>
 
       <p className="text-sm text-muted-foreground mb-4">
-        Upload three CSV files: <span className="text-accent">Team Results</span>, <span className="text-accent">Four Factors</span>, and <span className="text-accent">Game Logs</span>
+        Upload three CSV files: <span className="text-accent">Team Results</span>, <span className="text-accent">Four Factors</span>, and <span className="text-accent">Game Logs</span>.
+        This data will be available to all users on the NCAAB page.
       </p>
-
-      {hasStoredData && (
-        <div className="bg-accent/10 border border-accent/20 rounded-xl px-4 py-2.5 mb-4 text-xs text-accent font-medium">
-          ✅ NCAAB data is currently loaded
-        </div>
-      )}
 
       <div className="grid grid-cols-3 gap-4 mb-5">
         <FileDropZone label="TEAM RESULTS" description="team_results.csv" uploaded={!!teamResults} onFile={handleUpload(setTeamResults, "Team Results")} />
@@ -81,20 +86,18 @@ export function AdminNCAABDataTab() {
 
       <div className="flex gap-3">
         <button
-          onClick={saveToLocalStorage}
-          disabled={!teamResults || !fourFactors || !gameLogs}
+          onClick={saveToDatabase}
+          disabled={!teamResults || !fourFactors || !gameLogs || saving}
           className="flex-1 py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none"
         >
-          Save & Publish Data
+          {saving ? "Saving..." : "Save & Publish Data"}
         </button>
-        {hasStoredData && (
-          <button
-            onClick={clearData}
-            className="px-6 py-3.5 rounded-xl text-sm font-semibold border border-destructive text-destructive bg-transparent cursor-pointer hover:bg-destructive/10 transition-all"
-          >
-            Clear Data
-          </button>
-        )}
+        <button
+          onClick={clearData}
+          className="px-6 py-3.5 rounded-xl text-sm font-semibold border border-destructive text-destructive bg-transparent cursor-pointer hover:bg-destructive/10 transition-all"
+        >
+          Clear Data
+        </button>
       </div>
     </div>
   );
