@@ -9,6 +9,7 @@ import Admin from "./pages/Admin";
 import BestBets from "./pages/BestBets";
 import Landing from "./pages/Landing";
 import Pricing from "./pages/Pricing";
+import NCAAB from "./pages/NCAAB";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicOrAuthRoute } from "./components/PublicOrAuthRoute";
@@ -35,6 +36,7 @@ const App = () => (
             <Route path="/predictor" element={<ProtectedRoute><Index /></ProtectedRoute>} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+            <Route path="/ncaab" element={<ProtectedRoute><NCAAB /></ProtectedRoute>} />
             <Route path="/pricing" element={<ProtectedRoute><Pricing /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
