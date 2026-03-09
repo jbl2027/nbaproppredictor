@@ -142,13 +142,7 @@ export default function NCAAB() {
 
             {/* Tab content */}
             {activeTab === "matchup" && (
-              isPremium ? (
-                <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} />
-              ) : (
-                <PremiumGate>
-                  <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} />
-                </PremiumGate>
-              )
+              <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} isPremium={isPremium} />
             )}
             {activeTab === "tournament" && (
               isPremium ? (
