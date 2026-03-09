@@ -285,7 +285,7 @@ export function createSECConfig(teamDataMap: Record<string, TeamData>): Conferen
     defaultSeeds: [
       "Florida", "Alabama", "Arkansas", "Vanderbilt", "Tennessee", "Texas A&M",
       "Georgia", "Missouri", "Kentucky", "Texas", "Oklahoma", "Auburn",
-      "Mississippi St.", "South Carolina", "Ole Miss", "LSU"
+      "Mississippi St.", "South Carolina", "Mississippi", "LSU"
     ],
     columns: ["2ND RD", "QF", "SEMI", "FINAL"],
     dataKeys: ["r2Pct", "qfPct", "sfPct", "finalPct"],
