@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { NCAABCard, BracketSlot, ProbBar, SimCountPicker, ProgressBar } from "./shared";
 import { simGame, simBestOf } from "@/lib/ncaab/tournament";
 import type { TeamData, ConferenceProbabilities } from "@/lib/ncaab/types";
@@ -9,6 +9,7 @@ interface ConferenceConfig {
   colorClass: string;
   accentColor: string;
   byeDescription: string;
+  defaultSeeds?: string[];
   simulate: (seeds: string[], teamDataMap: Record<string, TeamData>, onProgress: (p: number) => void, totalSims: number) => Promise<Record<string, ConferenceProbabilities>>;
   generateOptimal: (seeds: string[], teamDataMap: Record<string, TeamData>) => any;
   byeLogic: (seed: number, colIdx: number) => boolean;
@@ -24,12 +25,18 @@ interface Props {
 }
 
 export function ConferenceTourneyTab({ availableTeams, teamDataMap, allDataLoaded, config }: Props) {
-  const [seeds, setSeeds] = useState<string[]>(Array(config.teamCount).fill(""));
+  const [seeds, setSeeds] = useState<string[]>(config.defaultSeeds ?? Array(config.teamCount).fill(""));
   const [sims, setSims] = useState(5000);
   const [results, setResults] = useState<Record<string, ConferenceProbabilities> | null>(null);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
   const [optimal, setOptimal] = useState<any>(null);
+
+  useEffect(() => {
+    setSeeds(config.defaultSeeds ?? Array(config.teamCount).fill(""));
+    setResults(null);
+    setOptimal(null);
+  }, [config.name]);
 
   const runSim = useCallback(async () => {
     if (!allDataLoaded || seeds.some(s => !s)) return;
@@ -204,6 +211,11 @@ export function createACCConfig(teamDataMap: Record<string, TeamData>): Conferen
     colorClass: "bg-blue-400",
     accentColor: "#5ba0f5",
     byeDescription: "Seeds 1-4: two byes • Seeds 5-7: one bye",
+    defaultSeeds: [
+      "Duke", "Virginia", "Miami FL", "North Carolina", "Clemson",
+      "Louisville", "NC State", "Florida St", "California", "Stanford",
+      "SMU", "Virginia Tech", "Wake Forest", "Syracuse", "Pittsburgh"
+    ],
     columns: ["2ND RD", "QF", "SEMI", "FINAL"],
     dataKeys: ["r2Pct", "qfPct", "sfPct", "finalPct"],
     byeLogic: (seed, colIdx) => (seed <= 4 && colIdx <= 1) || (seed <= 7 && colIdx === 0),
