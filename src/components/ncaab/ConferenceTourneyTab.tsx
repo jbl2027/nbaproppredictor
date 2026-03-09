@@ -26,17 +26,17 @@ interface Props {
 
 export function ConferenceTourneyTab({ availableTeams, teamDataMap, allDataLoaded, config }: Props) {
   const [seeds, setSeeds] = useState<string[]>(config.defaultSeeds ?? Array(config.teamCount).fill(""));
+  const [sims, setSims] = useState(5000);
+  const [results, setResults] = useState<Record<string, ConferenceProbabilities> | null>(null);
+  const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [optimal, setOptimal] = useState<any>(null);
 
   useEffect(() => {
     setSeeds(config.defaultSeeds ?? Array(config.teamCount).fill(""));
     setResults(null);
     setOptimal(null);
   }, [config.name]);
-  const [sims, setSims] = useState(5000);
-  const [results, setResults] = useState<Record<string, ConferenceProbabilities> | null>(null);
-  const [running, setRunning] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [optimal, setOptimal] = useState<any>(null);
 
   const runSim = useCallback(async () => {
     if (!allDataLoaded || seeds.some(s => !s)) return;
