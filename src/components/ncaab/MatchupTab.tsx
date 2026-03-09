@@ -1,35 +1,93 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { NCAABCard, StatBar, BigNumber, MarginChart, TeamSelect, SimCountPicker } from "./shared";
-import { runSimulation, getTeamData, getTeamName } from "@/lib/ncaab/simulation";
-import type { SimulationResult, TeamData } from "@/lib/ncaab/types";
+import { runSimulation, getTeamData } from "@/lib/ncaab/simulation";
+import type { SimulationResult } from "@/lib/ncaab/types";
+import { useNCAABSimulationUsage } from "@/hooks/useNCAABSimulationUsage";
+import { NCAAB_FREE_DAILY_SIMS, TIERS } from "@/lib/subscription";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface Props {
   teamResults: Record<string, any>[] | null;
   fourFactors: Record<string, any>[] | null;
   gameLogs: Record<string, any>[] | null;
   availableTeams: string[];
+  isPremium: boolean;
 }
 
-export function MatchupTab({ teamResults, fourFactors, gameLogs, availableTeams }: Props) {
+function NCAABUpgradeModal({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const handleCheckout = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return toast.error("Please log in first");
+      const { data, error } = await supabase.functions.invoke('create-checkout', {
+        body: { priceId: TIERS.premium.price_id },
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (error) throw error;
+      if (data?.url) window.open(data.url, '_blank');
+    } catch (e: any) {
+      toast.error(e.message || "Failed to start checkout");
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-2xl font-normal">Daily Limit Reached</DialogTitle>
+        </DialogHeader>
+        <p className="text-muted-foreground text-sm mb-1">
+          You've used all <strong>{NCAAB_FREE_DAILY_SIMS} free NCAAB simulations</strong> for today.
+        </p>
+        <p className="text-muted-foreground text-sm mb-5">
+          Upgrade to Premium for unlimited NCAAB matchup simulations.
+        </p>
+        <button
+          onClick={handleCheckout}
+          className="w-full py-3 rounded-xl text-sm font-semibold bg-gradient-to-br from-accent to-primary text-primary-foreground transition-all hover:-translate-y-0.5"
+        >
+          Upgrade to Premium — {TIERS.premium.price}/mo
+        </button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function MatchupTab({ teamResults, fourFactors, gameLogs, availableTeams, isPremium }: Props) {
   const [team1, setTeam1] = useState("");
   const [team2, setTeam2] = useState("");
   const [simCount, setSimCount] = useState(10000);
   const [isRunning, setIsRunning] = useState(false);
   const [simResult, setSimResult] = useState<(SimulationResult & { team1Name: string; team2Name: string }) | null>(null);
+  const [showUpgrade, setShowUpgrade] = useState(false);
+
+  const { remaining, increment, loading: usageLoading } = useNCAABSimulationUsage();
 
   const allDataLoaded = teamResults && fourFactors && gameLogs;
 
   const getTeam = useCallback((name: string) => getTeamData(name, teamResults, fourFactors, gameLogs), [teamResults, fourFactors, gameLogs]);
 
-  const runSim = useCallback(() => {
+  const runSim = useCallback(async () => {
     if (!team1 || !team2 || team1 === team2) return;
+
+    // Premium users have no limit
+    if (!isPremium) {
+      if (remaining <= 0) {
+        setShowUpgrade(true);
+        return;
+      }
+      await increment();
+    }
+
     setIsRunning(true);
     setTimeout(() => {
       const d1 = getTeam(team1), d2 = getTeam(team2);
       setSimResult({ ...runSimulation(d1, d2, d1.games, d2.games, simCount), team1Name: team1, team2Name: team2 });
       setIsRunning(false);
     }, 50);
-  }, [team1, team2, simCount, getTeam]);
+  }, [team1, team2, simCount, getTeam, isPremium, remaining, increment]);
 
   if (!allDataLoaded) {
     return (
@@ -42,6 +100,18 @@ export function MatchupTab({ teamResults, fourFactors, gameLogs, availableTeams 
 
   return (
     <div>
+      <NCAABUpgradeModal open={showUpgrade} onOpenChange={setShowUpgrade} />
+
+      {/* Usage counter for non-premium users */}
+      {!isPremium && !usageLoading && (
+        <div className={`flex items-center justify-end gap-2 mb-4 text-xs font-mono ${remaining === 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${remaining === 0 ? 'border-destructive/40 bg-destructive/10 text-destructive' : 'border-border bg-card'}`}>
+            🏀 {remaining}/{NCAAB_FREE_DAILY_SIMS} free sims today
+            {remaining === 0 && <span className="text-destructive font-semibold"> · Upgrade for more</span>}
+          </span>
+        </div>
+      )}
+
       <div className="grid grid-cols-[1fr_auto_1fr] gap-5 items-center mb-6">
         <div>
           <label className="text-[11px] text-muted-foreground font-mono block mb-1.5 tracking-widest">TEAM 1</label>

@@ -226,6 +226,7 @@ export type Database = {
           bonus_sims: number
           created_at: string
           id: string
+          ncaab_sim_count: number
           sim_count: number
           usage_date: string
           user_id: string
@@ -234,6 +235,7 @@ export type Database = {
           bonus_sims?: number
           created_at?: string
           id?: string
+          ncaab_sim_count?: number
           sim_count?: number
           usage_date?: string
           user_id: string
@@ -242,6 +244,7 @@ export type Database = {
           bonus_sims?: number
           created_at?: string
           id?: string
+          ncaab_sim_count?: number
           sim_count?: number
           usage_date?: string
           user_id?: string
