@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { NCAABCard, BracketSlot, ProbBar, SimCountPicker, ProgressBar } from "./shared";
 import { simGame, simBestOf } from "@/lib/ncaab/tournament";
 import type { TeamData, ConferenceProbabilities } from "@/lib/ncaab/types";
@@ -9,6 +9,7 @@ interface ConferenceConfig {
   colorClass: string;
   accentColor: string;
   byeDescription: string;
+  defaultSeeds?: string[];
   simulate: (seeds: string[], teamDataMap: Record<string, TeamData>, onProgress: (p: number) => void, totalSims: number) => Promise<Record<string, ConferenceProbabilities>>;
   generateOptimal: (seeds: string[], teamDataMap: Record<string, TeamData>) => any;
   byeLogic: (seed: number, colIdx: number) => boolean;
@@ -24,7 +25,13 @@ interface Props {
 }
 
 export function ConferenceTourneyTab({ availableTeams, teamDataMap, allDataLoaded, config }: Props) {
-  const [seeds, setSeeds] = useState<string[]>(Array(config.teamCount).fill(""));
+  const [seeds, setSeeds] = useState<string[]>(config.defaultSeeds ?? Array(config.teamCount).fill(""));
+
+  useEffect(() => {
+    setSeeds(config.defaultSeeds ?? Array(config.teamCount).fill(""));
+    setResults(null);
+    setOptimal(null);
+  }, [config.name]);
   const [sims, setSims] = useState(5000);
   const [results, setResults] = useState<Record<string, ConferenceProbabilities> | null>(null);
   const [running, setRunning] = useState(false);
