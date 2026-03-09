@@ -416,6 +416,11 @@ export function createBig12Config(teamDataMap: Record<string, TeamData>): Confer
     colorClass: "bg-red-600",
     accentColor: "#cf2e2e",
     byeDescription: "Seeds 1-4: two byes • Seeds 5-8: one bye",
+    defaultSeeds: [
+      "Arizona", "Houston", "Kansas", "Texas Tech", "Iowa St.", "TCU",
+      "West Virginia", "UCF", "Cincinnati", "BYU", "Colorado", "Arizona St.",
+      "Baylor", "Oklahoma St.", "Kansas St.", "Utah"
+    ],
     columns: ["2ND RD", "QF", "SEMI", "FINAL"],
     dataKeys: ["r2Pct", "qfPct", "sfPct", "finalPct"],
     byeLogic: (seed, colIdx) => (seed <= 4 && colIdx <= 1) || (seed <= 8 && colIdx === 0),
