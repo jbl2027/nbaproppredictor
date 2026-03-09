@@ -31,7 +31,7 @@ const plans = [
     name: 'PREMIUM',
     price: '$19.99',
     subtitle: 'Every tool, every filter, every edge — unlocked.',
-    features: ['Unlimited simulations', 'Full Best Bets access', 'All rankings + filters', 'March Madness & conference tourneys', 'Everything in Pro'],
+    features: ['Unlimited simulations', 'Full Best Bets access', 'All rankings + filters', 'March Madness & Other Advanced Features', 'Everything in Pro'],
     cta: 'Upgrade to Premium',
     popular: true,
   },
