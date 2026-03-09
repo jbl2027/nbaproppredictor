@@ -282,6 +282,11 @@ export function createSECConfig(teamDataMap: Record<string, TeamData>): Conferen
     colorClass: "bg-amber-500",
     accentColor: "#f4a020",
     byeDescription: "Seeds 1-4: two byes • Seeds 5-8: one bye",
+    defaultSeeds: [
+      "Florida", "Alabama", "Arkansas", "Vanderbilt", "Tennessee", "Texas A&M",
+      "Georgia", "Missouri", "Kentucky", "Texas", "Oklahoma", "Auburn",
+      "Mississippi St.", "South Carolina", "Ole Miss", "LSU"
+    ],
     columns: ["2ND RD", "QF", "SEMI", "FINAL"],
     dataKeys: ["r2Pct", "qfPct", "sfPct", "finalPct"],
     byeLogic: (seed, colIdx) => (seed <= 4 && colIdx <= 1) || (seed <= 8 && colIdx === 0),
