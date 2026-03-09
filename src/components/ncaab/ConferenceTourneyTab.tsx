@@ -211,6 +211,11 @@ export function createACCConfig(teamDataMap: Record<string, TeamData>): Conferen
     colorClass: "bg-blue-400",
     accentColor: "#5ba0f5",
     byeDescription: "Seeds 1-4: two byes • Seeds 5-7: one bye",
+    defaultSeeds: [
+      "Duke", "Virginia", "Miami FL", "North Carolina", "Clemson",
+      "Louisville", "NC State", "Florida St", "California", "Stanford",
+      "SMU", "Virginia Tech", "Wake Forest", "Syracuse", "Pittsburgh"
+    ],
     columns: ["2ND RD", "QF", "SEMI", "FINAL"],
     dataKeys: ["r2Pct", "qfPct", "sfPct", "finalPct"],
     byeLogic: (seed, colIdx) => (seed <= 4 && colIdx <= 1) || (seed <= 7 && colIdx === 0),
