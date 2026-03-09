@@ -352,6 +352,11 @@ export function createBig10Config(teamDataMap: Record<string, TeamData>): Confer
     colorClass: "bg-sky-600",
     accentColor: "#0088ce",
     byeDescription: "Seeds 1-4: two byes • Seeds 5-8: one bye • Seeds 9-10: R2 bye",
+    defaultSeeds: [
+      "Michigan", "Nebraska", "Michigan St.", "Illinois", "Wisconsin", "UCLA",
+      "Purdue", "Ohio St.", "Iowa", "Indiana", "Minnesota", "Washington",
+      "USC", "Rutgers", "Northwestern", "Oregon", "Maryland", "Penn St."
+    ],
     columns: ["R2", "R3", "QF", "SEMI", "FINAL"],
     dataKeys: ["r2Pct", "r3Pct", "qfPct", "sfPct", "finalPct"],
     byeLogic: (seed, colIdx) => (seed <= 4 && colIdx <= 2) || (seed <= 8 && colIdx <= 1) || (seed <= 10 && colIdx === 0),
