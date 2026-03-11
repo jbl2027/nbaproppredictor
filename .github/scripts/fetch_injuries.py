@@ -1,6 +1,7 @@
 """
-Fetches today's NBA injury report from ESPN's public API
+Fetches today's NBA injury report using the nbainjuries package
 and inserts OUT/DOUBTFUL players into the Supabase injury_reports table.
+Uses custom headers to avoid 403 blocks from NBA.com on cloud servers.
 """
 
 import os
@@ -11,7 +12,7 @@ from datetime import datetime
 # ---------- config ----------
 SUPABASE_URL = os.environ["SUPABASE_URL"]
 SERVICE_ROLE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-HEADERS = {
+SB_HEADERS = {
     "apikey": SERVICE_ROLE_KEY,
     "Authorization": f"Bearer {SERVICE_ROLE_KEY}",
     "Content-Type": "application/json",
@@ -19,94 +20,86 @@ HEADERS = {
 }
 TABLE_URL = f"{SUPABASE_URL}/rest/v1/injury_reports"
 
-# Statuses we care about
 INCLUDED_STATUSES = {"out", "doubtful"}
 
-# ESPN NBA teams endpoint (includes injury data per team)
-ESPN_NBA_TEAMS_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams"
+# Browser-like headers to pass to nbainjuries to avoid 403
+BROWSER_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Connection": "keep-alive",
+    "Referer": "https://official.nba.com/",
+}
 
 
 def fetch_injuries():
-    """Fetch injury data from ESPN's public API by iterating NBA teams."""
-    # First get all team IDs
-    resp = requests.get(ESPN_NBA_TEAMS_URL, headers={
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-    }, timeout=30)
+    """Fetch today's injury report via the nbainjuries package with custom headers."""
+    from nbainjuries import injury
 
-    if resp.status_code != 200:
-        print(f"Failed to fetch ESPN teams: {resp.status_code}")
+    now = datetime.now()
+
+    # Try multiple timestamps — reports are at :00 and :30 of each hour
+    # Work backwards from current time to find the latest available report
+    attempts = []
+    hour = now.hour
+    minute = 30 if now.minute >= 30 else 0
+
+    for _ in range(6):  # Try last 3 hours of reports
+        attempts.append(datetime(now.year, now.month, now.day, hour, minute))
+        if minute == 0:
+            minute = 30
+            hour -= 1
+        else:
+            minute = 0
+        if hour < 0:
+            break
+
+    report = None
+    for ts in attempts:
+        try:
+            print(f"  Trying report at {ts.strftime('%Y-%m-%d %I:%M %p')} ET...")
+            result = injury.get_reportdata(ts, **BROWSER_HEADERS)
+            if result is not None:
+                report = result
+                print(f"  ✓ Found report at {ts.strftime('%I:%M %p')} ET")
+                break
+        except Exception as e:
+            print(f"  ✗ {ts.strftime('%I:%M %p')}: {e}")
+            continue
+
+    if report is None:
+        print("No injury report available.")
         return []
 
-    teams_data = resp.json()
-    teams = []
-    for team in teams_data.get("sports", [{}])[0].get("leagues", [{}])[0].get("teams", []):
-        t = team.get("team", {})
-        teams.append({
-            "id": t.get("id"),
-            "name": t.get("displayName", ""),
-            "abbreviation": t.get("abbreviation", ""),
-        })
+    # get_reportdata returns (json_output, df_output) when return_df is default
+    if isinstance(report, tuple):
+        json_data = report[0]
+    else:
+        json_data = report
 
-    print(f"Found {len(teams)} NBA teams")
+    if isinstance(json_data, str):
+        json_data = json.loads(json_data)
 
     players = []
-    for team in teams:
-        team_id = team["id"]
-        # ESPN injuries endpoint per team
-        url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{team_id}/injuries"
-        try:
-            resp = requests.get(url, headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            }, timeout=15)
-
-            if resp.status_code != 200:
-                print(f"  Skipping {team['abbreviation']}: HTTP {resp.status_code}")
-                continue
-
-            data = resp.json()
-            team_injuries = data.get("injuries", [])
-
-            # ESPN may nest injuries under categories
-            for category in team_injuries:
-                items = category.get("injuries", []) if isinstance(category, dict) else []
-                if isinstance(category, dict) and "athlete" in category:
-                    # Single injury format
-                    items = [category]
-
-                for item in items:
-                    athlete = item.get("athlete", {})
-                    player_name = athlete.get("displayName", "").strip()
-                    status_raw = (item.get("status") or "").strip()
-
-                    # ESPN uses "Out", "Doubtful", "Day-To-Day", "Questionable"
-                    if status_raw.lower() not in INCLUDED_STATUSES:
-                        continue
-
-                    # Get injury details
-                    details = item.get("details", {})
-                    reason = (
-                        details.get("detail", "")
-                        or details.get("type", "")
-                        or item.get("shortComment", "")
-                    ).strip()
-
-                    if not player_name:
-                        continue
-
-                    players.append({
-                        "player_name": player_name,
-                        "team": team["name"],
-                        "status": status_raw.upper(),
-                        "notes": reason if reason else None,
-                    })
-
-            team_count = sum(1 for i in players if i["team"] == team["name"])
-            if team_count > 0:
-                print(f"  {team['abbreviation']}: {team_count} OUT/DOUBTFUL")
-
-        except Exception as e:
-            print(f"  Error fetching {team['abbreviation']}: {e}")
+    for entry in json_data:
+        status_raw = (entry.get("Current Status") or entry.get("Status") or "").strip()
+        if status_raw.lower() not in INCLUDED_STATUSES:
             continue
+
+        player_name = (entry.get("Player Name") or entry.get("Player") or "").strip()
+        team = (entry.get("Team") or "").strip()
+        reason = (entry.get("Reason") or entry.get("Category") or "").strip()
+
+        if not player_name or not team:
+            continue
+
+        players.append({
+            "player_name": player_name,
+            "team": team,
+            "status": status_raw.upper(),
+            "notes": reason if reason else None,
+        })
 
     return players
 
@@ -115,7 +108,7 @@ def clear_today(game_date: str):
     """Delete all injury reports for today so we start fresh."""
     resp = requests.delete(
         f"{TABLE_URL}?game_date=eq.{game_date}",
-        headers=HEADERS,
+        headers=SB_HEADERS,
     )
     if resp.status_code not in (200, 204):
         print(f"Warning: delete returned {resp.status_code}: {resp.text}")
@@ -126,7 +119,7 @@ def clear_today(game_date: str):
 def insert_injuries(players: list, game_date: str):
     """Insert injury records into Supabase."""
     rows = [{**p, "game_date": game_date} for p in players]
-    resp = requests.post(TABLE_URL, headers=HEADERS, data=json.dumps(rows))
+    resp = requests.post(TABLE_URL, headers=SB_HEADERS, data=json.dumps(rows))
     if resp.status_code not in (200, 201):
         print(f"Error inserting injuries: {resp.status_code} {resp.text}")
         raise SystemExit(1)

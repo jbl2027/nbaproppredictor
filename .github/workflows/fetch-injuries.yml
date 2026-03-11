@@ -17,8 +17,14 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Set up Java (required by nbainjuries/tabula-py)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '11'
+
       - name: Install dependencies
-        run: pip install requests
+        run: pip install nbainjuries requests
 
       - name: Fetch and push injuries
         env:
