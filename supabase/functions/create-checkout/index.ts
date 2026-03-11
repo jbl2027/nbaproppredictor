@@ -21,10 +21,24 @@ const logStep = (step: string, details?: any) => {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  const supabaseClient = createClient(
+const supabaseClient = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_ANON_KEY") ?? ""
   );
+
+  const supabaseAdmin = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false } }
+  );
+
+  const PRO_PRODUCT = 'prod_U30ZuMlXNvONBx';
+  const PREMIUM_PRODUCT = 'prod_U30ZLvUgMC5HBn';
+  function tierFromProduct(productId: string): string {
+    if (productId === PRO_PRODUCT) return 'pro';
+    if (productId === PREMIUM_PRODUCT) return 'premium';
+    return 'free';
+  }
 
   try {
     const { priceId } = await req.json();
