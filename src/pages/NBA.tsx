@@ -17,6 +17,14 @@ const NBA = () => {
 
   // If URL has player param, default to predictor tab
   const defaultTab = searchParams.get("player") ? "predictor" : "best-bets";
+  const [activeTab, setActiveTab] = useState(defaultTab);
+
+  // Switch to predictor tab when player param appears (from Best Bets click)
+  useEffect(() => {
+    if (searchParams.get("player")) {
+      setActiveTab("predictor");
+    }
+  }, [searchParams]);
 
   return (
     <>
