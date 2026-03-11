@@ -1,6 +1,6 @@
 """
-Fetches today's NBA injury report using the nbainjuries package
-and upserts OUT/DOUBTFUL players into the Supabase injury_reports table.
+Fetches today's NBA injury report from the official NBA API
+and inserts OUT/DOUBTFUL players into the Supabase injury_reports table.
 """
 
 import os
@@ -22,49 +22,79 @@ TABLE_URL = f"{SUPABASE_URL}/rest/v1/injury_reports"
 # Statuses we care about
 INCLUDED_STATUSES = {"out", "doubtful"}
 
+# NBA official injury report JSON endpoint
+NBA_INJURY_URL = "https://cdn.nba.com/static/json/liveData/injuries/injuries_all.json"
+
 
 def fetch_injuries():
-    """Fetch today's injury report via the nbainjuries package."""
-    from nbainjuries import injury
+    """Fetch injury report from the official NBA CDN API."""
+    resp = requests.get(NBA_INJURY_URL, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Accept": "application/json",
+        "Referer": "https://www.nba.com/",
+        "Origin": "https://www.nba.com",
+    }, timeout=30)
 
-    now = datetime.now()
-    report = injury.get_reportdata(now)
-
-    if report is None:
-        print("No injury report available for today.")
+    if resp.status_code != 200:
+        print(f"Failed to fetch NBA injuries: {resp.status_code}")
+        print(resp.text[:500])
         return []
 
-    # get_reportdata returns (json_output, df_output) when called with defaults
-    # but the API may vary — handle both cases
-    if isinstance(report, tuple):
-        json_data = report[0]
-    else:
-        json_data = report
+    data = resp.json()
 
-    # json_data is a list of dicts with keys like:
-    # Game, Team, Player, Status, Reason, etc.
-    if isinstance(json_data, str):
-        json_data = json.loads(json_data)
-
+    # The JSON structure has: { "league": { "standard": [ { "teamName": ..., "players": [...] } ] } }
+    # Or newer format: { "leagueInjuries": [ { "team": ..., "players": [...] } ] }
     players = []
-    for entry in json_data:
-        status_raw = (entry.get("Current Status") or entry.get("Status") or "").strip()
-        if status_raw.lower() not in INCLUDED_STATUSES:
-            continue
 
-        player_name = (entry.get("Player Name") or entry.get("Player") or "").strip()
-        team = (entry.get("Team") or "").strip()
-        reason = (entry.get("Reason") or entry.get("Category") or "").strip()
+    # Try newer format first
+    league_injuries = data.get("leagueInjuries") or []
+    if not league_injuries:
+        # Try older format
+        league = data.get("league", {})
+        league_injuries = league.get("standard", [])
 
-        if not player_name or not team:
-            continue
+    for team_entry in league_injuries:
+        team_name = (
+            team_entry.get("teamName")
+            or team_entry.get("team", "")
+        )
 
-        players.append({
-            "player_name": player_name,
-            "team": team,
-            "status": status_raw.upper(),
-            "notes": reason if reason else None,
-        })
+        team_players = team_entry.get("players", [])
+        for p in team_players:
+            # Handle different field naming conventions
+            first = p.get("firstName", "")
+            last = p.get("lastName", "")
+            player_name = f"{first} {last}".strip()
+
+            if not player_name:
+                player_name = p.get("name", "").strip()
+
+            status_raw = (
+                p.get("injuryStatus")
+                or p.get("gameStatus")
+                or p.get("status")
+                or ""
+            ).strip()
+
+            if status_raw.lower() not in INCLUDED_STATUSES:
+                continue
+
+            reason = (
+                p.get("comment")
+                or p.get("reason")
+                or p.get("description")
+                or ""
+            ).strip()
+
+            if not player_name:
+                continue
+
+            players.append({
+                "player_name": player_name,
+                "team": team_name,
+                "status": status_raw.upper(),
+                "notes": reason if reason else None,
+            })
 
     return players
 
