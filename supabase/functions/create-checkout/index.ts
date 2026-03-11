@@ -83,13 +83,32 @@ const supabaseClient = createClient(
 
         // Update the existing subscription to the new price (proration by default)
         const subItem = existingSub.items.data[0];
-        await stripe.subscriptions.update(existingSub.id, {
+        const updatedSub = await stripe.subscriptions.update(existingSub.id, {
           items: [{
             id: subItem.id,
             price: priceId,
           }],
           proration_behavior: 'create_prorations',
         });
+
+        // Immediately update the DB so the frontend sees the new tier
+        const newProductId = updatedSub.items.data[0]?.price?.product as string;
+        const newTier = tierFromProduct(newProductId);
+        const endRaw = updatedSub.current_period_end;
+        const periodEnd = typeof endRaw === 'number'
+          ? new Date(endRaw * 1000).toISOString()
+          : null;
+
+        await supabaseAdmin.from('user_subscriptions').upsert({
+          user_id: user.id,
+          subscription_tier: newTier,
+          stripe_customer_id: customerId,
+          stripe_subscription_id: updatedSub.id,
+          current_period_end: periodEnd,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'user_id' });
+
+        logStep("DB updated immediately after upgrade/downgrade", { userId: user.id, newTier });
 
         return new Response(JSON.stringify({ updated: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
