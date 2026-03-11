@@ -2,3 +2,6 @@ project_id = "qexmhaildjosvnhhlghd"
 
 [functions.parse-injury-report]
 verify_jwt = false
+
+[functions.fetch-game-data]
+verify_jwt = false
