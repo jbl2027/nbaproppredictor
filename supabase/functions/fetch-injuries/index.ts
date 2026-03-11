@@ -288,20 +288,47 @@ serve(async (req) => {
       );
     }
 
-    // Clear today's existing entries
-    const { error: deleteError } = await supabase
+    // Fetch existing entries for today to avoid duplicates
+    const { data: existing } = await supabase
       .from("injury_reports")
-      .delete()
+      .select("player_name, status")
       .eq("game_date", gameDate);
 
-    if (deleteError) {
-      console.error("Delete error:", deleteError);
-    } else {
-      console.log(`Cleared existing injuries for ${gameDate}`);
+    const existingMap = new Map(
+      (existing || []).map((e: any) => [e.player_name.toLowerCase(), e.status])
+    );
+
+    // Only insert players that are new or have a changed status
+    const newPlayers = players.filter((p) => {
+      const existingStatus = existingMap.get(p.player_name.toLowerCase());
+      return existingStatus === undefined || existingStatus !== p.status;
+    });
+
+    if (newPlayers.length === 0) {
+      console.log("No new or changed injuries to add.");
+      return new Response(
+        JSON.stringify({ success: true, message: "No new injuries", count: 0, existing: existing?.length || 0 }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    // Insert new entries
-    const rows = players.map((p) => ({
+    // Remove entries that have changed status, then insert updated ones
+    const changedNames = newPlayers
+      .filter((p) => existingMap.has(p.player_name.toLowerCase()))
+      .map((p) => p.player_name);
+
+    if (changedNames.length > 0) {
+      for (const name of changedNames) {
+        await supabase
+          .from("injury_reports")
+          .delete()
+          .eq("game_date", gameDate)
+          .ilike("player_name", name);
+      }
+      console.log(`Updated status for ${changedNames.length} players`);
+    }
+
+    const rows = newPlayers.map((p) => ({
       ...p,
       game_date: gameDate,
     }));
@@ -315,8 +342,7 @@ serve(async (req) => {
       throw new Error(`Failed to insert injuries: ${insertError.message}`);
     }
 
-    console.log(`✓ Inserted ${rows.length} injury records for ${gameDate}`);
-
+    console.log(`✓ Added ${rows.length} new/updated injury records for ${gameDate} (${existing?.length || 0} already existed)`);
     return new Response(
       JSON.stringify({ success: true, count: rows.length, date: gameDate }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
