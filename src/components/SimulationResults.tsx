@@ -3,10 +3,9 @@ import type { SimulationResult, StatType, GameLog } from "@/lib/types";
 import { STAT_LABELS } from "@/lib/types";
 
 function formatGameDate(d: string): string {
-  // Parse yyyy-MM-dd manually and shift +1 day to correct offset
   const parts = d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (parts) {
-    const date = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]) + 1);
+    const date = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
     return format(date, "MMM d");
   }
   const date = new Date(d);
