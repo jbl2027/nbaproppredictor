@@ -21,10 +21,24 @@ const logStep = (step: string, details?: any) => {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  const supabaseClient = createClient(
+const supabaseClient = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_ANON_KEY") ?? ""
   );
+
+  const supabaseAdmin = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false } }
+  );
+
+  const PRO_PRODUCT = 'prod_U30ZuMlXNvONBx';
+  const PREMIUM_PRODUCT = 'prod_U30ZLvUgMC5HBn';
+  function tierFromProduct(productId: string): string {
+    if (productId === PRO_PRODUCT) return 'pro';
+    if (productId === PREMIUM_PRODUCT) return 'premium';
+    return 'free';
+  }
 
   try {
     const { priceId } = await req.json();
@@ -69,13 +83,32 @@ serve(async (req) => {
 
         // Update the existing subscription to the new price (proration by default)
         const subItem = existingSub.items.data[0];
-        await stripe.subscriptions.update(existingSub.id, {
+        const updatedSub = await stripe.subscriptions.update(existingSub.id, {
           items: [{
             id: subItem.id,
             price: priceId,
           }],
           proration_behavior: 'create_prorations',
         });
+
+        // Immediately update the DB so the frontend sees the new tier
+        const newProductId = updatedSub.items.data[0]?.price?.product as string;
+        const newTier = tierFromProduct(newProductId);
+        const endRaw = updatedSub.current_period_end;
+        const periodEnd = typeof endRaw === 'number'
+          ? new Date(endRaw * 1000).toISOString()
+          : null;
+
+        await supabaseAdmin.from('user_subscriptions').upsert({
+          user_id: user.id,
+          subscription_tier: newTier,
+          stripe_customer_id: customerId,
+          stripe_subscription_id: updatedSub.id,
+          current_period_end: periodEnd,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'user_id' });
+
+        logStep("DB updated immediately after upgrade/downgrade", { userId: user.id, newTier });
 
         return new Response(JSON.stringify({ updated: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
