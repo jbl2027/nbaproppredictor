@@ -31,8 +31,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<PublicOrAuthRoute publicElement={<Landing />} authElement={<BestBets />} />} />
-            <Route path="/predictor" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+            <Route path="/" element={<PublicOrAuthRoute publicElement={<Landing />} authElement={<NBAPage />} />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="/ncaab" element={<ProtectedRoute><NCAAB /></ProtectedRoute>} />

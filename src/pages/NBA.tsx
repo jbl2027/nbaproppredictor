@@ -1,0 +1,90 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { AppNavigation } from "@/components/AppNavigation";
+import { AccountMenu } from "@/components/AccountMenu";
+import { CreatorProgramModal } from "@/components/CreatorProgramModal";
+import logo from "@/assets/logo.png";
+import { Instagram, AlertTriangle } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import BestBetsContent from "@/components/nba/BestBetsContent";
+import PredictorContent from "@/components/nba/PredictorContent";
+
+const NBA = () => {
+  const [searchParams] = useSearchParams();
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [creatorOpen, setCreatorOpen] = useState(false);
+
+  // If URL has player param, default to predictor tab
+  const defaultTab = searchParams.get("player") ? "predictor" : "best-bets";
+
+  return (
+    <>
+      <div className="noise-overlay" />
+      <div className="glow-orb glow-orb-orange" />
+      <div className="glow-orb glow-orb-blue" />
+
+      <div className="max-w-[1200px] mx-auto px-5 py-8 pb-16 relative z-[1]">
+        <header className="flex items-center gap-4 mb-6">
+          <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
+          <div>
+            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">Prop Predictor</h1>
+            <p className="text-text3 text-xs font-light tracking-widest">MONTE CARLO SIMULATION · BAYESIAN PROJECTION</p>
+          </div>
+          <div className="ml-auto flex items-center gap-3">
+            <button
+              onClick={() => setCreatorOpen(true)}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gradient-to-br from-primary to-[hsl(200,80%,35%)] text-primary-foreground tracking-wide transition-all hover:brightness-110 hover:shadow-[0_4px_16px_hsl(var(--primary)/0.35)]"
+            >
+              Earn Free Premium
+            </button>
+            <button onClick={() => setInfoOpen(true)} className="text-amber-500 hover:text-amber-400 transition-colors" aria-label="Injury notice">
+              <AlertTriangle size={22} />
+            </button>
+            <a href="https://www.instagram.com/prop.predictor/" target="_blank" rel="noopener noreferrer" className="text-text3 hover:text-foreground transition-colors" aria-label="Instagram">
+              <Instagram size={22} />
+            </a>
+            <AccountMenu />
+          </div>
+        </header>
+
+        <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="font-serif text-2xl font-normal text-amber-500 flex items-center gap-2">
+                <AlertTriangle size={24} /> Injury Report Notice
+              </DialogTitle>
+            </DialogHeader>
+            <div className="text-sm text-text2 leading-relaxed space-y-3">
+              <p>Injuries are now tracked and <span className="text-foreground font-medium">updated throughout the day</span> on this app.</p>
+              <p>However, the NBA does not release its <span className="text-foreground font-medium">official final injury report until 5:00 PM ET</span> each game day.</p>
+              <p>We recommend doing your own injury research before 5 PM ET.</p>
+            </div>
+          </DialogContent>
+        </Dialog>
+        <CreatorProgramModal open={creatorOpen} onOpenChange={setCreatorOpen} />
+
+        <AppNavigation />
+
+        <Tabs defaultValue={defaultTab} className="w-full">
+          <TabsList className="w-full mb-6 bg-card border border-border">
+            <TabsTrigger value="best-bets" className="flex-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Best Bets
+            </TabsTrigger>
+            <TabsTrigger value="predictor" className="flex-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Predictor
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="best-bets">
+            <BestBetsContent />
+          </TabsContent>
+          <TabsContent value="predictor">
+            <PredictorContent />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
+  );
+};
+
+export default NBA;
