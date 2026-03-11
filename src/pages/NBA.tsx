@@ -74,7 +74,7 @@ const NBA = () => {
 
         <AppNavigation />
 
-        <Tabs defaultValue={defaultTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="w-full mb-6 bg-card border border-border">
             <TabsTrigger value="best-bets" className="flex-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Best Bets
