@@ -6,72 +6,34 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const NBA_STATS_URL = "https://stats.nba.com/stats/leaguegamelog";
-const SEASON = "2025-26";
+const ESPN_SCOREBOARD =
+  "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
+const ESPN_SUMMARY =
+  "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary";
 const ALL_STAR_DATE = "2026-02-15";
 
-// Map NBA abbreviations to full names (matching Odds API format)
-const TEAM_FULL_NAMES: Record<string, string> = {
-  ATL: "Atlanta Hawks",
-  BOS: "Boston Celtics",
-  BKN: "Brooklyn Nets",
-  CHA: "Charlotte Hornets",
-  CHI: "Chicago Bulls",
-  CLE: "Cleveland Cavaliers",
-  DAL: "Dallas Mavericks",
-  DEN: "Denver Nuggets",
-  DET: "Detroit Pistons",
-  GSW: "Golden State Warriors",
-  HOU: "Houston Rockets",
-  IND: "Indiana Pacers",
-  LAC: "Los Angeles Clippers",
-  LAL: "Los Angeles Lakers",
-  MEM: "Memphis Grizzlies",
-  MIA: "Miami Heat",
-  MIL: "Milwaukee Bucks",
-  MIN: "Minnesota Timberwolves",
-  NOP: "New Orleans Pelicans",
-  NYK: "New York Knicks",
-  OKC: "Oklahoma City Thunder",
-  ORL: "Orlando Magic",
-  PHI: "Philadelphia 76ers",
-  PHX: "Phoenix Suns",
-  POR: "Portland Trail Blazers",
-  SAC: "Sacramento Kings",
-  SAS: "San Antonio Spurs",
-  TOR: "Toronto Raptors",
-  UTA: "Utah Jazz",
-  WAS: "Washington Wizards",
-};
-
-function getFullTeamName(abbrev: string): string {
-  return TEAM_FULL_NAMES[abbrev] || abbrev;
+function fmtDate(d: Date): string {
+  return d.toISOString().substring(0, 10);
 }
 
-function parseMinutes(minStr: unknown): number {
-  if (minStr == null) return 0;
-  if (typeof minStr === "number") return minStr;
-  const s = String(minStr);
-  if (s.includes(":")) {
-    const [m, sec] = s.split(":");
-    return Number(m) + Number(sec) / 60;
+function espnDate(d: Date): string {
+  return fmtDate(d).replace(/-/g, "");
+}
+
+function parseMins(val: string): number {
+  if (!val || val === "--") return 0;
+  if (val.includes(":")) {
+    const [m, s] = val.split(":");
+    return Number(m) + Number(s) / 60;
   }
-  return Number(s) || 0;
+  return Number(val) || 0;
 }
 
-function extractOpponentAbbrev(matchup: string): string {
-  // "LAL vs. GSW" or "LAL @ GSW"
-  const parts = matchup.split(/\s+(?:vs\.|@)\s+/);
-  return parts.length > 1 ? parts[1].trim() : "";
-}
-
-function computeAvg(games: any[], fields: string[]) {
-  const n = games.length;
-  const result: Record<string, number> = { n };
-  for (const f of fields) {
-    result[f] = games.reduce((s: number, g: any) => s + (g[f] || 0), 0) / n;
-  }
-  return result;
+function parseMade(val: string): number {
+  // "3-7" -> 3 (made)
+  if (!val || val === "--") return 0;
+  const parts = val.split("-");
+  return Number(parts[0]) || 0;
 }
 
 const STAT_FIELDS = ["pts", "reb", "ast", "3pm", "pra", "pa", "pr", "ra"];
@@ -83,126 +45,185 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
 
-    // Fetch all player game logs for the season
-    const params = new URLSearchParams({
-      Counter: "0",
-      DateFrom: "",
-      DateTo: "",
-      Direction: "ASC",
-      LeagueID: "00",
-      PlayerOrTeam: "P",
-      Season: SEASON,
-      SeasonType: "Regular Season",
-      Sorter: "DATE",
-    });
+    // 1. Read existing game data
+    const { data: existingRow } = await supabase
+      .from("game_data")
+      .select("data")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
 
-    console.log("Fetching NBA game logs for season", SEASON);
-
-    const response = await fetch(`${NBA_STATS_URL}?${params}`, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        Referer: "https://www.nba.com/",
-        Accept: "application/json, text/plain, */*",
-        "Accept-Language": "en-US,en;q=0.9",
-        Origin: "https://www.nba.com",
-        "x-nba-stats-origin": "stats",
-        "x-nba-stats-token": "true",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `NBA API error: ${response.status} ${response.statusText}`
-      );
-    }
-
-    const data = await response.json();
-    const resultSet = data.resultSets?.[0];
-    if (!resultSet) throw new Error("No result set returned from NBA API");
-
-    const headers = resultSet.headers as string[];
-    const rows = resultSet.rowSet as any[][];
-
-    console.log(`Received ${rows.length} game log rows`);
-
-    // Build column index map
-    const col: Record<string, number> = {};
-    headers.forEach((h, i) => (col[h] = i));
-
-    const requiredCols = [
-      "PLAYER_NAME",
-      "TEAM_ABBREVIATION",
-      "GAME_DATE",
-      "MIN",
-      "PTS",
-      "REB",
-      "AST",
-      "FG3M",
-      "MATCHUP",
-    ];
-    for (const c of requiredCols) {
-      if (col[c] === undefined)
-        throw new Error(`Missing column from NBA API: ${c}`);
-    }
-
-    // Process rows
     const playerGames: Record<string, any[]> = {};
     const playerTeamMap: Record<string, string> = {};
     const teamsSet = new Set<string>();
-    let skippedAllStar = 0;
 
-    for (const row of rows) {
-      const gameDate = String(row[col["GAME_DATE"]]).substring(0, 10); // "2025-10-22"
-
-      // Skip All-Star game
-      if (gameDate === ALL_STAR_DATE) {
-        skippedAllStar++;
-        continue;
+    // Load existing game logs from current data
+    if (existingRow?.data) {
+      const existing = existingRow.data as any;
+      for (const [name, pData] of Object.entries(existing.players || {})) {
+        const pd = pData as any;
+        playerGames[name] = [...(pd.recent || [])];
+        if (existing.player_teams?.[name]) {
+          playerTeamMap[name] = existing.player_teams[name];
+          teamsSet.add(existing.player_teams[name]);
+        }
       }
-
-      const playerName = row[col["PLAYER_NAME"]];
-      const teamAbbrev = row[col["TEAM_ABBREVIATION"]];
-      const matchup = String(row[col["MATCHUP"]]);
-      const minutes = parseMinutes(row[col["MIN"]]);
-      const pts = Number(row[col["PTS"]]) || 0;
-      const reb = Number(row[col["REB"]]) || 0;
-      const ast = Number(row[col["AST"]]) || 0;
-      const fg3m = Number(row[col["FG3M"]]) || 0;
-
-      const teamName = getFullTeamName(teamAbbrev);
-      const oppAbbrev = extractOpponentAbbrev(matchup);
-      const oppName = getFullTeamName(oppAbbrev);
-
-      teamsSet.add(teamName);
-      if (oppName) teamsSet.add(oppName);
-
-      if (!playerTeamMap[playerName]) {
-        playerTeamMap[playerName] = teamName;
-      }
-
-      if (!playerGames[playerName]) playerGames[playerName] = [];
-
-      playerGames[playerName].push({
-        d: gameDate,
-        opp: oppName,
-        min: Math.round(minutes * 10) / 10,
-        pts,
-        reb,
-        ast,
-        "3pm": fg3m,
-        pra: pts + reb + ast,
-        pa: pts + ast,
-        pr: pts + reb,
-        ra: reb + ast,
-      });
+      for (const t of existing.teams || []) teamsSet.add(t);
     }
 
-    // Sort games by date descending
+    // 2. Find the most recent game date in existing data
+    let lastDate = "2025-10-01";
+    for (const games of Object.values(playerGames)) {
+      for (const g of games as any[]) {
+        if (g.d > lastDate) lastDate = g.d;
+      }
+    }
+
+    // 3. Build list of dates to fetch (lastDate+1 through yesterday, max 7 days)
+    const yesterday = new Date();
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+
+    const startDate = new Date(lastDate);
+    startDate.setUTCDate(startDate.getUTCDate() + 1);
+
+    const datesToFetch: Date[] = [];
+    const cursor = new Date(startDate);
+    for (let i = 0; i < 7 && cursor <= yesterday; i++) {
+      const ds = fmtDate(cursor);
+      if (ds !== ALL_STAR_DATE) datesToFetch.push(new Date(cursor));
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+
+    if (datesToFetch.length === 0) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: "No new dates to fetch",
+          lastDate,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    console.log(
+      `Fetching ${datesToFetch.length} dates: ${datesToFetch.map(fmtDate).join(", ")}`
+    );
+
+    let newGamesCount = 0;
+
+    // 4. For each date, fetch ESPN scoreboard + box scores
+    for (const date of datesToFetch) {
+      const dateStr = espnDate(date);
+      const gameDate = fmtDate(date);
+
+      try {
+        const scoreRes = await fetch(`${ESPN_SCOREBOARD}?dates=${dateStr}`);
+        if (!scoreRes.ok) {
+          console.error(`ESPN scoreboard ${dateStr}: ${scoreRes.status}`);
+          continue;
+        }
+
+        const scoreData = await scoreRes.json();
+        const events = scoreData.events || [];
+
+        for (const event of events) {
+          // Only completed games
+          if (!event.status?.type?.completed) continue;
+
+          try {
+            const sumRes = await fetch(`${ESPN_SUMMARY}?event=${event.id}`);
+            if (!sumRes.ok) continue;
+            const sumData = await sumRes.json();
+
+            const boxTeams = sumData.boxscore?.players || [];
+            if (boxTeams.length !== 2) continue;
+
+            const team0 = boxTeams[0].team?.displayName || "";
+            const team1 = boxTeams[1].team?.displayName || "";
+            teamsSet.add(team0);
+            teamsSet.add(team1);
+
+            // Process each team's players
+            for (let ti = 0; ti < 2; ti++) {
+              const teamName = ti === 0 ? team0 : team1;
+              const opponent = ti === 0 ? team1 : team0;
+
+              for (const statGroup of boxTeams[ti].statistics || []) {
+                const labels: string[] = statGroup.labels || [];
+                const minI = labels.indexOf("MIN");
+                const ptsI = labels.indexOf("PTS");
+                const rebI = labels.indexOf("REB");
+                const astI = labels.indexOf("AST");
+                const tpmI = labels.indexOf("3PT");
+
+                for (const ath of statGroup.athletes || []) {
+                  const name = ath.athlete?.displayName;
+                  if (!name || ath.didNotPlay) continue;
+
+                  const s = ath.stats || [];
+                  if (s.length === 0) continue;
+
+                  const min = minI >= 0 ? parseMins(s[minI]) : 0;
+                  const pts = ptsI >= 0 ? (Number(s[ptsI]) || 0) : 0;
+                  const reb = rebI >= 0 ? (Number(s[rebI]) || 0) : 0;
+                  const ast = astI >= 0 ? (Number(s[astI]) || 0) : 0;
+                  const tpm = tpmI >= 0 ? parseMade(s[tpmI]) : 0;
+
+                  if (!playerGames[name]) playerGames[name] = [];
+
+                  // Dedup check
+                  const exists = playerGames[name].some(
+                    (g: any) => g.d === gameDate && g.opp === opponent
+                  );
+                  if (exists) continue;
+
+                  playerGames[name].push({
+                    d: gameDate,
+                    opp: opponent,
+                    min: Math.round(min * 10) / 10,
+                    pts,
+                    reb,
+                    ast,
+                    "3pm": tpm,
+                    pra: pts + reb + ast,
+                    pa: pts + ast,
+                    pr: pts + reb,
+                    ra: reb + ast,
+                  });
+
+                  playerTeamMap[name] = teamName;
+                  newGamesCount++;
+                }
+              }
+            }
+          } catch (e) {
+            console.error(`Box score error event ${event.id}:`, e);
+          }
+        }
+      } catch (e) {
+        console.error(`Scoreboard error ${dateStr}:`, e);
+      }
+    }
+
+    if (newGamesCount === 0) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: "No new games found",
+          datesFetched: datesToFetch.map(fmtDate),
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    console.log(`Found ${newGamesCount} new game logs, recalculating...`);
+
+    // 5. Sort all games by date descending
     for (const games of Object.values(playerGames)) {
       games.sort(
         (a: any, b: any) =>
@@ -210,70 +231,83 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Build NBAData
+    // 6. Recalculate everything from full game logs
     const players: Record<string, any> = {};
-    const allPlayedGames: any[] = [];
+    const allPlayed: any[] = [];
 
     for (const [name, games] of Object.entries(playerGames)) {
-      const playedGames = games.filter((g: any) => g.min > 0);
-      const n = playedGames.length;
+      const played = games.filter((g: any) => g.min > 0);
+      const n = played.length;
       if (n === 0) continue;
 
-      allPlayedGames.push(...playedGames);
+      allPlayed.push(...played);
 
-      const avg = computeAvg(playedGames, AVG_FIELDS);
+      const avg: Record<string, number> = { n };
+      for (const f of AVG_FIELDS) {
+        avg[f] = played.reduce((s: number, g: any) => s + (g[f] || 0), 0) / n;
+      }
 
       const variance: Record<string, number> = {};
       for (const f of STAT_FIELDS) {
         variance[f] =
-          playedGames.reduce(
-            (s: number, g: any) => s + (g[f] - avg[f]) ** 2,
+          played.reduce(
+            (s: number, g: any) => s + ((g[f] || 0) - avg[f]) ** 2,
             0
           ) / n;
       }
 
-      // Group by opponent
-      const vsOppGames: Record<string, any[]> = {};
-      for (const g of playedGames) {
-        if (!vsOppGames[g.opp]) vsOppGames[g.opp] = [];
-        vsOppGames[g.opp].push(g);
+      const vsOppMap: Record<string, any[]> = {};
+      for (const g of played) {
+        if (!vsOppMap[g.opp]) vsOppMap[g.opp] = [];
+        vsOppMap[g.opp].push(g);
       }
 
       const vs_opp: Record<string, any> = {};
-      for (const [opp, oppGames] of Object.entries(vsOppGames)) {
-        vs_opp[opp] = computeAvg(oppGames, AVG_FIELDS);
+      for (const [opp, og] of Object.entries(vsOppMap)) {
+        const on = og.length;
+        vs_opp[opp] = { n: on };
+        for (const f of AVG_FIELDS) {
+          vs_opp[opp][f] =
+            og.reduce((s: number, g: any) => s + (g[f] || 0), 0) / on;
+        }
       }
 
-      players[name] = { avg, variance, recent: games.slice(0, 20), vs_opp };
+      // Store ALL game logs so next incremental run has full history
+      players[name] = { avg, variance, recent: games, vs_opp };
     }
 
     // League averages
-    const league_avg = computeAvg(allPlayedGames, STAT_FIELDS);
-    delete league_avg.n;
-
-    // Opponent defense (avg stats allowed per team)
-    const oppDefGames: Record<string, any[]> = {};
-    for (const g of allPlayedGames) {
-      if (!oppDefGames[g.opp]) oppDefGames[g.opp] = [];
-      oppDefGames[g.opp].push(g);
+    const total = allPlayed.length;
+    const league_avg: Record<string, number> = {};
+    for (const f of STAT_FIELDS) {
+      league_avg[f] =
+        allPlayed.reduce((s: number, g: any) => s + (g[f] || 0), 0) / total;
     }
 
+    // Opponent defense
+    const oppMap: Record<string, any[]> = {};
+    for (const g of allPlayed) {
+      if (!oppMap[g.opp]) oppMap[g.opp] = [];
+      oppMap[g.opp].push(g);
+    }
     const opp_defense: Record<string, any> = {};
-    for (const [team, games] of Object.entries(oppDefGames)) {
-      opp_defense[team] = computeAvg(games, STAT_FIELDS);
-      delete opp_defense[team].n;
+    for (const [team, games] of Object.entries(oppMap)) {
+      const tn = games.length;
+      opp_defense[team] = {};
+      for (const f of STAT_FIELDS) {
+        opp_defense[team][f] =
+          games.reduce((s: number, g: any) => s + (g[f] || 0), 0) / tn;
+      }
     }
 
-    // Build rosters
+    // Rosters
     const rosters: Record<string, string[]> = {};
     for (const [name, team] of Object.entries(playerTeamMap)) {
       if (!players[name]) continue;
       if (!rosters[team]) rosters[team] = [];
       rosters[team].push(name);
     }
-    for (const team of Object.keys(rosters)) {
-      rosters[team].sort();
-    }
+    for (const t of Object.keys(rosters)) rosters[t].sort();
 
     const nbaData = {
       players,
@@ -284,32 +318,29 @@ Deno.serve(async (req) => {
       player_teams: playerTeamMap,
     };
 
-    // Save to game_data table
+    // 7. Save
     await supabase
       .from("game_data")
       .delete()
       .neq("id", "00000000-0000-0000-0000-000000000000");
 
-    const { error } = await supabase.from("game_data").insert({
-      data: nbaData as any,
-      uploaded_by: null,
-    });
+    const { error } = await supabase
+      .from("game_data")
+      .insert({ data: nbaData as any, uploaded_by: null });
 
     if (error) throw error;
 
     const playerCount = Object.keys(players).length;
-    const teamCount = Object.keys(rosters).length;
     console.log(
-      `Success: ${playerCount} players, ${teamCount} teams, ${allPlayedGames.length} game logs, ${skippedAllStar} All-Star skipped`
+      `Done: ${newGamesCount} new games added, ${playerCount} total players`
     );
 
     return new Response(
       JSON.stringify({
         success: true,
-        playerCount,
-        teamCount,
-        totalGameLogs: allPlayedGames.length,
-        skippedAllStar,
+        newGamesAdded: newGamesCount,
+        totalPlayers: playerCount,
+        datesFetched: datesToFetch.map(fmtDate),
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

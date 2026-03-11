@@ -193,7 +193,7 @@ export function parseExcelToNBAData(file: ArrayBuffer): NBAData {
       };
     }
 
-    players[name] = { avg, variance, recent: games.slice(0, 20), vs_opp };
+    players[name] = { avg, variance, recent: games, vs_opp };
   }
 
   // League averages
