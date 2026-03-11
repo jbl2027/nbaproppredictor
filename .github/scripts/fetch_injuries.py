@@ -1,5 +1,5 @@
 """
-Fetches today's NBA injury report from the official NBA API
+Fetches today's NBA injury report from ESPN's public API
 and inserts OUT/DOUBTFUL players into the Supabase injury_reports table.
 """
 
@@ -22,79 +22,91 @@ TABLE_URL = f"{SUPABASE_URL}/rest/v1/injury_reports"
 # Statuses we care about
 INCLUDED_STATUSES = {"out", "doubtful"}
 
-# NBA official injury report JSON endpoint
-NBA_INJURY_URL = "https://cdn.nba.com/static/json/liveData/injuries/injuries_all.json"
+# ESPN NBA teams endpoint (includes injury data per team)
+ESPN_NBA_TEAMS_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams"
 
 
 def fetch_injuries():
-    """Fetch injury report from the official NBA CDN API."""
-    resp = requests.get(NBA_INJURY_URL, headers={
+    """Fetch injury data from ESPN's public API by iterating NBA teams."""
+    # First get all team IDs
+    resp = requests.get(ESPN_NBA_TEAMS_URL, headers={
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-        "Accept": "application/json",
-        "Referer": "https://www.nba.com/",
-        "Origin": "https://www.nba.com",
     }, timeout=30)
 
     if resp.status_code != 200:
-        print(f"Failed to fetch NBA injuries: {resp.status_code}")
-        print(resp.text[:500])
+        print(f"Failed to fetch ESPN teams: {resp.status_code}")
         return []
 
-    data = resp.json()
+    teams_data = resp.json()
+    teams = []
+    for team in teams_data.get("sports", [{}])[0].get("leagues", [{}])[0].get("teams", []):
+        t = team.get("team", {})
+        teams.append({
+            "id": t.get("id"),
+            "name": t.get("displayName", ""),
+            "abbreviation": t.get("abbreviation", ""),
+        })
 
-    # The JSON structure has: { "league": { "standard": [ { "teamName": ..., "players": [...] } ] } }
-    # Or newer format: { "leagueInjuries": [ { "team": ..., "players": [...] } ] }
+    print(f"Found {len(teams)} NBA teams")
+
     players = []
+    for team in teams:
+        team_id = team["id"]
+        # ESPN injuries endpoint per team
+        url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{team_id}/injuries"
+        try:
+            resp = requests.get(url, headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            }, timeout=15)
 
-    # Try newer format first
-    league_injuries = data.get("leagueInjuries") or []
-    if not league_injuries:
-        # Try older format
-        league = data.get("league", {})
-        league_injuries = league.get("standard", [])
-
-    for team_entry in league_injuries:
-        team_name = (
-            team_entry.get("teamName")
-            or team_entry.get("team", "")
-        )
-
-        team_players = team_entry.get("players", [])
-        for p in team_players:
-            # Handle different field naming conventions
-            first = p.get("firstName", "")
-            last = p.get("lastName", "")
-            player_name = f"{first} {last}".strip()
-
-            if not player_name:
-                player_name = p.get("name", "").strip()
-
-            status_raw = (
-                p.get("injuryStatus")
-                or p.get("gameStatus")
-                or p.get("status")
-                or ""
-            ).strip()
-
-            if status_raw.lower() not in INCLUDED_STATUSES:
+            if resp.status_code != 200:
+                print(f"  Skipping {team['abbreviation']}: HTTP {resp.status_code}")
                 continue
 
-            reason = (
-                p.get("comment")
-                or p.get("reason")
-                or p.get("description")
-                or ""
-            ).strip()
+            data = resp.json()
+            team_injuries = data.get("injuries", [])
 
-            if not player_name:
-                continue
+            # ESPN may nest injuries under categories
+            for category in team_injuries:
+                items = category.get("injuries", []) if isinstance(category, dict) else []
+                if isinstance(category, dict) and "athlete" in category:
+                    # Single injury format
+                    items = [category]
 
-            players.append({
-                "player_name": player_name,
-                "team": team_name,
-                "status": status_raw.upper(),
-                "notes": reason if reason else None,
-            })
+                for item in items:
+                    athlete = item.get("athlete", {})
+                    player_name = athlete.get("displayName", "").strip()
+                    status_raw = (item.get("status") or "").strip()
+
+                    # ESPN uses "Out", "Doubtful", "Day-To-Day", "Questionable"
+                    if status_raw.lower() not in INCLUDED_STATUSES:
+                        continue
+
+                    # Get injury details
+                    details = item.get("details", {})
+                    reason = (
+                        details.get("detail", "")
+                        or details.get("type", "")
+                        or item.get("shortComment", "")
+                    ).strip()
+
+                    if not player_name:
+                        continue
+
+                    players.append({
+                        "player_name": player_name,
+                        "team": team["name"],
+                        "status": status_raw.upper(),
+                        "notes": reason if reason else None,
+                    })
+
+            team_count = sum(1 for i in players if i["team"] == team["name"])
+            if team_count > 0:
+                print(f"  {team['abbreviation']}: {team_count} OUT/DOUBTFUL")
+
+        except Exception as e:
+            print(f"  Error fetching {team['abbreviation']}: {e}")
+            continue
 
     return players
 
@@ -126,7 +138,7 @@ def main():
     print(f"Fetching NBA injuries for {game_date}...")
 
     players = fetch_injuries()
-    print(f"Found {len(players)} OUT/DOUBTFUL players")
+    print(f"\nTotal: {len(players)} OUT/DOUBTFUL players")
 
     if not players:
         print("No injuries to insert. Done.")
