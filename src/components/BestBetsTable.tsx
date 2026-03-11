@@ -157,7 +157,7 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
                 });
                 if (row.spread != null) params.set("spread", String(row.spread));
                 if (row.total != null) params.set("total", String(row.total));
-                navigate(`/predictor?${params.toString()}`);
+                navigate(`/?${params.toString()}`);
               };
 
               return (

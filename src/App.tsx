@@ -3,10 +3,9 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
-import BestBets from "./pages/BestBets";
+import NBAPage from "./pages/NBA";
 import Landing from "./pages/Landing";
 import Pricing from "./pages/Pricing";
 import NCAAB from "./pages/NCAAB";
@@ -32,8 +31,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<PublicOrAuthRoute publicElement={<Landing />} authElement={<BestBets />} />} />
-            <Route path="/predictor" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+            <Route path="/" element={<PublicOrAuthRoute publicElement={<Landing />} authElement={<NBAPage />} />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="/ncaab" element={<ProtectedRoute><NCAAB /></ProtectedRoute>} />
