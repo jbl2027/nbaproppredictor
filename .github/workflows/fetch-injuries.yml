@@ -2,32 +2,32 @@ name: Fetch NBA Injuries
 
 on:
   schedule:
-    # Runs daily at 2pm ET (6pm UTC)
-    - cron: '0 18 * * *'
+    # Backup trigger — primary is pg_cron calling the Edge Function directly
+    # Runs daily at 2:15pm ET (6:15pm UTC) as a fallback
+    - cron: '15 18 * * *'
   workflow_dispatch: # Allow manual trigger
 
 jobs:
   fetch-injuries:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Set up Java (required by nbainjuries/tabula-py)
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '11'
-
-      - name: Install dependencies
-        run: pip install nbainjuries requests
-
-      - name: Fetch and push injuries
+      - name: Trigger Edge Function
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python .github/scripts/fetch_injuries.py
+        run: |
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -X POST "$SUPABASE_URL/functions/v1/fetch-injuries" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -d '{"_cron": true}')
+          
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | head -n -1)
+          
+          echo "Response ($HTTP_CODE): $BODY"
+          
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "Edge function returned error"
+            exit 1
+          fi
