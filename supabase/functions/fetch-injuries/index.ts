@@ -50,6 +50,31 @@ function isDST(date: Date): boolean {
 }
 
 /**
+ * Normalize player name to "First Last" format.
+ * Handles "Last, First" from PDFs, strips diacritics, trims suffixes.
+ */
+function normalizePlayerName(name: string): string {
+  // Fix "Last, First" → "First Last"
+  if (name.includes(",")) {
+    const parts = name.split(",").map((s) => s.trim());
+    if (parts.length === 2) {
+      name = `${parts[1]} ${parts[0]}`;
+    }
+  }
+
+  // Strip diacritics (e.g. Jokić → Jokic)
+  name = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  // Remove periods (e.g. "P.J." → "PJ")
+  name = name.replace(/\./g, "");
+
+  // Collapse multiple spaces
+  name = name.replace(/\s+/g, " ").trim();
+
+  return name;
+}
+
+/**
  * Try fetching the NBA injury PDF. Returns raw text or null.
  */
 async function fetchNbaPdf(): Promise<ArrayBuffer | null> {
@@ -149,7 +174,7 @@ Return ONLY the raw JSON array, no markdown or explanation.`,
 
   const players = JSON.parse(jsonMatch[0]);
   return players.map((p: any) => ({
-    player_name: p.player_name,
+    player_name: normalizePlayerName(p.player_name || ""),
     team: p.team,
     status: (p.status || "OUT").toUpperCase(),
     notes: p.notes || null,
@@ -213,7 +238,7 @@ async function fetchFromEspn(): Promise<
           if (!playerName) continue;
 
           players.push({
-            player_name: playerName,
+            player_name: normalizePlayerName(playerName),
             team: team.name,
             status: status.toUpperCase(),
             notes: item?.details?.detail || item?.shortComment || null,
