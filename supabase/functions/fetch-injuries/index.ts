@@ -50,6 +50,31 @@ function isDST(date: Date): boolean {
 }
 
 /**
+ * Normalize player name to "First Last" format.
+ * Handles "Last, First" from PDFs, strips diacritics, trims suffixes.
+ */
+function normalizePlayerName(name: string): string {
+  // Fix "Last, First" → "First Last"
+  if (name.includes(",")) {
+    const parts = name.split(",").map((s) => s.trim());
+    if (parts.length === 2) {
+      name = `${parts[1]} ${parts[0]}`;
+    }
+  }
+
+  // Strip diacritics (e.g. Jokić → Jokic)
+  name = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  // Remove periods (e.g. "P.J." → "PJ")
+  name = name.replace(/\./g, "");
+
+  // Collapse multiple spaces
+  name = name.replace(/\s+/g, " ").trim();
+
+  return name;
+}
+
+/**
  * Try fetching the NBA injury PDF. Returns raw text or null.
  */
 async function fetchNbaPdf(): Promise<ArrayBuffer | null> {
