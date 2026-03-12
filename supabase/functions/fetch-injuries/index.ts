@@ -238,7 +238,7 @@ async function fetchFromEspn(): Promise<
           if (!playerName) continue;
 
           players.push({
-            player_name: playerName,
+            player_name: normalizePlayerName(playerName),
             team: team.name,
             status: status.toUpperCase(),
             notes: item?.details?.detail || item?.shortComment || null,
