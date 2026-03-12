@@ -149,7 +149,7 @@ Return ONLY the raw JSON array, no markdown or explanation.`,
 
   const players = JSON.parse(jsonMatch[0]);
   return players.map((p: any) => ({
-    player_name: p.player_name,
+    player_name: normalizePlayerName(p.player_name || ""),
     team: p.team,
     status: (p.status || "OUT").toUpperCase(),
     notes: p.notes || null,
