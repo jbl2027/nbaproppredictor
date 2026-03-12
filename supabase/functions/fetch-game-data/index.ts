@@ -144,6 +144,9 @@ Deno.serve(async (req) => {
       for (const t of existing.teams || []) teamsSet.add(t);
     }
 
+    // Build list of existing player names for fuzzy matching
+    const existingNames = Object.keys(playerGames);
+
     // 2. Find the most recent game date in existing data
     let lastDate = "2025-10-01";
     for (const games of Object.values(playerGames)) {
