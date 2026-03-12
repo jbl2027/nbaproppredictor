@@ -233,11 +233,16 @@ Deno.serve(async (req) => {
                 const tpmI = labels.indexOf("3PT");
 
                 for (const ath of statGroup.athletes || []) {
-                  const name = ath.athlete?.displayName;
-                  if (!name || ath.didNotPlay) continue;
+                  const espnName = ath.athlete?.displayName;
+                  if (!espnName || ath.didNotPlay) continue;
 
                   const s = ath.stats || [];
                   if (s.length === 0) continue;
+
+                  // Resolve ESPN name to existing dataset name
+                  const name = resolvePlayerName(espnName, existingNames);
+                  // If this is a new name not in existingNames, add it for future lookups
+                  if (!existingNames.includes(name)) existingNames.push(name);
 
                   const min = minI >= 0 ? parseMins(s[minI]) : 0;
                   const pts = ptsI >= 0 ? (Number(s[ptsI]) || 0) : 0;
