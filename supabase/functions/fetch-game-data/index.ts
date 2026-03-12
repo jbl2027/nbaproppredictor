@@ -39,6 +39,74 @@ function parseMade(val: string): number {
 const STAT_FIELDS = ["pts", "reb", "ast", "3pm", "pra", "pa", "pr", "ra"];
 const AVG_FIELDS = [...STAT_FIELDS, "min"];
 
+// --- Name matching helpers (inline since we can't import from src/) ---
+function normalizeName(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // strip diacritics
+    .toLowerCase()
+    .replace(/[^a-z ]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function jaroWinkler(s1: string, s2: string): number {
+  if (s1 === s2) return 1;
+  const len1 = s1.length;
+  const len2 = s2.length;
+  if (len1 === 0 || len2 === 0) return 0;
+  const matchDistance = Math.max(Math.floor(Math.max(len1, len2) / 2) - 1, 0);
+  const s1Matches = new Array(len1).fill(false);
+  const s2Matches = new Array(len2).fill(false);
+  let matches = 0;
+  let transpositions = 0;
+  for (let i = 0; i < len1; i++) {
+    const start = Math.max(0, i - matchDistance);
+    const end = Math.min(i + matchDistance + 1, len2);
+    for (let j = start; j < end; j++) {
+      if (s2Matches[j] || s1[i] !== s2[j]) continue;
+      s1Matches[i] = true;
+      s2Matches[j] = true;
+      matches++;
+      break;
+    }
+  }
+  if (matches === 0) return 0;
+  let k = 0;
+  for (let i = 0; i < len1; i++) {
+    if (!s1Matches[i]) continue;
+    while (!s2Matches[k]) k++;
+    if (s1[i] !== s2[k]) transpositions++;
+    k++;
+  }
+  const jaro = (matches / len1 + matches / len2 + (matches - transpositions / 2) / matches) / 3;
+  let prefix = 0;
+  for (let i = 0; i < Math.min(4, Math.min(len1, len2)); i++) {
+    if (s1[i] === s2[i]) prefix++;
+    else break;
+  }
+  return jaro + prefix * 0.1 * (1 - jaro);
+}
+
+function resolvePlayerName(espnName: string, existingNames: string[]): string {
+  const normalized = normalizeName(espnName);
+  // Exact normalized match
+  for (const name of existingNames) {
+    if (normalizeName(name) === normalized) return name;
+  }
+  // Fuzzy match
+  let bestScore = 0;
+  let bestMatch: string | null = null;
+  for (const name of existingNames) {
+    const score = jaroWinkler(normalized, normalizeName(name));
+    if (score > bestScore) {
+      bestScore = score;
+      bestMatch = name;
+    }
+  }
+  return bestScore >= 0.85 ? bestMatch! : espnName;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
