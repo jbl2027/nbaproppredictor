@@ -271,17 +271,17 @@ serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     const isServiceRole = authHeader?.includes(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "___");
 
-    // If called via HTTP (not cron), require service role key
-    if (req.method === "POST" && !isServiceRole) {
-      // Check if it's a pg_cron / internal call
-      const body = await req.clone().json().catch(() => ({}));
-      if (!body?._cron) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+    const body = await req.clone().json().catch(() => ({}));
+    
+    // If called via HTTP (not cron), require service role key or _cron flag
+    if (req.method === "POST" && !isServiceRole && !body?._cron) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
+    
+    const refresh = body?.refresh === true;
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
