@@ -321,6 +321,12 @@ serve(async (req) => {
       );
     }
 
+    // If refresh mode, clear all existing entries for today first
+    if (refresh) {
+      console.log("Refresh mode: clearing existing entries for", gameDate);
+      await supabase.from("injury_reports").delete().eq("game_date", gameDate);
+    }
+
     // Fetch existing entries for today to avoid duplicates
     const { data: existing } = await supabase
       .from("injury_reports")
