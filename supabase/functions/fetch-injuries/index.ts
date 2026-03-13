@@ -296,6 +296,45 @@ serve(async (req) => {
 
     console.log(`Fetching NBA injuries for ${gameDate}...`);
 
+    // Load roster data to correct team assignments
+    const { data: gameDataRows } = await supabase
+      .from("game_data")
+      .select("data")
+      .order("created_at", { ascending: false })
+      .limit(1);
+    
+    const rosterMap = new Map<string, string>(); // normalized player name -> team
+    if (gameDataRows && gameDataRows.length > 0) {
+      const gd = gameDataRows[0].data as any;
+      const rosters = gd?.rosters || {};
+      for (const [team, playerList] of Object.entries(rosters)) {
+        for (const name of (playerList as string[])) {
+          rosterMap.set(name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\./g, "").replace(/\s+/g, " ").trim(), team);
+        }
+      }
+      // Also check players map for team info
+      const players2 = gd?.players || {};
+      for (const [name, pdata] of Object.entries(players2)) {
+        const norm = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\./g, "").replace(/\s+/g, " ").trim();
+        if (!rosterMap.has(norm) && (pdata as any)?.team) {
+          rosterMap.set(norm, (pdata as any).team);
+        }
+      }
+      console.log(`Loaded ${rosterMap.size} players from roster data for team correction`);
+    }
+
+    function correctTeam(playerName: string, aiTeam: string): string {
+      const norm = playerName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\./g, "").replace(/\s+/g, " ").trim();
+      const rosterTeam = rosterMap.get(norm);
+      if (rosterTeam) {
+        if (rosterTeam.toLowerCase() !== aiTeam.toLowerCase()) {
+          console.log(`Team corrected: ${playerName}: "${aiTeam}" → "${rosterTeam}"`);
+        }
+        return rosterTeam;
+      }
+      return aiTeam; // fallback to AI-provided team if not in roster
+    }
+
     let players: Array<{ player_name: string; team: string; status: string; notes: string | null }> = [];
 
     // Strategy 1: Try NBA PDF
@@ -312,6 +351,12 @@ serve(async (req) => {
       players = await fetchFromEspn();
       console.log(`ESPN returned ${players.length} OUT/DOUBTFUL players`);
     }
+
+    // Correct team assignments using roster data
+    players = players.map(p => ({
+      ...p,
+      team: correctTeam(p.player_name, p.team),
+    }));
 
     if (players.length === 0) {
       console.log("No injuries found from any source.");
