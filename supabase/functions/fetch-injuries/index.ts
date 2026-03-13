@@ -135,9 +135,17 @@ async function extractInjuriesWithAI(
           content: [
             {
               type: "text",
-              text: `Extract all players with status "Out" or "Doubtful" from this NBA injury report PDF. Return ONLY a JSON array. Each object must have:
+              text: `Extract all players with status "Out" or "Doubtful" from this NBA injury report PDF. 
+
+CRITICAL: The PDF is organized by GAME MATCHUP (e.g. "Denver Nuggets vs Memphis Grizzlies"). Each matchup section lists players from BOTH teams. You MUST assign each player to their ACTUAL team, not just the first team in the matchup heading. The team name appears next to or above each player's entry in the report — pay close attention to which team column or section each player falls under.
+
+For example, if the matchup is "Denver Nuggets vs Memphis Grizzlies":
+- Ja Morant belongs to "Memphis Grizzlies", NOT "Denver Nuggets"
+- Nikola Jokic belongs to "Denver Nuggets", NOT "Memphis Grizzlies"
+
+Return ONLY a JSON array. Each object must have:
 - player_name: full player name in "First Last" format (e.g. "Joel Embiid", not "Embiid, Joel")
-- team: full NBA team name (e.g. "Philadelphia 76ers")
+- team: the player's ACTUAL NBA team (e.g. "Memphis Grizzlies" for Ja Morant, not the opposing team)
 - status: "OUT" or "DOUBTFUL"
 - notes: the injury reason/description
 
