@@ -135,9 +135,17 @@ async function extractInjuriesWithAI(
           content: [
             {
               type: "text",
-              text: `Extract all players with status "Out" or "Doubtful" from this NBA injury report PDF. Return ONLY a JSON array. Each object must have:
+              text: `Extract all players with status "Out" or "Doubtful" from this NBA injury report PDF. 
+
+CRITICAL: The PDF is organized by GAME MATCHUP (e.g. "Denver Nuggets vs Memphis Grizzlies"). Each matchup section lists players from BOTH teams. You MUST assign each player to their ACTUAL team, not just the first team in the matchup heading. The team name appears next to or above each player's entry in the report — pay close attention to which team column or section each player falls under.
+
+For example, if the matchup is "Denver Nuggets vs Memphis Grizzlies":
+- Ja Morant belongs to "Memphis Grizzlies", NOT "Denver Nuggets"
+- Nikola Jokic belongs to "Denver Nuggets", NOT "Memphis Grizzlies"
+
+Return ONLY a JSON array. Each object must have:
 - player_name: full player name in "First Last" format (e.g. "Joel Embiid", not "Embiid, Joel")
-- team: full NBA team name (e.g. "Philadelphia 76ers")
+- team: the player's ACTUAL NBA team (e.g. "Memphis Grizzlies" for Ja Morant, not the opposing team)
 - status: "OUT" or "DOUBTFUL"
 - notes: the injury reason/description
 
@@ -263,17 +271,17 @@ serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     const isServiceRole = authHeader?.includes(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "___");
 
-    // If called via HTTP (not cron), require service role key
-    if (req.method === "POST" && !isServiceRole) {
-      // Check if it's a pg_cron / internal call
-      const body = await req.clone().json().catch(() => ({}));
-      if (!body?._cron) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+    const body = await req.clone().json().catch(() => ({}));
+    
+    // If called via HTTP (not cron), require service role key or _cron flag
+    if (req.method === "POST" && !isServiceRole && !body?._cron) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
+    
+    const refresh = body?.refresh === true;
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -287,6 +295,45 @@ serve(async (req) => {
     const gameDate = etTime.toISOString().slice(0, 10);
 
     console.log(`Fetching NBA injuries for ${gameDate}...`);
+
+    // Load roster data to correct team assignments
+    const { data: gameDataRows } = await supabase
+      .from("game_data")
+      .select("data")
+      .order("created_at", { ascending: false })
+      .limit(1);
+    
+    const rosterMap = new Map<string, string>(); // normalized player name -> team
+    if (gameDataRows && gameDataRows.length > 0) {
+      const gd = gameDataRows[0].data as any;
+      const rosters = gd?.rosters || {};
+      for (const [team, playerList] of Object.entries(rosters)) {
+        for (const name of (playerList as string[])) {
+          rosterMap.set(name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\./g, "").replace(/\s+/g, " ").trim(), team);
+        }
+      }
+      // Also check players map for team info
+      const players2 = gd?.players || {};
+      for (const [name, pdata] of Object.entries(players2)) {
+        const norm = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\./g, "").replace(/\s+/g, " ").trim();
+        if (!rosterMap.has(norm) && (pdata as any)?.team) {
+          rosterMap.set(norm, (pdata as any).team);
+        }
+      }
+      console.log(`Loaded ${rosterMap.size} players from roster data for team correction`);
+    }
+
+    function correctTeam(playerName: string, aiTeam: string): string {
+      const norm = playerName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\./g, "").replace(/\s+/g, " ").trim();
+      const rosterTeam = rosterMap.get(norm);
+      if (rosterTeam) {
+        if (rosterTeam.toLowerCase() !== aiTeam.toLowerCase()) {
+          console.log(`Team corrected: ${playerName}: "${aiTeam}" → "${rosterTeam}"`);
+        }
+        return rosterTeam;
+      }
+      return aiTeam; // fallback to AI-provided team if not in roster
+    }
 
     let players: Array<{ player_name: string; team: string; status: string; notes: string | null }> = [];
 
@@ -305,12 +352,24 @@ serve(async (req) => {
       console.log(`ESPN returned ${players.length} OUT/DOUBTFUL players`);
     }
 
+    // Correct team assignments using roster data
+    players = players.map(p => ({
+      ...p,
+      team: correctTeam(p.player_name, p.team),
+    }));
+
     if (players.length === 0) {
       console.log("No injuries found from any source.");
       return new Response(
         JSON.stringify({ success: true, message: "No injuries found", count: 0 }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
+    }
+
+    // If refresh mode, clear all existing entries for today first
+    if (refresh) {
+      console.log("Refresh mode: clearing existing entries for", gameDate);
+      await supabase.from("injury_reports").delete().eq("game_date", gameDate);
     }
 
     // Fetch existing entries for today to avoid duplicates
