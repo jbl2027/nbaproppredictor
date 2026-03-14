@@ -222,6 +222,7 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
       // Determine best edge
       const edgeCandidates = [
         { type: "Spread", value: spreadEdge, pick: spreadEdge > 0 ? `${homeMatched} ${formatSpread(row.spread_home)}` : `${awayMatched} ${formatSpread(row.spread_away)}` },
+
         { type: "Total", value: totalEdge, pick: totalEdge > 0 ? `Over ${row.total}` : `Under ${row.total}` },
         { type: "ML", value: mlEdgeHome, pick: `${homeMatched} ML` },
         { type: "ML", value: mlEdgeAway, pick: `${awayMatched} ML` },
