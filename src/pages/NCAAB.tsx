@@ -20,7 +20,7 @@ export default function NCAAB() {
   const [teamResults, setTeamResults] = useState<Record<string, any>[] | null>(null);
   const [fourFactors, setFourFactors] = useState<Record<string, any>[] | null>(null);
   const [gameLogs, setGameLogs] = useState<Record<string, any>[] | null>(null);
-  const [activeTab, setActiveTab] = useState<NCAABTab>("matchup");
+  const [activeTab, setActiveTab] = useState<NCAABTab>("todays-games");
   const [loadingData, setLoadingData] = useState(true);
 
   // Load data from database on mount
