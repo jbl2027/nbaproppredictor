@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
 
     // 2. Fetch odds for spreads, totals, and moneyline
     const oddsRes = await fetch(
-      `${ODDS_API_BASE}/odds?apiKey=${oddsApiKey}&regions=us&markets=spreads,totals,h2h&dateFormat=iso&eventIds=${eventIds.join(",")}`
+      `${ODDS_API_BASE}/odds?apiKey=${oddsApiKey}&regions=us&markets=spreads,totals,h2h&oddsFormat=american&dateFormat=iso&eventIds=${eventIds.join(",")}`
     );
     if (!oddsRes.ok) {
       throw new Error(`Odds API error: ${oddsRes.status}`);
