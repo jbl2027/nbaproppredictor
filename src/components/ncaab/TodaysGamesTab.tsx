@@ -41,37 +41,88 @@ interface GameEdge {
   bestEdge: { type: string; value: number; pick: string };
 }
 
-// Map common Odds API full names to short names used in our data
+// Normalize team name for comparison
+function normTeam(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Common mascot/suffix words to strip when matching
+const MASCOT_WORDS = new Set([
+  "bulldogs", "bears", "tigers", "lions", "eagles", "hawks", "falcons",
+  "wildcats", "panthers", "knights", "warriors", "wolves", "cougars",
+  "mustangs", "hornets", "cardinals", "blue", "devils", "tar", "heels",
+  "cavaliers", "hoosiers", "jayhawks", "wolverines", "spartans", "buckeyes",
+  "crimson", "tide", "sooners", "longhorns", "aggies", "razorbacks",
+  "volunteers", "seminoles", "hurricanes", "demon", "deacons", "owls",
+  "rams", "broncos", "bobcats", "huskies", "beavers", "ducks", "utes",
+  "buffaloes", "mountaineers", "cyclones", "cornhuskers", "boilermakers",
+  "fighting", "irish", "orange", "orangemen", "golden", "gophers",
+  "badgers", "nittany", "terrapins", "scarlet", "rainbow", "aztecs",
+  "rebels", "commodores", "gamecocks", "hokies", "yellow", "jackets",
+  "gaels", "friars", "pirates", "bruins", "trojans", "bison", "flyers",
+  "explorers", "musketeers", "shockers", "billikens", "red", "storm",
+  "peacocks", "leopards", "saints", "greyhounds", "dukes",
+]);
+
+function stripMascots(name: string): string {
+  return name
+    .split(" ")
+    .filter(w => !MASCOT_WORDS.has(w))
+    .join(" ")
+    .trim();
+}
+
+// Score how well an API name matches a dataset team name (higher = better, 0 = no match)
+function matchScore(apiName: string, datasetName: string): number {
+  const api = normTeam(apiName);
+  const ds = normTeam(datasetName);
+
+  // Exact match
+  if (api === ds) return 100;
+
+  // Strip mascots and compare
+  const apiCore = stripMascots(api);
+  const dsCore = stripMascots(ds);
+
+  if (apiCore === dsCore) return 90;
+
+  // Full dataset name must appear in API name (e.g. "San Diego St" in "San Diego State Aztecs")
+  // Expand common abbreviations for comparison
+  const apiExpanded = api.replace(/\bst\b/g, "state").replace(/\bu\b/g, "university");
+  const dsExpanded = ds.replace(/\bst\b/g, "state").replace(/\bu\b/g, "university");
+
+  if (apiExpanded.includes(dsExpanded) || dsExpanded.includes(apiExpanded)) return 80;
+  if (apiExpanded.includes(dsCore) || dsCore.includes(apiExpanded)) return 70;
+
+  // Core-to-core inclusion (but penalize short cores to avoid "NC" matching everything)
+  if (apiCore.length >= 4 && dsCore.length >= 4) {
+    if (apiCore.includes(dsCore)) return 60 + dsCore.length; // longer match = higher score
+    if (dsCore.includes(apiCore)) return 60 + apiCore.length;
+  }
+
+  return 0;
+}
+
 function fuzzyMatchTeam(apiName: string, availableTeams: string[]): string | null {
-  // Direct match
   if (availableTeams.includes(apiName)) return apiName;
 
-  const lower = apiName.toLowerCase();
+  let bestScore = 0;
+  let bestMatch: string | null = null;
 
-  // Try matching by removing common suffixes
   for (const team of availableTeams) {
-    const tLower = team.toLowerCase();
-    if (lower.includes(tLower) || tLower.includes(lower)) return team;
-  }
-
-  // Try last word match (e.g., "Duke Blue Devils" → find team containing "Duke")
-  const words = apiName.split(" ");
-  for (const word of words) {
-    if (word.length < 4) continue; // skip short words like "of", "the"
-    const match = availableTeams.find(t => t.toLowerCase().includes(word.toLowerCase()));
-    if (match) return match;
-  }
-
-  // Try first word match for single-name schools
-  if (words.length >= 2) {
-    const firstWord = words[0];
-    if (firstWord.length >= 4) {
-      const match = availableTeams.find(t => t.toLowerCase() === firstWord.toLowerCase());
-      if (match) return match;
+    const score = matchScore(apiName, team);
+    if (score > bestScore) {
+      bestScore = score;
+      bestMatch = team;
     }
   }
 
-  return null;
+  // Require a minimum score to avoid false positives
+  return bestScore >= 60 ? bestMatch : null;
 }
 
 function mlToImpliedProb(ml: number): number {
