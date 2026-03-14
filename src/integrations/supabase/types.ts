@@ -152,6 +152,54 @@ export type Database = {
         }
         Relationships: []
       }
+      ncaab_daily_odds: {
+        Row: {
+          away_ml: number | null
+          away_team: string
+          bookmaker: string | null
+          commence_time: string
+          created_at: string
+          event_id: string
+          fetched_at: string
+          home_ml: number | null
+          home_team: string
+          id: string
+          spread_away: number | null
+          spread_home: number | null
+          total: number | null
+        }
+        Insert: {
+          away_ml?: number | null
+          away_team: string
+          bookmaker?: string | null
+          commence_time: string
+          created_at?: string
+          event_id: string
+          fetched_at?: string
+          home_ml?: number | null
+          home_team: string
+          id?: string
+          spread_away?: number | null
+          spread_home?: number | null
+          total?: number | null
+        }
+        Update: {
+          away_ml?: number | null
+          away_team?: string
+          bookmaker?: string | null
+          commence_time?: string
+          created_at?: string
+          event_id?: string
+          fetched_at?: string
+          home_ml?: number | null
+          home_team?: string
+          id?: string
+          spread_away?: number | null
+          spread_home?: number | null
+          total?: number | null
+        }
+        Relationships: []
+      }
       ncaab_data: {
         Row: {
           created_at: string

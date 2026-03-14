@@ -5,13 +5,14 @@ import { MatchupTab } from "@/components/ncaab/MatchupTab";
 import { TournamentTab } from "@/components/ncaab/TournamentTab";
 import { ConferenceTourneyTab, createACCConfig, createSECConfig, createBig10Config, createBig12Config } from "@/components/ncaab/ConferenceTourneyTab";
 import { PremiumGate } from "@/components/ncaab/PremiumGate";
+import { TodaysGamesTab } from "@/components/ncaab/TodaysGamesTab";
 import { getTeamName, getTeamData } from "@/lib/ncaab/simulation";
 import { useSubscription } from "@/hooks/useSubscription";
 import { supabase } from "@/integrations/supabase/client";
 import type { TeamData } from "@/lib/ncaab/types";
 import logo from "@/assets/logo.png";
 
-type NCAABTab = "matchup" | "tournament" | "acc" | "sec" | "big10" | "big12";
+type NCAABTab = "todays-games" | "matchup" | "tournament" | "acc" | "sec" | "big10" | "big12";
 
 export default function NCAAB() {
   const { tier } = useSubscription();
@@ -19,7 +20,7 @@ export default function NCAAB() {
   const [teamResults, setTeamResults] = useState<Record<string, any>[] | null>(null);
   const [fourFactors, setFourFactors] = useState<Record<string, any>[] | null>(null);
   const [gameLogs, setGameLogs] = useState<Record<string, any>[] | null>(null);
-  const [activeTab, setActiveTab] = useState<NCAABTab>("matchup");
+  const [activeTab, setActiveTab] = useState<NCAABTab>("todays-games");
   const [loadingData, setLoadingData] = useState(true);
 
   // Load data from database on mount
@@ -69,6 +70,7 @@ export default function NCAAB() {
   const big12Config = useMemo(() => createBig12Config(teamDataMap), [teamDataMap]);
 
   const tabs: {label: string;key: NCAABTab;}[] = [
+  { label: "Today's Games", key: "todays-games" },
   { label: "Matchup", key: "matchup" },
   { label: "Tournament", key: "tournament" },
   { label: "ACC", key: "acc" },
@@ -141,6 +143,13 @@ export default function NCAAB() {
             </div>
 
             {/* Tab content */}
+            {activeTab === "todays-games" && (
+          isPremium ?
+          <TodaysGamesTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} isPremium={isPremium} /> :
+          <PremiumGate>
+                  <TodaysGamesTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} isPremium={isPremium} />
+                </PremiumGate>)
+          }
             {activeTab === "matchup" &&
           <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} isPremium={isPremium} />
           }

@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.fetch-injuries]
 verify_jwt = false
+
+[functions.fetch-ncaab-odds]
+verify_jwt = false

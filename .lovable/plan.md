@@ -1,90 +1,29 @@
 
 
-# NCAAB "Today's Games" Feature
+## Simulation Engine Tuning — 7 Changes
 
-## Overview
-Create a daily automated pipeline that fetches NCAAB game odds from The Odds API, stores them in a new table, then build a frontend tab that runs simulations against each game and ranks edges (spread, total, moneyline).
+All changes are in `src/lib/simulation.ts`. No other files affected.
 
-## Architecture
+### Change 1: Dial back injury minute boost
+- **Lines 123-128**: Lower absorption rates to 0.50 / 0.35 / 0.18
+- **Lines 193-196**: Cap playerShare at 4 instead of 6
+- **Line 257**: Discount boost to 75% effectiveness: `estMins + injuryBoostMins * 0.75`
 
-```text
-3 AM ET cron → Edge Function (fetch-ncaab-odds)
-                  ↓
-         ncaab_daily_odds table
-                  ↓
-Frontend "Today's Games" tab reads odds + ncaab_data
-                  ↓
-Runs simulation for each matchup, compares sim vs market
-                  ↓
-Ranked table: best edge → worst edge with pick recommendations
-```
+### Change 2: Shrink projection toward betting line
+- After line 302 (`projectedStat = Math.max(projectedStat, 0)`), insert line-shrinkage block using adaptive shrink factor (12-20% blend toward line, scaling with disagreement)
 
-## 1. Database: New `ncaab_daily_odds` table
+### Change 3: More weight to recent games
+- **Line 277**: Change denominator from `+ 10` to `+ 20` in Bayesian blend
 
-| Column | Type | Notes |
-|--------|------|-------|
-| id | uuid | PK, default gen_random_uuid() |
-| event_id | text | Odds API event ID |
-| home_team | text | |
-| away_team | text | |
-| commence_time | timestamptz | Game start time |
-| spread_home | numeric | Home team spread |
-| spread_away | numeric | Away team spread |
-| total | numeric | Over/under line |
-| home_ml | integer | Home moneyline odds |
-| away_ml | integer | Away moneyline odds |
-| bookmaker | text | Source book |
-| fetched_at | timestamptz | When fetched |
-| created_at | timestamptz | default now() |
+### Change 4: Widen opponent defense range
+- **Line 299**: Change clamp from `(0.85, 1.15)` to `(0.78, 1.18)`
 
-RLS: Authenticated users can SELECT. Service role handles INSERT/DELETE (edge function).
+### Change 5: Scale uncertainty floor by stat magnitude
+- **Line 310**: Replace flat `0.5` floor with magnitude-proportional floor (`statMagnitude * 0.04`)
 
-## 2. Edge Function: `fetch-ncaab-odds`
+### Change 6: Inflate uncertainty when model disagrees with line
+- Before line 316 (`const NUM_SIMS`), insert edge-ratio-based std inflation block
 
-- Sport: `basketball_ncaab` on The Odds API
-- Markets: `spreads,totals,h2h` (h2h = moneyline)
-- Uses `ODDS_API2` secret (same as NBA props)
-- Clears old data, inserts fresh odds for all upcoming games
-- Config: `verify_jwt = false` (cron-triggered)
-
-## 3. Cron Job
-
-Schedule at 3 AM ET (8 AM UTC): `0 8 * * *`
-Calls the edge function via `net.http_post`.
-
-## 4. Frontend: `TodaysGamesTab` component
-
-**Team Name Matching**: The Odds API uses full names (e.g., "Duke Blue Devils") while our NCAAB data uses short names (e.g., "Duke"). Will build a fuzzy matching function to resolve API team names to internal team names.
-
-**For each game with matched teams**:
-- Run `runSimulation()` (1000 sims for speed) to get predicted spread, total, win probabilities
-- Compare sim spread vs market spread → spread edge
-- Compare sim total vs market total → total edge  
-- Compare sim ML vs market ML → ML edge (implied probability difference)
-
-**Edge Calculation**:
-- Spread edge = sim spread - market spread (positive = value on the team)
-- Total edge = sim total - market total (positive = value on over)
-- ML edge = sim implied prob - market implied prob
-
-**Display**: Single sorted table with columns:
-- Game (Away @ Home), Time
-- Market Spread / Sim Spread / Edge
-- Market Total / Sim Total / Edge  
-- Market ML / Sim ML / Edge
-- Recommended Pick (largest edge per game)
-- Confidence tier (High/Medium/Low based on edge magnitude)
-
-Sorted by absolute edge size, best first.
-
-**Premium gating**: Same as other NCAAB tabs — free users see blurred content.
-
-## 5. Files to Create/Modify
-
-- **Create**: `supabase/functions/fetch-ncaab-odds/index.ts`
-- **Create**: `src/components/ncaab/TodaysGamesTab.tsx`
-- **Modify**: `src/pages/NCAAB.tsx` — add "Today's Games" tab
-- **Modify**: `supabase/config.toml` — add `verify_jwt = false` for new function
-- **Migration**: Create `ncaab_daily_odds` table with RLS
-- **SQL insert**: Schedule pg_cron job at 3 AM ET
+### Change 7: Redefine confidence tiers
+- **Lines 349-362**: Replace edge-based confidence with consistency-based logic using `seasonRecentAgreement` and `signalStrength`
 

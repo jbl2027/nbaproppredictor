@@ -1,0 +1,320 @@
+import { useState, useEffect, useMemo } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { runSimulation, getTeamData } from "@/lib/ncaab/simulation";
+import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
+import type { TeamData } from "@/lib/ncaab/types";
+
+interface TodaysGamesTabProps {
+  teamResults: Record<string, any>[] | null;
+  fourFactors: Record<string, any>[] | null;
+  gameLogs: Record<string, any>[] | null;
+  availableTeams: string[];
+  teamDataMap: Record<string, TeamData>;
+  isPremium: boolean;
+}
+
+interface OddsRow {
+  event_id: string;
+  home_team: string;
+  away_team: string;
+  commence_time: string;
+  spread_home: number | null;
+  spread_away: number | null;
+  total: number | null;
+  home_ml: number | null;
+  away_ml: number | null;
+  bookmaker: string | null;
+}
+
+interface GameEdge {
+  odds: OddsRow;
+  homeTeamMatched: string;
+  awayTeamMatched: string;
+  simSpread: number;
+  simTotal: number;
+  simHomeWinPct: number;
+  simAwayWinPct: number;
+  spreadEdge: number;
+  totalEdge: number;
+  mlEdgeHome: number;
+  mlEdgeAway: number;
+  bestEdge: { type: string; value: number; pick: string };
+}
+
+// Map common Odds API full names to short names used in our data
+function fuzzyMatchTeam(apiName: string, availableTeams: string[]): string | null {
+  // Direct match
+  if (availableTeams.includes(apiName)) return apiName;
+
+  const lower = apiName.toLowerCase();
+
+  // Try matching by removing common suffixes
+  for (const team of availableTeams) {
+    const tLower = team.toLowerCase();
+    if (lower.includes(tLower) || tLower.includes(lower)) return team;
+  }
+
+  // Try last word match (e.g., "Duke Blue Devils" → find team containing "Duke")
+  const words = apiName.split(" ");
+  for (const word of words) {
+    if (word.length < 4) continue; // skip short words like "of", "the"
+    const match = availableTeams.find(t => t.toLowerCase().includes(word.toLowerCase()));
+    if (match) return match;
+  }
+
+  // Try first word match for single-name schools
+  if (words.length >= 2) {
+    const firstWord = words[0];
+    if (firstWord.length >= 4) {
+      const match = availableTeams.find(t => t.toLowerCase() === firstWord.toLowerCase());
+      if (match) return match;
+    }
+  }
+
+  return null;
+}
+
+function mlToImpliedProb(ml: number): number {
+  if (ml > 0) return 100 / (ml + 100);
+  return Math.abs(ml) / (Math.abs(ml) + 100);
+}
+
+function formatML(ml: number | null): string {
+  if (ml == null) return "—";
+  return ml > 0 ? `+${ml}` : `${ml}`;
+}
+
+function formatSpread(spread: number | null): string {
+  if (spread == null) return "—";
+  return spread > 0 ? `+${spread.toFixed(1)}` : spread.toFixed(1);
+}
+
+function getEdgeColor(edge: number): string {
+  const abs = Math.abs(edge);
+  if (abs >= 5) return "text-green-400 font-bold";
+  if (abs >= 3) return "text-green-400";
+  if (abs >= 1.5) return "text-yellow-400";
+  return "text-muted-foreground";
+}
+
+function getConfidence(absEdge: number): { label: string; color: string } {
+  if (absEdge >= 5) return { label: "High", color: "bg-green-500/20 text-green-400 border-green-500/30" };
+  if (absEdge >= 3) return { label: "Medium", color: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30" };
+  return { label: "Low", color: "bg-muted text-muted-foreground border-border" };
+}
+
+export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTeams, teamDataMap, isPremium }: TodaysGamesTabProps) {
+  const [odds, setOdds] = useState<OddsRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchOdds() {
+      try {
+        const { data, error } = await supabase
+          .from("ncaab_daily_odds")
+          .select("*")
+          .gte("commence_time", new Date().toISOString())
+          .order("commence_time", { ascending: true });
+        if (error) throw error;
+        setOdds((data as OddsRow[]) || []);
+      } catch (err) {
+        console.error("Failed to load NCAAB odds:", err);
+      }
+      setLoading(false);
+    }
+    fetchOdds();
+  }, []);
+
+  const gameEdges = useMemo(() => {
+    if (!teamResults || !fourFactors || !gameLogs || odds.length === 0) return [];
+
+    const edges: GameEdge[] = [];
+
+    for (const row of odds) {
+      const homeMatched = fuzzyMatchTeam(row.home_team, availableTeams);
+      const awayMatched = fuzzyMatchTeam(row.away_team, availableTeams);
+
+      if (!homeMatched || !awayMatched) continue;
+
+      const homeData = teamDataMap[homeMatched];
+      const awayData = teamDataMap[awayMatched];
+      if (!homeData || !awayData) continue;
+
+      // Run simulation (1000 sims for speed)
+      const result = runSimulation(
+        homeData, awayData,
+        homeData.games, awayData.games,
+        1000
+      );
+
+      // Sim spread is from home perspective (negative = home favored)
+      const simSpread = result.predictedSpread; // already negative if team1 (home) favored
+      const simTotal = result.predictedTotal;
+      const simHomeWinPct = result.team1WinPct;
+      const simAwayWinPct = result.team2WinPct;
+
+      // Edge calculations
+      const spreadEdge = row.spread_home != null ? -(simSpread - row.spread_home) : 0;
+      const totalEdge = row.total != null ? simTotal - row.total : 0;
+
+      let mlEdgeHome = 0;
+      let mlEdgeAway = 0;
+      if (row.home_ml != null) {
+        const marketHomeProb = mlToImpliedProb(row.home_ml);
+        mlEdgeHome = (simHomeWinPct - marketHomeProb) * 100;
+      }
+      if (row.away_ml != null) {
+        const marketAwayProb = mlToImpliedProb(row.away_ml);
+        mlEdgeAway = (simAwayWinPct - marketAwayProb) * 100;
+      }
+
+      // Determine best edge
+      const edgeCandidates = [
+        { type: "Spread", value: spreadEdge, pick: spreadEdge > 0 ? `${homeMatched} ${formatSpread(row.spread_home)}` : `${awayMatched} ${formatSpread(row.spread_away)}` },
+        { type: "Total", value: totalEdge, pick: totalEdge > 0 ? `Over ${row.total}` : `Under ${row.total}` },
+        { type: "ML", value: mlEdgeHome, pick: `${homeMatched} ML` },
+        { type: "ML", value: mlEdgeAway, pick: `${awayMatched} ML` },
+      ];
+
+      const bestEdge = edgeCandidates.reduce((best, curr) =>
+        Math.abs(curr.value) > Math.abs(best.value) ? curr : best
+      );
+
+      edges.push({
+        odds: row,
+        homeTeamMatched: homeMatched,
+        awayTeamMatched: awayMatched,
+        simSpread,
+        simTotal,
+        simHomeWinPct,
+        simAwayWinPct,
+        spreadEdge,
+        totalEdge,
+        mlEdgeHome,
+        mlEdgeAway,
+        bestEdge,
+      });
+    }
+
+    // Sort by absolute best edge, descending
+    edges.sort((a, b) => Math.abs(b.bestEdge.value) - Math.abs(a.bestEdge.value));
+    return edges;
+  }, [odds, teamResults, fourFactors, gameLogs, availableTeams, teamDataMap]);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-16">
+        <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (odds.length === 0) {
+    return (
+      <div className="bg-card border border-border rounded-xl p-8 mb-6 text-center">
+        <div className="text-3xl mb-3">🏀</div>
+        <p className="text-sm text-muted-foreground">
+          No NCAAB games with odds available today. Check back later!
+        </p>
+      </div>
+    );
+  }
+
+  if (gameEdges.length === 0) {
+    return (
+      <div className="bg-card border border-border rounded-xl p-8 mb-6 text-center">
+        <div className="text-3xl mb-3">⚠️</div>
+        <p className="text-sm text-muted-foreground">
+          Could not match today's games to simulation data. Ensure NCAAB data is uploaded.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-serif text-lg gradient-title">Today's Games</h2>
+          <p className="text-xs text-muted-foreground">{gameEdges.length} games matched · Sorted by edge strength</p>
+        </div>
+        <span className="text-[10px] text-muted-foreground bg-muted px-2 py-1 rounded-md">
+          {odds[0]?.bookmaker || "Market"}
+        </span>
+      </div>
+
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-border">
+              <TableHead className="text-xs">Game</TableHead>
+              <TableHead className="text-xs text-center">Mkt Spread</TableHead>
+              <TableHead className="text-xs text-center">Sim Spread</TableHead>
+              <TableHead className="text-xs text-center">Edge</TableHead>
+              <TableHead className="text-xs text-center">Mkt Total</TableHead>
+              <TableHead className="text-xs text-center">Sim Total</TableHead>
+              <TableHead className="text-xs text-center">Edge</TableHead>
+              <TableHead className="text-xs text-center">ML</TableHead>
+              <TableHead className="text-xs text-center">Sim Win%</TableHead>
+              <TableHead className="text-xs text-center">Best Pick</TableHead>
+              <TableHead className="text-xs text-center">Conf</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {gameEdges.map((ge) => {
+              const time = new Date(ge.odds.commence_time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+              const conf = getConfidence(Math.abs(ge.bestEdge.value));
+
+              return (
+                <TableRow key={ge.odds.event_id} className="border-border">
+                  <TableCell className="text-xs">
+                    <div className="font-medium text-foreground">{ge.awayTeamMatched}</div>
+                    <div className="text-muted-foreground">@ {ge.homeTeamMatched}</div>
+                    <div className="text-[10px] text-muted-foreground">{time}</div>
+                  </TableCell>
+                  <TableCell className="text-xs text-center font-mono">
+                    {formatSpread(ge.odds.spread_home)}
+                  </TableCell>
+                  <TableCell className="text-xs text-center font-mono">
+                    {ge.simSpread.toFixed(1)}
+                  </TableCell>
+                  <TableCell className={`text-xs text-center font-mono ${getEdgeColor(ge.spreadEdge)}`}>
+                    {ge.spreadEdge > 0 ? "+" : ""}{ge.spreadEdge.toFixed(1)}
+                  </TableCell>
+                  <TableCell className="text-xs text-center font-mono">
+                    {ge.odds.total?.toFixed(1) ?? "—"}
+                  </TableCell>
+                  <TableCell className="text-xs text-center font-mono">
+                    {ge.simTotal.toFixed(1)}
+                  </TableCell>
+                  <TableCell className={`text-xs text-center font-mono ${getEdgeColor(ge.totalEdge)}`}>
+                    {ge.totalEdge > 0 ? "+" : ""}{ge.totalEdge.toFixed(1)}
+                  </TableCell>
+                  <TableCell className="text-xs text-center font-mono">
+                    <div>{formatML(ge.odds.away_ml)}</div>
+                    <div>{formatML(ge.odds.home_ml)}</div>
+                  </TableCell>
+                  <TableCell className="text-xs text-center font-mono">
+                    <div>{(ge.simAwayWinPct * 100).toFixed(0)}%</div>
+                    <div>{(ge.simHomeWinPct * 100).toFixed(0)}%</div>
+                  </TableCell>
+                  <TableCell className="text-xs text-center">
+                    <div className="font-medium text-foreground">{ge.bestEdge.pick}</div>
+                    <div className={`text-[10px] ${getEdgeColor(ge.bestEdge.value)}`}>
+                      {ge.bestEdge.type} · {ge.bestEdge.value > 0 ? "+" : ""}{ge.bestEdge.value.toFixed(1)}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-xs text-center">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] border ${conf.color}`}>
+                      {conf.label}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
