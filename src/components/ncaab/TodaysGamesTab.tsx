@@ -205,7 +205,7 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
       const simAwayWinPct = result.team2WinPct;
 
       // Edge calculations
-      const spreadEdge = row.spread_home != null ? -(simSpread - row.spread_home) : 0;
+      const spreadEdge = row.spread_home != null ? (row.spread_home - simSpread) : 0;
       const totalEdge = row.total != null ? simTotal - row.total : 0;
 
       let mlEdgeHome = 0;
