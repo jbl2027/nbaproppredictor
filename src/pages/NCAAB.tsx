@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TeamData } from "@/lib/ncaab/types";
 import logo from "@/assets/logo.png";
 
-type NCAABTab = "matchup" | "tournament" | "acc" | "sec" | "big10" | "big12";
+type NCAABTab = "todays-games" | "matchup" | "tournament" | "acc" | "sec" | "big10" | "big12";
 
 export default function NCAAB() {
   const { tier } = useSubscription();
