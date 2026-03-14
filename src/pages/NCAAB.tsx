@@ -143,6 +143,13 @@ export default function NCAAB() {
             </div>
 
             {/* Tab content */}
+            {activeTab === "todays-games" && (
+          isPremium ?
+          <TodaysGamesTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} isPremium={isPremium} /> :
+          <PremiumGate>
+                  <TodaysGamesTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} isPremium={isPremium} />
+                </PremiumGate>)
+          }
             {activeTab === "matchup" &&
           <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} isPremium={isPremium} />
           }
