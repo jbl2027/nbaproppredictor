@@ -88,8 +88,8 @@ Deno.serve(async (req) => {
         }
         if (market.key === "h2h") {
           for (const outcome of market.outcomes) {
-            if (outcome.name === event.home_team) homeMl = outcome.price;
-            if (outcome.name === event.away_team) awayMl = outcome.price;
+            if (outcome.name === event.home_team) homeMl = Math.round(outcome.price);
+            if (outcome.name === event.away_team) awayMl = Math.round(outcome.price);
           }
         }
       }
