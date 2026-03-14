@@ -219,18 +219,42 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
         mlEdgeAway = (simAwayWinPct - marketAwayProb) * 100;
       }
 
-      // Determine best edge
-      const edgeCandidates = [
-        { type: "Spread", value: spreadEdge, pick: spreadEdge > 0 ? `${homeMatched} ${formatSpread(row.spread_home)}` : `${awayMatched} ${formatSpread(row.spread_away)}` },
+      // Debug logging
+      console.log(`[Edge Debug] ${row.away_team} @ ${row.home_team}`, {
+        homeMatched, awayMatched,
+        simSpread, simTotal, simHomeWinPct, simAwayWinPct,
+        mktSpreadHome: row.spread_home, mktTotal: row.total,
+        homeMl: row.home_ml, awayMl: row.away_ml,
+        spreadEdge, totalEdge, mlEdgeHome, mlEdgeAway,
+      });
 
-        { type: "Total", value: totalEdge, pick: totalEdge > 0 ? `Over ${row.total}` : `Under ${row.total}` },
-        { type: "ML", value: mlEdgeHome, pick: `${homeMatched} ML` },
-        { type: "ML", value: mlEdgeAway, pick: `${awayMatched} ML` },
-      ];
+      // Determine best edge — only consider edges with POSITIVE value (actual edge)
+      // Spread: positive = home team edge, so we also consider flipped for away
+      const edgeCandidates: { type: string; value: number; pick: string }[] = [];
 
-      const bestEdge = edgeCandidates.reduce((best, curr) =>
-        Math.abs(curr.value) > Math.abs(best.value) ? curr : best
-      );
+      if (spreadEdge > 0) {
+        edgeCandidates.push({ type: "Spread", value: spreadEdge, pick: `${homeMatched} ${formatSpread(row.spread_home)}` });
+      } else if (spreadEdge < 0) {
+        edgeCandidates.push({ type: "Spread", value: Math.abs(spreadEdge), pick: `${awayMatched} ${formatSpread(row.spread_away)}` });
+      }
+
+      if (totalEdge > 0) {
+        edgeCandidates.push({ type: "Total", value: totalEdge, pick: `Over ${row.total}` });
+      } else if (totalEdge < 0) {
+        edgeCandidates.push({ type: "Total", value: Math.abs(totalEdge), pick: `Under ${row.total}` });
+      }
+
+      // Only include ML with positive edge (sim sees more value than market)
+      if (mlEdgeHome > 0) {
+        edgeCandidates.push({ type: "ML", value: mlEdgeHome, pick: `${homeMatched} ML` });
+      }
+      if (mlEdgeAway > 0) {
+        edgeCandidates.push({ type: "ML", value: mlEdgeAway, pick: `${awayMatched} ML` });
+      }
+
+      const bestEdge = edgeCandidates.length > 0
+        ? edgeCandidates.reduce((best, curr) => curr.value > best.value ? curr : best)
+        : { type: "None", value: 0, pick: "No edge" };
 
       edges.push({
         odds: row,
