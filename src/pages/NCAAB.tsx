@@ -26,12 +26,12 @@ export default function NCAAB() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const { data, error } = await supabase
-          .from("ncaab_data")
-          .select("data")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        const { data, error } = await supabase.
+        from("ncaab_data").
+        select("data").
+        order("created_at", { ascending: false }).
+        limit(1).
+        maybeSingle();
 
         if (error) throw error;
         if (data?.data) {
@@ -50,8 +50,8 @@ export default function NCAAB() {
 
   const availableTeams = useMemo(() => {
     const s = new Set<string>();
-    if (teamResults) teamResults.forEach(r => { const n = getTeamName(r); if (n) s.add(n); });
-    if (fourFactors) fourFactors.forEach(r => { const n = getTeamName(r); if (n) s.add(n); });
+    if (teamResults) teamResults.forEach((r) => {const n = getTeamName(r);if (n) s.add(n);});
+    if (fourFactors) fourFactors.forEach((r) => {const n = getTeamName(r);if (n) s.add(n);});
     return [...s].sort();
   }, [teamResults, fourFactors]);
 
@@ -59,7 +59,7 @@ export default function NCAAB() {
 
   const teamDataMap = useMemo(() => {
     const map: Record<string, TeamData> = {};
-    availableTeams.forEach(t => { map[t] = getTeamData(t, teamResults, fourFactors, gameLogs); });
+    availableTeams.forEach((t) => {map[t] = getTeamData(t, teamResults, fourFactors, gameLogs);});
     return map;
   }, [availableTeams, teamResults, fourFactors, gameLogs]);
 
@@ -68,14 +68,14 @@ export default function NCAAB() {
   const big10Config = useMemo(() => createBig10Config(teamDataMap), [teamDataMap]);
   const big12Config = useMemo(() => createBig12Config(teamDataMap), [teamDataMap]);
 
-  const tabs: { label: string; key: NCAABTab }[] = [
-    { label: "Matchup", key: "matchup" },
-    { label: "Tournament", key: "tournament" },
-    { label: "ACC", key: "acc" },
-    { label: "SEC", key: "sec" },
-    { label: "Big 10", key: "big10" },
-    { label: "Big 12", key: "big12" },
-  ];
+  const tabs: {label: string;key: NCAABTab;}[] = [
+  { label: "Matchup", key: "matchup" },
+  { label: "Tournament", key: "tournament" },
+  { label: "ACC", key: "acc" },
+  { label: "SEC", key: "sec" },
+  { label: "Big 10", key: "big10" },
+  { label: "Big 12", key: "big12" }];
+
 
   return (
     <>
@@ -97,77 +97,77 @@ export default function NCAAB() {
         <AppNavigation />
 
         {/* Loading state */}
-        {loadingData && (
-          <div className="flex justify-center py-16">
+        {loadingData &&
+        <div className="flex justify-center py-16">
             <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin" />
           </div>
-        )}
+        }
 
         {/* No data message */}
-        {!loadingData && !allDataLoaded && (
-          <div className="bg-card border border-border rounded-xl p-8 mb-6 text-center">
+        {!loadingData && !allDataLoaded &&
+        <div className="bg-card border border-border rounded-xl p-8 mb-6 text-center">
             <div className="text-3xl mb-3">🏀</div>
             <p className="text-sm text-muted-foreground">
               NCAAB data is not yet available. Check back soon!
             </p>
           </div>
-        )}
+        }
 
-        {!loadingData && allDataLoaded && (
-          <>
-            <div className="bg-accent/10 border border-accent/20 rounded-xl px-4 py-2.5 mb-6 flex items-center justify-between">
-              <div className="flex gap-6 font-mono text-xs">
-                <span><span className="text-accent font-bold">{teamResults!.length}</span> <span className="text-muted-foreground">Teams</span></span>
-                <span><span className="text-accent font-bold">{fourFactors!.length}</span> <span className="text-muted-foreground">Four Factors</span></span>
-                <span><span className="text-accent font-bold">{gameLogs!.length}</span> <span className="text-muted-foreground">Game Logs</span></span>
-              </div>
-            </div>
+        {!loadingData && allDataLoaded &&
+        <>
+            
+
+
+
+
+
+          
 
             {/* Sub-tabs for NCAAB */}
             <div className="flex gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit flex-wrap">
-              {tabs.map(tab => (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
-                    activeTab === tab.key
-                      ? "bg-primary text-primary-foreground shadow-md"
-                      : "text-muted-foreground hover:text-foreground bg-transparent"
-                  }`}
-                >
+              {tabs.map((tab) =>
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+              activeTab === tab.key ?
+              "bg-primary text-primary-foreground shadow-md" :
+              "text-muted-foreground hover:text-foreground bg-transparent"}`
+              }>
+              
                   {tab.label}
                 </button>
-              ))}
+            )}
             </div>
 
             {/* Tab content */}
-            {activeTab === "matchup" && (
-              <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} isPremium={isPremium} />
-            )}
+            {activeTab === "matchup" &&
+          <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} isPremium={isPremium} />
+          }
             {activeTab === "tournament" && (
-              isPremium ? (
-                <TournamentTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} />
-              ) : (
-                <PremiumGate>
+          isPremium ?
+          <TournamentTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} /> :
+
+          <PremiumGate>
                   <TournamentTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} />
-                </PremiumGate>
-              )
-            )}
-            {activeTab === "acc" && (
-              <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={accConfig} />
-            )}
-            {activeTab === "sec" && (
-              <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={secConfig} />
-            )}
-            {activeTab === "big10" && (
-              <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={big10Config} />
-            )}
-            {activeTab === "big12" && (
-              <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={big12Config} />
-            )}
+                </PremiumGate>)
+
+          }
+            {activeTab === "acc" &&
+          <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={accConfig} />
+          }
+            {activeTab === "sec" &&
+          <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={secConfig} />
+          }
+            {activeTab === "big10" &&
+          <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={big10Config} />
+          }
+            {activeTab === "big12" &&
+          <ConferenceTourneyTab availableTeams={availableTeams} teamDataMap={teamDataMap} allDataLoaded={allDataLoaded} config={big12Config} />
+          }
           </>
-        )}
+        }
       </div>
-    </>
-  );
+    </>);
+
 }
