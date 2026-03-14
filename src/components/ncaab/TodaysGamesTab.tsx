@@ -325,7 +325,8 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
                     <div className="text-[10px] text-muted-foreground">{time}</div>
                   </TableCell>
                   <TableCell className="text-xs text-center font-mono">
-                    {formatSpread(ge.odds.spread_home)}
+                    <div>{formatSpread(ge.odds.spread_away)} <span className="text-muted-foreground text-[10px]">{ge.awayTeamMatched.slice(0,3).toUpperCase()}</span></div>
+                    <div>{formatSpread(ge.odds.spread_home)} <span className="text-muted-foreground text-[10px]">{ge.homeTeamMatched.slice(0,3).toUpperCase()}</span></div>
                   </TableCell>
                   <TableCell className="text-xs text-center font-mono">
                     {ge.simSpread.toFixed(1)}
