@@ -205,7 +205,7 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
       const simAwayWinPct = result.team2WinPct;
 
       // Edge calculations
-      const spreadEdge = row.spread_home != null ? -(simSpread - row.spread_home) : 0;
+      const spreadEdge = row.spread_home != null ? (row.spread_home - simSpread) : 0;
       const totalEdge = row.total != null ? simTotal - row.total : 0;
 
       let mlEdgeHome = 0;
@@ -222,6 +222,7 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
       // Determine best edge
       const edgeCandidates = [
         { type: "Spread", value: spreadEdge, pick: spreadEdge > 0 ? `${homeMatched} ${formatSpread(row.spread_home)}` : `${awayMatched} ${formatSpread(row.spread_away)}` },
+
         { type: "Total", value: totalEdge, pick: totalEdge > 0 ? `Over ${row.total}` : `Under ${row.total}` },
         { type: "ML", value: mlEdgeHome, pick: `${homeMatched} ML` },
         { type: "ML", value: mlEdgeAway, pick: `${awayMatched} ML` },
@@ -324,7 +325,8 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
                     <div className="text-[10px] text-muted-foreground">{time}</div>
                   </TableCell>
                   <TableCell className="text-xs text-center font-mono">
-                    {formatSpread(ge.odds.spread_home)}
+                    <div>{formatSpread(ge.odds.spread_away)} <span className="text-muted-foreground text-[10px]">{ge.awayTeamMatched.slice(0,3).toUpperCase()}</span></div>
+                    <div>{formatSpread(ge.odds.spread_home)} <span className="text-muted-foreground text-[10px]">{ge.homeTeamMatched.slice(0,3).toUpperCase()}</span></div>
                   </TableCell>
                   <TableCell className="text-xs text-center font-mono">
                     {ge.simSpread.toFixed(1)}
