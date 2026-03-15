@@ -114,19 +114,10 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Determine fetch window based on time of day
-    // Only 9 PM ET (UTC 2) and 10:30 PM ET (UTC 3:30) runs include tomorrow's games
-    const utcHour = now.getUTCHours();
-    const includeTomorrow = utcHour >= 2 && utcHour < 5;
-    // UTC 2-4 = ET 9PM-11PM (evening runs, include tomorrow)
-    // All other times = today's games only
-
+    // Always fetch props for games up to ~2 days out so every run
+    // (including daytime refreshes) preserves next-day lines.
     const cutoff = new Date(now);
-    if (includeTomorrow) {
-      cutoff.setUTCDate(cutoff.getUTCDate() + 2);
-    } else {
-      cutoff.setUTCDate(cutoff.getUTCDate() + 1);
-    }
+    cutoff.setUTCDate(cutoff.getUTCDate() + 2);
     cutoff.setUTCHours(23, 59, 59, 999);
 
     const eventsToFetch = eventIds.filter((id: string) => {
