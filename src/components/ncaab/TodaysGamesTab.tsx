@@ -90,17 +90,28 @@ function matchScore(apiName: string, datasetName: string): number {
 
   if (apiCore === dsCore) return 90;
 
-  // Full dataset name must appear in API name (e.g. "San Diego St" in "San Diego State Aztecs")
   // Expand common abbreviations for comparison
   const apiExpanded = api.replace(/\bst\b/g, "state").replace(/\bu\b/g, "university");
   const dsExpanded = ds.replace(/\bst\b/g, "state").replace(/\bu\b/g, "university");
+
+  // Directional qualifiers — these fundamentally change the school identity
+  const DIRECTIONAL = ["north", "south", "east", "west", "central", "southern", "northern", "eastern", "western"];
+  const apiWords = apiExpanded.split(" ");
+  const dsWords = dsExpanded.split(" ");
+  const apiDirs = apiWords.filter(w => DIRECTIONAL.includes(w));
+  const dsDirs = dsWords.filter(w => DIRECTIONAL.includes(w));
+
+  // If one has a directional qualifier the other doesn't (or different ones), reject the match
+  // e.g. "South Florida" should NOT match "Florida"
+  const dirMatch = apiDirs.length === dsDirs.length && apiDirs.every((d, i) => d === dsDirs[i]);
+  if (!dirMatch && (apiDirs.length > 0 || dsDirs.length > 0)) return 0;
 
   if (apiExpanded.includes(dsExpanded) || dsExpanded.includes(apiExpanded)) return 80;
   if (apiExpanded.includes(dsCore) || dsCore.includes(apiExpanded)) return 70;
 
   // Core-to-core inclusion (but penalize short cores to avoid "NC" matching everything)
   if (apiCore.length >= 4 && dsCore.length >= 4) {
-    if (apiCore.includes(dsCore)) return 60 + dsCore.length; // longer match = higher score
+    if (apiCore.includes(dsCore)) return 60 + dsCore.length;
     if (dsCore.includes(apiCore)) return 60 + apiCore.length;
   }
 
