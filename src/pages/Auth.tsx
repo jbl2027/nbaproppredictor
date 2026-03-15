@@ -85,6 +85,8 @@ export default function Auth() {
     setLoading(false);
   };
 
+  const title = mode === "signup" ? "Sign Up" : mode === "forgot" ? "Reset Password" : mode === "reset" ? "New Password" : "Log In";
+
   return (
     <>
       <div className="noise-overlay" />
@@ -94,40 +96,58 @@ export default function Auth() {
         <div className="w-full max-w-md">
           <div className="flex items-center justify-center gap-3 mb-8">
             <img src={logo} alt="Logo" className="w-11 h-11 rounded-lg" />
-            <h1 className="font-serif text-4xl gradient-title">{isSignUp ? "Sign Up" : "Log In"}</h1>
+            <h1 className="font-serif text-4xl gradient-title">{title}</h1>
           </div>
 
-          {plan !== 'free' && (
+          {plan !== 'free' && mode === 'login' && (
             <div className="text-center mb-4 text-sm text-text3">
               Selected plan: <span className="text-foreground font-medium capitalize">{plan}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-7 space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-text2 mb-1.5">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
-              />
-            </div>
+            {mode === "reset" ? (
+              <div>
+                <label className="block text-xs font-medium text-text2 mb-1.5">New Password</label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  minLength={6}
+                  className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
+                />
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs font-medium text-text2 mb-1.5">Email</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
+                  />
+                </div>
 
-            <div>
-              <label className="block text-xs font-medium text-text2 mb-1.5">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
-              />
-            </div>
+                {mode !== "forgot" && (
+                  <div>
+                    <label className="block text-xs font-medium text-text2 mb-1.5">Password</label>
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      minLength={6}
+                      className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10"
+                    />
+                  </div>
+                )}
+              </>
+            )}
 
-            {isSignUp && (
+            {mode === "signup" && (
               <div className="space-y-3">
                 <div className="bg-surface2 border border-border rounded-[10px] p-4 max-h-48 overflow-y-auto text-xs text-text3 leading-relaxed space-y-2">
                   <p className="font-semibold text-foreground">By creating an account and using the platform, you acknowledge and agree to the following:</p>
@@ -150,18 +170,28 @@ export default function Auth() {
 
             <button
               type="submit"
-              disabled={loading || (isSignUp && !agreed)}
+              disabled={loading || (mode === "signup" && !agreed)}
               className="w-full py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(200,80%,35%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)] disabled:opacity-40"
             >
-              {loading ? "..." : isSignUp ? "Sign Up" : "Sign In"}
+              {loading ? "..." : mode === "signup" ? "Sign Up" : mode === "forgot" ? "Send Reset Link" : mode === "reset" ? "Update Password" : "Sign In"}
             </button>
+
+            {mode === "login" && (
+              <button
+                type="button"
+                onClick={() => setMode("forgot")}
+                className="w-full text-sm text-text3 hover:text-foreground transition-colors bg-transparent border-none cursor-pointer"
+              >
+                Forgot your password?
+              </button>
+            )}
 
             <button
               type="button"
-              onClick={() => setIsSignUp(!isSignUp)}
+              onClick={() => setMode(mode === "signup" ? "login" : mode === "forgot" ? "login" : "signup")}
               className="w-full text-sm text-text3 hover:text-foreground transition-colors bg-transparent border-none cursor-pointer"
             >
-              {isSignUp ? "Already have an account? Sign in" : "Need an account? Sign up"}
+              {mode === "signup" ? "Already have an account? Sign in" : mode === "forgot" ? "Back to sign in" : "Need an account? Sign up"}
             </button>
           </form>
         </div>
