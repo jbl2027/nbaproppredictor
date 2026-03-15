@@ -1,19 +1,32 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { TIERS } from "@/lib/subscription";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
 
+type AuthMode = "login" | "signup" | "forgot" | "reset";
+
 export default function Auth() {
   const [searchParams] = useSearchParams();
   const plan = searchParams.get("plan") || "free";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isSignUp, setIsSignUp] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [mode, setMode] = useState<AuthMode>("login");
   const [loading, setLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const navigate = useNavigate();
+
+  // Listen for PASSWORD_RECOVERY event (user clicked reset link in email)
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setMode("reset");
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   const redirectAfterAuth = async () => {
     if (plan === 'pro' || plan === 'premium') {
