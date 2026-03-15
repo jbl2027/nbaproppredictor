@@ -16,6 +16,21 @@ function tierFromProduct(productId: string): string {
   return 'free';
 }
 
+// Paginated user lookup by email
+async function findUserByEmail(supabase: any, email: string) {
+  let page = 1;
+  const perPage = 1000;
+  while (true) {
+    const { data: { users }, error } = await supabase.auth.admin.listUsers({ page, perPage });
+    if (error) { logStep("listUsers error", { error: error.message }); return null; }
+    const user = users?.find((u: any) => u.email === email);
+    if (user) return user;
+    if (!users || users.length < perPage) break;
+    page++;
+  }
+  return null;
+}
+
 serve(async (req) => {
   const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
   const supabase = createClient(
@@ -28,7 +43,6 @@ serve(async (req) => {
     const body = await req.text();
     const sig = req.headers.get("stripe-signature");
     
-    // If STRIPE_WEBHOOK_SECRET is set, verify signature; otherwise accept raw
     const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
     let event: Stripe.Event;
     
@@ -48,7 +62,6 @@ serve(async (req) => {
       const subscription = event.data.object as Stripe.Subscription;
       const customerId = subscription.customer as string;
 
-      // Look up customer email from Stripe
       const customer = await stripe.customers.retrieve(customerId);
       if (customer.deleted || !('email' in customer) || !customer.email) {
         logStep("Customer deleted or no email", { customerId });
@@ -58,16 +71,13 @@ serve(async (req) => {
       const email = customer.email;
       logStep("Customer email", { email, customerId });
 
-      // Find user in Supabase by email
-      const { data: users } = await supabase.auth.admin.listUsers();
-      const user = users?.users?.find(u => u.email === email);
+      const user = await findUserByEmail(supabase, email);
       if (!user) {
         logStep("No Supabase user found for email", { email });
         return new Response(JSON.stringify({ received: true }), { status: 200 });
       }
 
       if (event.type === 'customer.subscription.deleted') {
-        // Only downgrade if this user has a stripe_customer_id (not manually granted)
         const { data: existingSub } = await supabase
           .from('user_subscriptions')
           .select('stripe_customer_id')
@@ -88,7 +98,6 @@ serve(async (req) => {
           logStep("Skipping delete for manually granted sub", { userId: user.id });
         }
       } else {
-        // Created or updated
         const productId = subscription.items.data[0]?.price?.product as string;
         const tier = tierFromProduct(productId);
         const endRaw = subscription.current_period_end;
