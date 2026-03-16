@@ -25,22 +25,21 @@ export function useDailyProps() {
     queryFn: async (): Promise<{ props: DailyProp[]; lastUpdated: string | null }> => {
       const now = new Date().toISOString();
 
-      // Read player props directly from cache table — only future games
-      const { data: props, error } = await supabase
-        .from("daily_props")
-        .select("*")
-        .eq("prop_type", "player_prop")
-        .gt("commence_time", now)
-        .order("commence_time", { ascending: true });
+      const [{ data: props, error }, { data: latest }] = await Promise.all([
+        supabase
+          .from("daily_props")
+          .select("*")
+          .eq("prop_type", "player_prop")
+          .gt("commence_time", now)
+          .order("commence_time", { ascending: true }),
+        supabase
+          .from("daily_props")
+          .select("fetched_at")
+          .order("fetched_at", { ascending: false })
+          .limit(1),
+      ]);
 
       if (error) throw error;
-
-      // Get last fetched timestamp
-      const { data: latest } = await supabase
-        .from("daily_props")
-        .select("fetched_at")
-        .order("fetched_at", { ascending: false })
-        .limit(1);
 
       const lastUpdated = latest?.[0]?.fetched_at ?? null;
 
@@ -49,7 +48,10 @@ export function useDailyProps() {
         lastUpdated,
       };
     },
-    staleTime: 2 * 60 * 1000, // 2 min
+    staleTime: 60 * 1000,
+    refetchInterval: 60 * 1000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 }
