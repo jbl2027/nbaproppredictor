@@ -157,6 +157,23 @@ export default function Auth() {
 
             {mode === "signup" && (
               <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-text2 mb-1.5">How did you hear about us? <span className="text-text3 font-normal">(optional)</span></label>
+                  <select
+                    value={referralSource}
+                    onChange={(e) => setReferralSource(e.target.value)}
+                    className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground text-sm outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 appearance-none cursor-pointer"
+                  >
+                    <option value="">Select one...</option>
+                    <option value="Reddit">Reddit</option>
+                    <option value="X">X</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="Google">Google</option>
+                    <option value="Facebook">Facebook</option>
+                    <option value="Friends/Family">Friends/Family</option>
+                  </select>
+                </div>
+
                 <div className="bg-surface2 border border-border rounded-[10px] p-4 max-h-48 overflow-y-auto text-xs text-text3 leading-relaxed space-y-2">
                   <p className="font-semibold text-foreground">By creating an account and using the platform, you acknowledge and agree to the following:</p>
                   <p>The Platform provides statistical projections, probability estimates, simulations, and analytical tools for informational, educational, and entertainment purposes only. Nothing on this Platform constitutes gambling advice, betting advice, financial advice, legal advice, or investment advice.</p>
