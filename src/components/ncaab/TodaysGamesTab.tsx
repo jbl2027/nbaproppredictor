@@ -168,6 +168,7 @@ function getConfidence(absEdge: number): { label: string; color: string } {
 }
 
 export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTeams, teamDataMap, isPremium }: TodaysGamesTabProps) {
+  const navigate = useNavigate();
   const [odds, setOdds] = useState<OddsRow[]>([]);
   const [loading, setLoading] = useState(true);
 
