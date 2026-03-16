@@ -16,6 +16,7 @@ export default function Auth() {
   const [mode, setMode] = useState<AuthMode>("login");
   const [loading, setLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [referralSource, setReferralSource] = useState("");
   const navigate = useNavigate();
 
   // Listen for PASSWORD_RECOVERY event (user clicked reset link in email)
