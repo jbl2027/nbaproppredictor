@@ -185,29 +185,29 @@ export function TournamentTab({ teamResults, fourFactors, gameLogs, availableTea
       {/* Bracket View */}
       {view === "bracket" && (
         <div>
-          {!optimalBracket && !tourneyResults ? (
+          {!optimalBracket ? (
             <div className="text-center py-10 text-muted-foreground">
               <div className="text-4xl mb-3">🏆</div>
-              <div className="font-mono text-[13px]">Run "Simulate Tournament" or "Optimal Bracket" first</div>
+              <div className="font-mono text-[13px]">Run "Optimal Bracket" first to see the visual bracket</div>
               <button onClick={() => setView("setup")} className="mt-3 px-6 py-2.5 bg-card border border-border rounded-xl font-mono text-xs cursor-pointer text-foreground">Go to Setup</button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              {optimalBracket && (
-                <div className="text-center mb-6">
-                  <div className="text-[10px] text-muted-foreground font-mono tracking-widest mb-1.5">PREDICTED CHAMPION</div>
-                  <div className="inline-block px-8 py-3 rounded-xl bg-yellow-500/10 border-2 border-yellow-500">
-                    <span className="text-2xl font-extrabold font-mono text-yellow-400">🏆 {optimalBracket.champion}</span>
-                  </div>
-                  {optimalBracket.championship?.length === 2 && (
-                    <div className="font-mono text-xs text-muted-foreground mt-2">
-                      Championship: {optimalBracket.championship[0]} vs {optimalBracket.championship[1]}
-                    </div>
-                  )}
+            <div>
+              {/* Champion */}
+              <div className="text-center mb-6">
+                <div className="text-[10px] text-muted-foreground font-mono tracking-widest mb-1.5">PREDICTED CHAMPION</div>
+                <div className="inline-block px-8 py-3 rounded-xl bg-yellow-500/10 border-2 border-yellow-500">
+                  <span className="text-2xl font-extrabold font-mono text-yellow-400">🏆 {optimalBracket.champion}</span>
                 </div>
-              )}
+                {optimalBracket.championship?.length === 2 && (
+                  <div className="font-mono text-xs text-muted-foreground mt-2">
+                    Championship: {optimalBracket.championship[0]} vs {optimalBracket.championship[1]}
+                  </div>
+                )}
+              </div>
 
-              {optimalBracket?.finalFour && (
+              {/* Final Four */}
+              {optimalBracket.finalFour && (
                 <div className="mb-6">
                   <div className="text-[10px] text-muted-foreground font-mono tracking-widest text-center mb-2.5">FINAL FOUR</div>
                   <div className="flex justify-center gap-2">
@@ -220,59 +220,40 @@ export function TournamentTab({ teamResults, fourFactors, gameLogs, availableTea
                 </div>
               )}
 
+              {/* Each region as a visual bracket like conference tournaments */}
               <div className="grid grid-cols-2 gap-4">
                 {Object.keys(bracket.regions).map(region => {
-                  const seeds = bracket.regions[region];
-                  const ob = optimalBracket?.regions?.[region];
-                  const tr = tourneyResults;
-                  const r64Winners = ob?.r64?.map(g => g.winner) || [];
-                  const r32Winners = ob?.r32?.map(g => g.winner) || [];
-                  const s16Winners = ob?.s16?.map(g => g.winner) || [];
-                  const e8Winner = ob?.e8 || "";
+                  const ob = optimalBracket.regions?.[region];
+                  if (!ob) return null;
+
+                  const rounds = [
+                    { name: "R64", matchups: ob.r64 || [] },
+                    { name: "R32", matchups: ob.r32 || [] },
+                    { name: "S16", matchups: ob.s16 || [] },
+                    { name: "E8", matchups: [{ t1: ob.s16?.[0]?.winner || "", t2: ob.s16?.[1]?.winner || "", winner: ob.e8, pct: 0 }] },
+                  ];
 
                   return (
-                    <NCAABCard key={region} className="p-3 overflow-hidden">
-                      <div className="font-mono text-xs font-bold text-accent mb-2.5 tracking-wide flex justify-between items-center">
+                    <NCAABCard key={region} className="p-4 overflow-x-auto">
+                      <div className="font-mono text-xs font-bold text-accent mb-3 tracking-wide flex justify-between items-center">
                         <span>{region.toUpperCase()}</span>
-                        {e8Winner && <span className="text-[10px] text-yellow-400 font-bold">→ {e8Winner}</span>}
+                        {ob.e8 && <span className="text-[10px] text-yellow-400 font-bold">→ {ob.e8}</span>}
                       </div>
-                      <div className="flex gap-1 text-[9px] font-mono">
-                        {/* R64 */}
-                        <div className="flex flex-col gap-0.5 shrink-0">
-                          <div className="text-[7px] text-muted-foreground text-center mb-0.5 tracking-wide">R64</div>
-                          {SEED_MATCHUPS.map(([a, b], idx) => (
-                            <div key={idx} className="mb-px">
-                              <BracketSlot name={seeds[a]} seed={a + 1} isWinner={r64Winners[idx] === seeds[a]} champPct={tr?.[seeds[a]]?.champPct} />
-                              <BracketSlot name={seeds[b]} seed={b + 1} isWinner={r64Winners[idx] === seeds[b]} champPct={tr?.[seeds[b]]?.champPct} />
-                            </div>
-                          ))}
-                        </div>
-                        {/* R32 */}
-                        <div className="flex flex-col justify-around shrink-0">
-                          <div className="text-[7px] text-muted-foreground text-center mb-0.5 tracking-wide">R32</div>
-                          {[0, 1, 2, 3].map(idx => (
-                            <div key={idx} className="mb-1">
-                              <BracketSlot name={r64Winners[idx * 2]} isWinner={r32Winners[idx] === r64Winners[idx * 2]} compact />
-                              <BracketSlot name={r64Winners[idx * 2 + 1]} isWinner={r32Winners[idx] === r64Winners[idx * 2 + 1]} compact />
-                            </div>
-                          ))}
-                        </div>
-                        {/* S16 */}
-                        <div className="flex flex-col justify-around shrink-0">
-                          <div className="text-[7px] text-muted-foreground text-center mb-0.5 tracking-wide">S16</div>
-                          {[0, 1].map(idx => (
-                            <div key={idx} className="mb-2">
-                              <BracketSlot name={r32Winners[idx * 2]} isWinner={s16Winners[idx] === r32Winners[idx * 2]} compact />
-                              <BracketSlot name={r32Winners[idx * 2 + 1]} isWinner={s16Winners[idx] === r32Winners[idx * 2 + 1]} compact />
-                            </div>
-                          ))}
-                        </div>
-                        {/* E8 */}
-                        <div className="flex flex-col justify-center shrink-0">
-                          <div className="text-[7px] text-muted-foreground text-center mb-0.5 tracking-wide">E8</div>
-                          <BracketSlot name={s16Winners[0]} isWinner={e8Winner === s16Winners[0]} compact />
-                          <BracketSlot name={s16Winners[1]} isWinner={e8Winner === s16Winners[1]} compact />
-                        </div>
+                      <div className="flex gap-1 text-[9px] font-mono min-w-fit">
+                        {rounds.map((round, rIdx) => (
+                          <div key={rIdx} className="flex flex-col shrink-0" style={{ justifyContent: rIdx === 0 ? "flex-start" : "space-around" }}>
+                            <div className="text-[7px] text-muted-foreground text-center mb-1 tracking-wide">{round.name}</div>
+                            {round.matchups.map((m, mIdx) => (
+                              <div key={mIdx} className="mb-1">
+                                <BracketSlot name={m.t1} isWinner={m.winner === m.t1} compact />
+                                <BracketSlot name={m.t2} isWinner={m.winner === m.t2} compact />
+                                {m.pct && m.pct > 0 && m.pct < 1 && (
+                                  <div className="text-[6px] text-muted-foreground text-center">{(m.pct * 100).toFixed(0)}%</div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ))}
                       </div>
                     </NCAABCard>
                   );
