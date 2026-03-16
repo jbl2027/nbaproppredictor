@@ -14,10 +14,33 @@ interface Props {
 
 const SEED_MATCHUPS: [number, number][] = [[0,15],[7,8],[4,11],[3,12],[5,10],[2,13],[6,9],[1,14]];
 
+const DEFAULT_BRACKET: TourneyBracket = {
+  regions: {
+    East: [
+      "Duke", "Connecticut", "Michigan St.", "Kansas", "St. John's", "Louisville",
+      "UCLA", "Ohio St.", "TCU", "UCF", "South Florida", "Northern Iowa",
+      "Cal Baptist", "North Dakota St.", "Furman", "Siena"
+    ],
+    South: [
+      "Florida", "Houston", "Illinois", "Nebraska", "Vanderbilt", "North Carolina",
+      "Saint Mary's", "Clemson", "Iowa", "Texas A&M", "VCU", "McNeese St.",
+      "Troy", "Penn", "Idaho", "Lehigh"
+    ],
+    West: [
+      "Arizona", "Purdue", "Gonzaga", "Arkansas", "Wisconsin", "BYU",
+      "Miami", "Villanova", "Utah St.", "Missouri", "Texas", "High Point",
+      "Hawaii", "Kennesaw St.", "Queens", "LIU"
+    ],
+    Midwest: [
+      "Michigan", "Iowa St.", "Virginia", "Alabama", "Texas Tech", "Tennessee",
+      "Kentucky", "Georgia", "Saint Louis", "Santa Clara", "SMU", "Akron",
+      "Hofstra", "Wright St.", "Tennessee St.", "UMBC"
+    ]
+  }
+};
+
 export function TournamentTab({ teamResults, fourFactors, gameLogs, availableTeams, teamDataMap }: Props) {
-  const [bracket, setBracket] = useState<TourneyBracket>({
-    regions: { East: Array(16).fill(""), West: Array(16).fill(""), South: Array(16).fill(""), Midwest: Array(16).fill("") }
-  });
+  const [bracket, setBracket] = useState<TourneyBracket>(DEFAULT_BRACKET);
   const [tourneySims, setTourneySims] = useState(5000);
   const [tourneyResults, setTourneyResults] = useState<Record<string, TourneyProbabilities> | null>(null);
   const [tourneyRunning, setTourneyRunning] = useState(false);
