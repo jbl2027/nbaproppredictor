@@ -4,11 +4,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from "sonner";
 
 const OPTIONS = [
-  "Google Search",
-  "Instagram",
   "Reddit",
+  "X",
+  "Instagram",
+  "Google",
   "Facebook",
-  "Friends or Family",
+  "Friends/Family",
   "Other",
 ];
 
