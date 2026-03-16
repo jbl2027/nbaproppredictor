@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { runSimulation, getTeamData } from "@/lib/ncaab/simulation";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
+import { Lock } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import type { TeamData } from "@/lib/ncaab/types";
 
 interface TodaysGamesTabProps {
