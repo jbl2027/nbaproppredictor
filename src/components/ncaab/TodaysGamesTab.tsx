@@ -351,55 +351,67 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
             </TableRow>
           </TableHeader>
           <TableBody>
-            {gameEdges.map((ge) => {
+            {gameEdges.map((ge, idx) => {
               const time = new Date(ge.odds.commence_time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
               const conf = getConfidence(Math.abs(ge.bestEdge.value));
+              const isLocked = !isPremium && idx > 0;
 
               return (
-                <TableRow key={ge.odds.event_id} className="border-border">
-                  <TableCell className="text-xs">
+                <TableRow
+                  key={ge.odds.event_id}
+                  className={`border-border ${isLocked ? 'relative cursor-pointer' : ''}`}
+                  onClick={isLocked ? () => navigate('/pricing') : undefined}
+                >
+                  <TableCell className={`text-xs ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div className="font-medium text-foreground">{ge.awayTeamMatched}</div>
                     <div className="text-muted-foreground">@ {ge.homeTeamMatched}</div>
                     <div className="text-[10px] text-muted-foreground">{time}</div>
                   </TableCell>
-                  <TableCell className="text-xs text-center font-mono">
+                  <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div>{formatSpread(ge.odds.spread_away)} <span className="text-muted-foreground text-[10px]">{ge.awayTeamMatched.slice(0,3).toUpperCase()}</span></div>
                     <div>{formatSpread(ge.odds.spread_home)} <span className="text-muted-foreground text-[10px]">{ge.homeTeamMatched.slice(0,3).toUpperCase()}</span></div>
                   </TableCell>
-                  <TableCell className="text-xs text-center font-mono">
+                  <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     {ge.simSpread.toFixed(1)}
                   </TableCell>
-                  <TableCell className={`text-xs text-center font-mono ${getEdgeColor(ge.spreadEdge)}`}>
+                  <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''} ${!isLocked ? getEdgeColor(ge.spreadEdge) : ''}`}>
                     {ge.spreadEdge > 0 ? "+" : ""}{ge.spreadEdge.toFixed(1)}
                   </TableCell>
-                  <TableCell className="text-xs text-center font-mono">
+                  <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     {ge.odds.total?.toFixed(1) ?? "—"}
                   </TableCell>
-                  <TableCell className="text-xs text-center font-mono">
+                  <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     {ge.simTotal.toFixed(1)}
                   </TableCell>
-                  <TableCell className={`text-xs text-center font-mono ${getEdgeColor(ge.totalEdge)}`}>
+                  <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''} ${!isLocked ? getEdgeColor(ge.totalEdge) : ''}`}>
                     {ge.totalEdge > 0 ? "+" : ""}{ge.totalEdge.toFixed(1)}
                   </TableCell>
-                  <TableCell className="text-xs text-center font-mono">
+                  <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div>{formatML(ge.odds.away_ml)}</div>
                     <div>{formatML(ge.odds.home_ml)}</div>
                   </TableCell>
-                  <TableCell className="text-xs text-center font-mono">
+                  <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div>{(ge.simAwayWinPct * 100).toFixed(0)}%</div>
                     <div>{(ge.simHomeWinPct * 100).toFixed(0)}%</div>
                   </TableCell>
-                  <TableCell className="text-xs text-center">
+                  <TableCell className={`text-xs text-center ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div className="font-medium text-foreground">{ge.bestEdge.pick}</div>
                     <div className={`text-[10px] ${getEdgeColor(ge.bestEdge.value)}`}>
                       {ge.bestEdge.type} · {ge.bestEdge.value > 0 ? "+" : ""}{ge.bestEdge.value.toFixed(1)}
                     </div>
                   </TableCell>
-                  <TableCell className="text-xs text-center">
+                  <TableCell className={`text-xs text-center ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] border ${conf.color}`}>
                       {conf.label}
                     </span>
                   </TableCell>
+                  {isLocked && (
+                    <td className="absolute inset-0 flex items-center justify-center bg-card/60 backdrop-blur-[1px]">
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <Lock size={12} /> Upgrade to Premium
+                      </span>
+                    </td>
+                  )}
                 </TableRow>
               );
             })}
