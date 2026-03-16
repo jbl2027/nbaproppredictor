@@ -38,6 +38,33 @@ Deno.serve(async (req) => {
 
     const now = new Date();
 
+    // Parse request body to check if this is a retry call
+    let isRetry = false;
+    try {
+      const body = await req.json();
+      isRetry = body?.source === "cron-retry";
+    } catch { /* no body or not JSON */ }
+
+    // If this is a retry, check if data was already refreshed recently (within 10 min)
+    if (isRetry) {
+      const { data: latest } = await supabase
+        .from("daily_props")
+        .select("fetched_at")
+        .order("fetched_at", { ascending: false })
+        .limit(1);
+
+      if (latest?.[0]?.fetched_at) {
+        const lastFetched = new Date(latest[0].fetched_at);
+        const minutesAgo = (now.getTime() - lastFetched.getTime()) / 60000;
+        if (minutesAgo < 10) {
+          return new Response(
+            JSON.stringify({ success: true, message: "Data already fresh, skipping retry", lastFetched: latest[0].fetched_at }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
+    }
+
     // 1. Get upcoming events
     const eventsRes = await fetch(
       `${ODDS_API_BASE}/events?apiKey=${oddsApiKey}&dateFormat=iso`
