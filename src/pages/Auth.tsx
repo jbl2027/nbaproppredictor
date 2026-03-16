@@ -67,12 +67,19 @@ export default function Auth() {
         setMode("login");
         navigate("/");
       } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
+        // Save optional referral source
+        if (referralSource && signUpData.user) {
+          await supabase.from("referral_sources").insert({
+            user_id: signUpData.user.id,
+            source: referralSource,
+          });
+        }
         toast.success("Check your email to verify your account!");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
