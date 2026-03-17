@@ -31,10 +31,10 @@ Deno.serve(async (req) => {
 
     // Filter to games starting within the next 24 hours
     const now = new Date();
-    const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const cutoff = new Date(now.getTime() + 48 * 60 * 60 * 1000);
     const todayEvents = events.filter((e: any) => {
       const start = new Date(e.commence_time);
-      return start >= now && start <= tomorrow;
+      return start >= now && start <= cutoff;
     });
 
     if (todayEvents.length === 0) {
