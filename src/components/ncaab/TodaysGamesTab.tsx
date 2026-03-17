@@ -67,7 +67,7 @@ const MASCOT_WORDS = new Set([
   "rebels", "commodores", "gamecocks", "hokies", "yellow", "jackets",
   "gaels", "friars", "pirates", "bruins", "trojans", "bison", "flyers",
   "explorers", "musketeers", "shockers", "billikens", "red", "storm",
-  "peacocks", "leopards", "saints", "greyhounds", "dukes",
+  "peacocks", "leopards", "saints", "greyhounds", "dukes", "revolutionaries", "redbirds",
 ]);
 
 function stripMascots(name: string): string {
