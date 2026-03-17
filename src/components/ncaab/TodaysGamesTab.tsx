@@ -78,6 +78,30 @@ function stripMascots(name: string): string {
     .trim();
 }
 
+// Well-known abbreviation mappings for NCAAB teams
+const TEAM_ABBREVS: Record<string, string[]> = {
+  "gw": ["george washington"],
+  "gwu": ["george washington"],
+  "smu": ["southern methodist"],
+  "lsu": ["louisiana state"],
+  "usc": ["southern california"],
+  "ucf": ["central florida"],
+  "vcu": ["virginia commonwealth"],
+  "utep": ["texas el paso"],
+  "utsa": ["texas san antonio"],
+  "etsu": ["east tennessee st", "east tennessee state"],
+  "mtsu": ["middle tennessee", "middle tennessee st"],
+  "fiu": ["florida international"],
+  "fau": ["florida atlantic"],
+  "byu": ["brigham young"],
+  "tcu": ["texas christian"],
+  "uab": ["alabama birmingham"],
+  "unc": ["north carolina"],
+  "ole miss": ["mississippi"],
+  "umass": ["massachusetts"],
+  "uconn": ["connecticut"],
+};
+
 // Score how well an API name matches a dataset team name (higher = better, 0 = no match)
 function matchScore(apiName: string, datasetName: string): number {
   const api = normTeam(apiName);
@@ -92,6 +116,20 @@ function matchScore(apiName: string, datasetName: string): number {
 
   if (apiCore === dsCore) return 90;
 
+  // Check abbreviation mappings
+  for (const [abbr, expansions] of Object.entries(TEAM_ABBREVS)) {
+    if (apiCore === abbr) {
+      for (const exp of expansions) {
+        if (dsCore === exp || dsCore.includes(exp) || exp.includes(dsCore)) return 85;
+      }
+    }
+    if (dsCore === abbr) {
+      for (const exp of expansions) {
+        if (apiCore === exp || apiCore.includes(exp) || exp.includes(apiCore)) return 85;
+      }
+    }
+  }
+
   // Expand common abbreviations for comparison
   const apiExpanded = api.replace(/\bst\b/g, "state").replace(/\bu\b/g, "university");
   const dsExpanded = ds.replace(/\bst\b/g, "state").replace(/\bu\b/g, "university");
@@ -104,9 +142,18 @@ function matchScore(apiName: string, datasetName: string): number {
   const dsDirs = dsWords.filter(w => DIRECTIONAL.includes(w));
 
   // If one has a directional qualifier the other doesn't (or different ones), reject the match
-  // e.g. "South Florida" should NOT match "Florida"
   const dirMatch = apiDirs.length === dsDirs.length && apiDirs.every((d, i) => d === dsDirs[i]);
   if (!dirMatch && (apiDirs.length > 0 || dsDirs.length > 0)) return 0;
+
+  // "State" suffix awareness — "Oklahoma St" should NOT match "Oklahoma"
+  const apiCoreExpanded = stripMascots(apiExpanded);
+  const dsCoreExpanded = stripMascots(dsExpanded);
+  const apiHasState = apiCoreExpanded.includes("state");
+  const dsHasState = dsCoreExpanded.includes("state");
+  if (apiHasState !== dsHasState) {
+    // One has "state" and the other doesn't — reject
+    return 0;
+  }
 
   if (apiExpanded.includes(dsExpanded) || dsExpanded.includes(apiExpanded)) return 80;
   if (apiExpanded.includes(dsCore) || dsCore.includes(apiExpanded)) return 70;
