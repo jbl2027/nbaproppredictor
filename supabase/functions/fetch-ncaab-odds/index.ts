@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
 
     if (todayEvents.length === 0) {
       return new Response(
-        JSON.stringify({ message: "No NCAAB games in the next 24 hours", count: 0 }),
+        JSON.stringify({ message: "No NCAAB games in the next 48 hours", count: 0 }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
