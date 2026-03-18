@@ -305,11 +305,11 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
         edgeCandidates.push({ type: "Total", value: Math.abs(totalEdge), pick: `Under ${row.total}` });
       }
 
-      // Only include ML with positive edge (sim sees more value than market)
-      if (mlEdgeHome > 0) {
+      // Only include ML with positive edge AND odds no higher than +150 (avoid risky underdogs)
+      if (mlEdgeHome > 0 && row.home_ml != null && row.home_ml <= 150) {
         edgeCandidates.push({ type: "ML", value: mlEdgeHome, pick: `${homeMatched} ML` });
       }
-      if (mlEdgeAway > 0) {
+      if (mlEdgeAway > 0 && row.away_ml != null && row.away_ml <= 150) {
         edgeCandidates.push({ type: "ML", value: mlEdgeAway, pick: `${awayMatched} ML` });
       }
 
