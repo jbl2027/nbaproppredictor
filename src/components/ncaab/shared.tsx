@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 export function NCAABCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
