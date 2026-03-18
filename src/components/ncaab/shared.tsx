@@ -137,18 +137,56 @@ export function ProgressBar({ progress, colorClass = "bg-accent" }: { progress: 
   );
 }
 
-export function TeamSelect({ value, onChange, teams, placeholder = "Select..." }: {
+export function TeamSelect({ value, onChange, teams, placeholder = "Search team..." }: {
   value: string; onChange: (v: string) => void; teams: string[]; placeholder?: string;
 }) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+
+  const filtered = query
+    ? teams.filter(t => t.toLowerCase().includes(query.toLowerCase()))
+    : teams;
+
   return (
-    <select
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      className="w-full bg-card border border-border rounded-xl px-4 py-3.5 text-foreground font-mono text-sm outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/20"
-    >
-      <option value="">{placeholder}</option>
-      {teams.map(t => <option key={t} value={t}>{t}</option>)}
-    </select>
+    <div className="relative">
+      <input
+        type="text"
+        value={open ? query : value || ""}
+        onChange={e => {
+          setQuery(e.target.value);
+          if (!open) setOpen(true);
+        }}
+        onFocus={() => {
+          setOpen(true);
+          setQuery(value || "");
+        }}
+        onBlur={() => {
+          // Delay to allow click on option
+          setTimeout(() => setOpen(false), 150);
+        }}
+        placeholder={placeholder}
+        className="w-full bg-card border border-border rounded-xl px-4 py-3.5 text-foreground font-mono text-sm outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/20"
+      />
+      {open && filtered.length > 0 && (
+        <div className="absolute z-50 mt-1 w-full max-h-52 overflow-y-auto bg-card border border-border rounded-xl shadow-lg">
+          {filtered.map(t => (
+            <button
+              key={t}
+              type="button"
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => {
+                onChange(t);
+                setQuery("");
+                setOpen(false);
+              }}
+              className={`w-full text-left px-4 py-2.5 text-sm font-mono transition-colors hover:bg-muted ${t === value ? 'text-primary font-semibold' : 'text-foreground'}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
