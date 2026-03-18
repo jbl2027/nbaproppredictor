@@ -9,6 +9,7 @@ import NBAPage from "./pages/NBA";
 import Landing from "./pages/Landing";
 import Pricing from "./pages/Pricing";
 import NCAAB from "./pages/NCAAB";
+import MLB from "./pages/MLB";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicOrAuthRoute } from "./components/PublicOrAuthRoute";
