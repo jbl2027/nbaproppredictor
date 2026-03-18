@@ -35,6 +35,7 @@ const App = () => (
             <Route path="/" element={<PublicOrAuthRoute publicElement={<Landing />} authElement={<NBAPage />} />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+            <Route path="/mlb" element={<ProtectedRoute><MLB /></ProtectedRoute>} />
             <Route path="/ncaab" element={<ProtectedRoute><NCAAB /></ProtectedRoute>} />
             <Route path="/pricing" element={<ProtectedRoute><Pricing /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
