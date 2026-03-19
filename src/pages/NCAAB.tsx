@@ -21,6 +21,12 @@ export default function NCAAB() {
   const [fourFactors, setFourFactors] = useState<Record<string, any>[] | null>(null);
   const [gameLogs, setGameLogs] = useState<Record<string, any>[] | null>(null);
   const [activeTab, setActiveTab] = useState<NCAABTab>("todays-games");
+  const [matchupTeams, setMatchupTeams] = useState<{ team1: string; team2: string } | null>(null);
+
+  const handleSelectMatchup = (homeTeam: string, awayTeam: string) => {
+    setMatchupTeams({ team1: homeTeam, team2: awayTeam });
+    setActiveTab("matchup");
+  };
   const [loadingData, setLoadingData] = useState(true);
 
   // Load data from database on mount
