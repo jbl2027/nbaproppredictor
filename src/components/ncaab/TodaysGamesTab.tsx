@@ -13,6 +13,7 @@ interface TodaysGamesTabProps {
   availableTeams: string[];
   teamDataMap: Record<string, TeamData>;
   isPremium: boolean;
+  onSelectMatchup?: (homeTeam: string, awayTeam: string) => void;
 }
 
 interface OddsRow {
@@ -214,7 +215,7 @@ function getConfidence(absEdge: number): { label: string; color: string } {
   return { label: "Low", color: "bg-muted text-muted-foreground border-border" };
 }
 
-export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTeams, teamDataMap, isPremium }: TodaysGamesTabProps) {
+export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTeams, teamDataMap, isPremium, onSelectMatchup }: TodaysGamesTabProps) {
   const navigate = useNavigate();
   const [odds, setOdds] = useState<OddsRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -406,8 +407,8 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
               return (
                 <TableRow
                   key={ge.odds.event_id}
-                  className={`border-border ${isLocked ? 'relative cursor-pointer' : ''}`}
-                  onClick={isLocked ? () => navigate('/pricing') : undefined}
+                  className={`border-border cursor-pointer hover:bg-muted/50 transition-colors ${isLocked ? 'relative' : ''}`}
+                  onClick={isLocked ? () => navigate('/pricing') : () => onSelectMatchup?.(ge.homeTeamMatched, ge.awayTeamMatched)}
                 >
                   <TableCell className={`text-xs ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div className="font-medium text-foreground">{ge.awayTeamMatched}</div>

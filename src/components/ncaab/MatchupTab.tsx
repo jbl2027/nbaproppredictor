@@ -14,6 +14,8 @@ interface Props {
   gameLogs: Record<string, any>[] | null;
   availableTeams: string[];
   isPremium: boolean;
+  initialTeam1?: string;
+  initialTeam2?: string;
 }
 
 function NCAABUpgradeModal({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -55,9 +57,9 @@ function NCAABUpgradeModal({ open, onOpenChange }: { open: boolean; onOpenChange
   );
 }
 
-export function MatchupTab({ teamResults, fourFactors, gameLogs, availableTeams, isPremium }: Props) {
-  const [team1, setTeam1] = useState("");
-  const [team2, setTeam2] = useState("");
+export function MatchupTab({ teamResults, fourFactors, gameLogs, availableTeams, isPremium, initialTeam1, initialTeam2 }: Props) {
+  const [team1, setTeam1] = useState(initialTeam1 || "");
+  const [team2, setTeam2] = useState(initialTeam2 || "");
   const [simCount, setSimCount] = useState(10000);
   const [isRunning, setIsRunning] = useState(false);
   const [simResult, setSimResult] = useState<(SimulationResult & { team1Name: string; team2Name: string }) | null>(null);
