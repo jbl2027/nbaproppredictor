@@ -407,8 +407,8 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
               return (
                 <TableRow
                   key={ge.odds.event_id}
-                  className={`border-border ${isLocked ? 'relative cursor-pointer' : ''}`}
-                  onClick={isLocked ? () => navigate('/pricing') : undefined}
+                  className={`border-border cursor-pointer hover:bg-muted/50 transition-colors ${isLocked ? 'relative' : ''}`}
+                  onClick={isLocked ? () => navigate('/pricing') : () => onSelectMatchup?.(ge.homeTeamMatched, ge.awayTeamMatched)}
                 >
                   <TableCell className={`text-xs ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div className="font-medium text-foreground">{ge.awayTeamMatched}</div>
