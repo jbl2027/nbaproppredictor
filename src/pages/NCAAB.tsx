@@ -150,7 +150,7 @@ export default function NCAAB() {
 
             {/* Tab content */}
             {activeTab === "todays-games" &&
-          <TodaysGamesTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} isPremium={isPremium} />
+          <TodaysGamesTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} teamDataMap={teamDataMap} isPremium={isPremium} onSelectMatchup={handleSelectMatchup} />
           }
             {activeTab === "matchup" &&
           <MatchupTab teamResults={teamResults} fourFactors={fourFactors} gameLogs={gameLogs} availableTeams={availableTeams} isPremium={isPremium} />
