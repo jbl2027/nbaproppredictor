@@ -70,7 +70,7 @@ export default function NCAAB() {
   const big12Config = useMemo(() => createBig12Config(teamDataMap), [teamDataMap]);
 
   const tabs: {label: string;key: NCAABTab;}[] = [
-  { label: "Today's Games", key: "todays-games" },
+  { label: "Upcoming Games", key: "todays-games" },
   { label: "Matchup", key: "matchup" },
   { label: "Tournament", key: "tournament" },
   { label: "ACC", key: "acc" },
