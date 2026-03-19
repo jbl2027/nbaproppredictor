@@ -14,6 +14,8 @@ interface Props {
   gameLogs: Record<string, any>[] | null;
   availableTeams: string[];
   isPremium: boolean;
+  initialTeam1?: string;
+  initialTeam2?: string;
 }
 
 function NCAABUpgradeModal({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
