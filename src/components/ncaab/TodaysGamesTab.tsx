@@ -372,7 +372,7 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-serif text-lg gradient-title">Today's Games</h2>
+          <h2 className="font-serif text-lg gradient-title">Upcoming Games</h2>
           <p className="text-xs text-muted-foreground">{gameEdges.length} games matched · Sorted by edge strength</p>
         </div>
         <span className="text-[10px] text-muted-foreground bg-muted px-2 py-1 rounded-md">
