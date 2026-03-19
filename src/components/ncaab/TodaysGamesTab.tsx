@@ -215,7 +215,7 @@ function getConfidence(absEdge: number): { label: string; color: string } {
   return { label: "Low", color: "bg-muted text-muted-foreground border-border" };
 }
 
-export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTeams, teamDataMap, isPremium }: TodaysGamesTabProps) {
+export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTeams, teamDataMap, isPremium, onSelectMatchup }: TodaysGamesTabProps) {
   const navigate = useNavigate();
   const [odds, setOdds] = useState<OddsRow[]>([]);
   const [loading, setLoading] = useState(true);
