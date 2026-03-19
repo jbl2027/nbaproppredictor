@@ -13,6 +13,7 @@ interface TodaysGamesTabProps {
   availableTeams: string[];
   teamDataMap: Record<string, TeamData>;
   isPremium: boolean;
+  onSelectMatchup?: (homeTeam: string, awayTeam: string) => void;
 }
 
 interface OddsRow {
