@@ -56,6 +56,15 @@ function americanToImpliedProb(odds: number): number {
     : 100 / (odds + 100);
 }
 
+/** Devig using multiplicative (normalization) method — removes the vig from both sides */
+function devigProb(pickOdds: number, otherSideOdds: number): number {
+  const rawPick = americanToImpliedProb(pickOdds);
+  const rawOther = americanToImpliedProb(otherSideOdds);
+  const total = rawPick + rawOther;
+  if (total <= 0) return rawPick;
+  return rawPick / total;
+}
+
 function americanToDecimal(odds: number): number {
   if (odds === 0) return 0;
   return odds < 0 ? 1 + 100 / Math.abs(odds) : 1 + odds / 100;
@@ -85,14 +94,25 @@ function getPickOdds(row: BestBetRow): number | null {
   return row.direction === "OVER" ? row.overOdds : row.underOdds;
 }
 
+function getOtherSideOdds(row: BestBetRow): number | null {
+  return row.direction === "OVER" ? row.underOdds : row.overOdds;
+}
+
 function getModelProb(row: BestBetRow): number {
   return row.direction === "OVER" ? row.overProb : row.underProb;
 }
 
-function calcEV(modelProb: number, bookOddsAmerican: number | null): number | null {
-  if (bookOddsAmerican == null || bookOddsAmerican === 0) return null;
-  const decimalPayout = americanToDecimal(bookOddsAmerican);
-  return (modelProb * decimalPayout - 1) * 100;
+function getDeviggedProb(row: BestBetRow): number | null {
+  const pick = getPickOdds(row);
+  const other = getOtherSideOdds(row);
+  if (pick == null || other == null || pick === 0 || other === 0) return null;
+  return devigProb(pick, other);
+}
+
+function calcEV(modelProb: number, deviggedProb: number | null): number | null {
+  if (deviggedProb == null || deviggedProb <= 0) return null;
+  // EV = (modelProb / deviggedProb - 1) * 100
+  return (modelProb / deviggedProb - 1) * 100;
 }
 
 export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tier = 'free' }: Props) {
@@ -138,8 +158,8 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
       case "stat": cmp = a.stat.localeCompare(b.stat); break;
       case "player": cmp = a.playerName.localeCompare(b.playerName); break;
       case "ev": {
-        const evA = calcEV(getModelProb(a), getPickOdds(a)) ?? -999;
-        const evB = calcEV(getModelProb(b), getPickOdds(b)) ?? -999;
+        const evA = calcEV(getModelProb(a), getDeviggedProb(a)) ?? -999;
+        const evB = calcEV(getModelProb(b), getDeviggedProb(b)) ?? -999;
         cmp = evB - evA;
         break;
       }
@@ -220,7 +240,7 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
                   <>
                     <TableHead className="text-right whitespace-nowrap">Fair Odds</TableHead>
                     <TableHead className="text-right whitespace-nowrap">Book Odds</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Book Impl.</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">No-Vig Impl.</TableHead>
                     <SortHeader label="EV%" sk="ev" className="text-right" />
                   </>
                 )}
@@ -235,8 +255,9 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
 
                 const modelProb = getModelProb(row);
                 const pickOdds = getPickOdds(row);
-                const ev = calcEV(modelProb, pickOdds);
-                const bookImplied = pickOdds != null ? americanToImpliedProb(pickOdds) : null;
+                const deviggedProb = getDeviggedProb(row);
+                const ev = calcEV(modelProb, deviggedProb);
+                const bookImplied = deviggedProb;
 
                 const fairOddsDisplay = oddsFormat === "american"
                   ? formatAmerican(probToAmerican(modelProb))
