@@ -255,8 +255,9 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
 
                 const modelProb = getModelProb(row);
                 const pickOdds = getPickOdds(row);
-                const ev = calcEV(modelProb, pickOdds);
-                const bookImplied = pickOdds != null ? americanToImpliedProb(pickOdds) : null;
+                const deviggedProb = getDeviggedProb(row);
+                const ev = calcEV(modelProb, deviggedProb);
+                const bookImplied = deviggedProb;
 
                 const fairOddsDisplay = oddsFormat === "american"
                   ? formatAmerican(probToAmerican(modelProb))
