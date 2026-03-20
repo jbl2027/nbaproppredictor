@@ -151,10 +151,13 @@ function matchScore(apiName: string, datasetName: string): number {
   const dsCoreExpanded = stripMascots(dsExpanded);
   const apiHasState = apiCoreExpanded.includes("state");
   const dsHasState = dsCoreExpanded.includes("state");
-  if (apiHasState !== dsHasState) {
-    // One has "state" and the other doesn't — reject
-    return 0;
-  }
+  if (apiHasState !== dsHasState) return 0;
+
+  // Qualifier awareness — "Texas Tech" should NOT match "Texas", etc.
+  const QUALIFIERS = ["tech", "a&m", "am"];
+  const apiHasQual = QUALIFIERS.some(q => apiCoreExpanded.split(" ").includes(q));
+  const dsHasQual = QUALIFIERS.some(q => dsCoreExpanded.split(" ").includes(q));
+  if (apiHasQual !== dsHasQual) return 0;
 
   if (apiExpanded.includes(dsExpanded) || dsExpanded.includes(apiExpanded)) return 80;
   if (apiExpanded.includes(dsCore) || dsCore.includes(apiExpanded)) return 70;
