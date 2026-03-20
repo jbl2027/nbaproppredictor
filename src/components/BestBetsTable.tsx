@@ -94,14 +94,25 @@ function getPickOdds(row: BestBetRow): number | null {
   return row.direction === "OVER" ? row.overOdds : row.underOdds;
 }
 
+function getOtherSideOdds(row: BestBetRow): number | null {
+  return row.direction === "OVER" ? row.underOdds : row.overOdds;
+}
+
 function getModelProb(row: BestBetRow): number {
   return row.direction === "OVER" ? row.overProb : row.underProb;
 }
 
-function calcEV(modelProb: number, bookOddsAmerican: number | null): number | null {
-  if (bookOddsAmerican == null || bookOddsAmerican === 0) return null;
-  const decimalPayout = americanToDecimal(bookOddsAmerican);
-  return (modelProb * decimalPayout - 1) * 100;
+function getDeviggedProb(row: BestBetRow): number | null {
+  const pick = getPickOdds(row);
+  const other = getOtherSideOdds(row);
+  if (pick == null || other == null || pick === 0 || other === 0) return null;
+  return devigProb(pick, other);
+}
+
+function calcEV(modelProb: number, deviggedProb: number | null): number | null {
+  if (deviggedProb == null || deviggedProb <= 0) return null;
+  // EV = (modelProb / deviggedProb - 1) * 100
+  return (modelProb / deviggedProb - 1) * 100;
 }
 
 export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tier = 'free' }: Props) {
