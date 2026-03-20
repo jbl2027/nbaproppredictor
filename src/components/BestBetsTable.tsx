@@ -158,8 +158,8 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
       case "stat": cmp = a.stat.localeCompare(b.stat); break;
       case "player": cmp = a.playerName.localeCompare(b.playerName); break;
       case "ev": {
-        const evA = calcEV(getModelProb(a), getPickOdds(a)) ?? -999;
-        const evB = calcEV(getModelProb(b), getPickOdds(b)) ?? -999;
+        const evA = calcEV(getModelProb(a), getDeviggedProb(a)) ?? -999;
+        const evB = calcEV(getModelProb(b), getDeviggedProb(b)) ?? -999;
         cmp = evB - evA;
         break;
       }
