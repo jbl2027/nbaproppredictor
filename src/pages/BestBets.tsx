@@ -82,6 +82,7 @@ const BestBets = () => {
           edge: simResult.edge, edgePct: Math.abs(simResult.edge) / Math.max(prop.line, 1),
           overProb: simResult.overProb, underProb: simResult.underProb, confidence: simResult.confidence,
           direction: simResult.direction, spread: playerSpread ?? null, total: prop.total, opponent,
+          overOdds: prop.over_odds, underOdds: prop.under_odds,
         });
       } catch { /* skip */ }
     }
