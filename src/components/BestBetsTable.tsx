@@ -240,7 +240,7 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
                   <>
                     <TableHead className="text-right whitespace-nowrap">Fair Odds</TableHead>
                     <TableHead className="text-right whitespace-nowrap">Book Odds</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Book Impl.</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">No-Vig Impl.</TableHead>
                     <SortHeader label="EV%" sk="ev" className="text-right" />
                   </>
                 )}
