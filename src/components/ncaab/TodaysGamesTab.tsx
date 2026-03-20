@@ -400,7 +400,9 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
           </TableHeader>
           <TableBody>
             {gameEdges.map((ge, idx) => {
-              const time = new Date(ge.odds.commence_time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+              const gameDate = new Date(ge.odds.commence_time);
+              const time = gameDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+              const date = gameDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
               const conf = getConfidence(Math.abs(ge.bestEdge.value));
               const isLocked = !isPremium && idx > 0;
 
@@ -413,7 +415,7 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
                   <TableCell className={`text-xs ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div className="font-medium text-foreground">{ge.awayTeamMatched}</div>
                     <div className="text-muted-foreground">@ {ge.homeTeamMatched}</div>
-                    <div className="text-[10px] text-muted-foreground">{time}</div>
+                    <div className="text-[10px] text-muted-foreground">{date} · {time}</div>
                   </TableCell>
                   <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div>{formatSpread(ge.odds.spread_away)} <span className="text-muted-foreground text-[10px]">{ge.awayTeamMatched.slice(0,3).toUpperCase()}</span></div>
