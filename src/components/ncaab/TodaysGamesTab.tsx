@@ -117,16 +117,16 @@ function matchScore(apiName: string, datasetName: string): number {
 
   if (apiCore === dsCore) return 90;
 
-  // Check abbreviation mappings
+  // Check abbreviation mappings (exact match only to avoid "connecticut" matching "central connecticut")
   for (const [abbr, expansions] of Object.entries(TEAM_ABBREVS)) {
     if (apiCore === abbr) {
       for (const exp of expansions) {
-        if (dsCore === exp || dsCore.includes(exp) || exp.includes(dsCore)) return 85;
+        if (dsCore === exp) return 85;
       }
     }
     if (dsCore === abbr) {
       for (const exp of expansions) {
-        if (apiCore === exp || apiCore.includes(exp) || exp.includes(apiCore)) return 85;
+        if (apiCore === exp) return 85;
       }
     }
   }
