@@ -1,29 +1,50 @@
 
 
-## Simulation Engine Tuning — 7 Changes
+# +EV Mode for Best Bets
 
-All changes are in `src/lib/simulation.ts`. No other files affected.
+## Overview
+Add a toggle switch labeled "+EV Mode" to the Best Bets page. When enabled, the table gains four new columns (Fair Odds, Book Odds, Book Implied Prob, EV%) and re-sorts by EV descending. A small toggle lets users switch between American and Decimal odds format.
 
-### Change 1: Dial back injury minute boost
-- **Lines 123-128**: Lower absorption rates to 0.50 / 0.35 / 0.18
-- **Lines 193-196**: Cap playerShare at 4 instead of 6
-- **Line 257**: Discount boost to 75% effectiveness: `estMins + injuryBoostMins * 0.75`
+## Data Available
+The `daily_props` table already stores `over_odds` and `under_odds` (sportsbook odds in American format). These are fetched but not currently passed to the table — no new API calls needed.
 
-### Change 2: Shrink projection toward betting line
-- After line 302 (`projectedStat = Math.max(projectedStat, 0)`), insert line-shrinkage block using adaptive shrink factor (12-20% blend toward line, scaling with disagreement)
+## Changes
 
-### Change 3: More weight to recent games
-- **Line 277**: Change denominator from `+ 10` to `+ 20` in Bayesian blend
+### 1. Extend `BestBetRow` type (`BestBetsTable.tsx`)
+Add two new fields:
+- `overOdds: number | null` — sportsbook American odds for over
+- `underOdds: number | null` — sportsbook American odds for under
 
-### Change 4: Widen opponent defense range
-- **Line 299**: Change clamp from `(0.85, 1.15)` to `(0.78, 1.18)`
+### 2. Pass odds through in both data sources
+In `src/pages/BestBets.tsx` and `src/components/nba/BestBetsContent.tsx`, when building the `results` array, include `prop.over_odds` and `prop.under_odds` in each `BestBetRow`.
 
-### Change 5: Scale uncertainty floor by stat magnitude
-- **Line 310**: Replace flat `0.5` floor with magnitude-proportional floor (`statMagnitude * 0.04`)
+### 3. Add +EV Mode UI and columns (`BestBetsTable.tsx`)
+- Add `evMode` boolean state and an American/Decimal odds format toggle
+- Add helper functions:
+  - `probToAmericanOdds(prob)` — converts probability to fair American odds
+  - `probToDecimalOdds(prob)` — converts probability to decimal odds
+  - `americanToImpliedProb(odds)` — converts American sportsbook odds to implied probability
+  - `americanToDecimal(odds)` — converts American to decimal
+  - `calcEV(modelProb, bookOdds)` — computes EV% = (modelProb × decimalPayout - 1) × 100
+- When `evMode` is on:
+  - Show 4 extra columns after "Prob": **Fair Odds**, **Book Odds**, **Book Impl.**, **EV%**
+  - Fair Odds = model probability converted to American (or Decimal) odds for the pick direction
+  - Book Odds = the sportsbook over/under odds (matching pick direction) in American or Decimal
+  - Book Impl. = sportsbook odds converted to implied probability %
+  - EV% = (modelProb / bookImpliedProb - 1) × 100, colored green when positive
+  - Default sort changes to EV% descending
+- The switch sits in the filter bar area (or above the table for free users)
 
-### Change 6: Inflate uncertainty when model disagrees with line
-- Before line 316 (`const NUM_SIMS`), insert edge-ratio-based std inflation block
+### 4. Props update
+Add `evMode` and `oddsFormat` as props or keep them internal to `BestBetsTable`. Since the toggle lives visually near the table, keeping state internal to the table component is cleanest — but the toggle UI should also appear for the BestBets page version. Both `BestBets.tsx` and `BestBetsContent.tsx` already render `BestBetsTable`, so the toggle can live inside the table component itself (above the table, below filters).
 
-### Change 7: Redefine confidence tiers
-- **Lines 349-362**: Replace edge-based confidence with consistency-based logic using `seasonRecentAgreement` and `signalStrength`
+## Technical Details
+
+**Odds conversion formulas:**
+- Prob → American: if prob > 0.5 → `-(prob / (1 - prob)) × 100`, else → `((1 - prob) / prob) × 100`
+- American → Implied: if negative → `|odds| / (|odds| + 100)`, if positive → `100 / (odds + 100)`
+- American → Decimal: if negative → `1 + 100 / |odds|`, if positive → `1 + odds / 100`
+- EV% = `(modelProb × decimalPayout - 1) × 100`
+
+**Sort behavior:** When +EV mode is active, default sort key becomes "ev" descending. Users can still click other column headers.
 
