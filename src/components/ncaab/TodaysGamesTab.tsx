@@ -415,7 +415,7 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
                   <TableCell className={`text-xs ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div className="font-medium text-foreground">{ge.awayTeamMatched}</div>
                     <div className="text-muted-foreground">@ {ge.homeTeamMatched}</div>
-                    <div className="text-[10px] text-muted-foreground">{time}</div>
+                    <div className="text-[10px] text-muted-foreground">{date} · {time}</div>
                   </TableCell>
                   <TableCell className={`text-xs text-center font-mono ${isLocked ? 'blur-[5px] select-none' : ''}`}>
                     <div>{formatSpread(ge.odds.spread_away)} <span className="text-muted-foreground text-[10px]">{ge.awayTeamMatched.slice(0,3).toUpperCase()}</span></div>
