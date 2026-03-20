@@ -400,7 +400,9 @@ export function TodaysGamesTab({ teamResults, fourFactors, gameLogs, availableTe
           </TableHeader>
           <TableBody>
             {gameEdges.map((ge, idx) => {
-              const time = new Date(ge.odds.commence_time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+              const gameDate = new Date(ge.odds.commence_time);
+              const time = gameDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+              const date = gameDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
               const conf = getConfidence(Math.abs(ge.bestEdge.value));
               const isLocked = !isPremium && idx > 0;
 
