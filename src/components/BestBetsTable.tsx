@@ -56,6 +56,15 @@ function americanToImpliedProb(odds: number): number {
     : 100 / (odds + 100);
 }
 
+/** Devig using multiplicative (normalization) method — removes the vig from both sides */
+function devigProb(pickOdds: number, otherSideOdds: number): number {
+  const rawPick = americanToImpliedProb(pickOdds);
+  const rawOther = americanToImpliedProb(otherSideOdds);
+  const total = rawPick + rawOther;
+  if (total <= 0) return rawPick;
+  return rawPick / total;
+}
+
 function americanToDecimal(odds: number): number {
   if (odds === 0) return 0;
   return odds < 0 ? 1 + 100 / Math.abs(odds) : 1 + odds / 100;
