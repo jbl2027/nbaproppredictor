@@ -98,6 +98,30 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_results: {
+        Row: {
+          created_at: string
+          file_path: string
+          id: string
+          result_date: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          file_path: string
+          id?: string
+          result_date?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_path?: string
+          id?: string
+          result_date?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
       game_data: {
         Row: {
           created_at: string

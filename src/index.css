@@ -138,3 +138,33 @@
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
+/* Results HTML embed styling */
+.results-html-content {
+  color: hsl(var(--foreground));
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.results-html-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+.results-html-content th,
+.results-html-content td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid hsl(var(--border));
+  text-align: left;
+}
+.results-html-content th {
+  background: hsl(var(--muted));
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: hsl(var(--muted-foreground));
+}
+.results-html-content img {
+  max-width: 100%;
+  border-radius: 0.5rem;
+}

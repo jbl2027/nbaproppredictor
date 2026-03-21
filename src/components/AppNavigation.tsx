@@ -5,6 +5,7 @@ const tabs = [
   { label: "NBA", path: "/" },
   { label: "NCAAB", path: "/ncaab" },
   { label: "Pricing", path: "/pricing" },
+  { label: "Results", path: "/results" },
 ];
 
 export function AppNavigation() {
