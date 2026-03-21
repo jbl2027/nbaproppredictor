@@ -67,18 +67,15 @@ export default function Auth() {
         setMode("login");
         navigate("/");
       } else if (mode === "signup") {
-        const { data: signUpData, error } = await supabase.auth.signUp({
+        const { error } = await supabase.auth.signUp({
           email,
           password,
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
-        // Save optional referral source
-        if (referralSource && signUpData.user) {
-          await supabase.from("referral_sources").insert({
-            user_id: signUpData.user.id,
-            source: referralSource,
-          });
+        // Save referral source to localStorage so it can be inserted after email confirmation
+        if (referralSource) {
+          localStorage.setItem("pending_referral_source", referralSource);
         }
         toast.success("Check your email to verify your account!");
       } else {
