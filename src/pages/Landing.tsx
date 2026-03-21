@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { PricingCards } from "@/components/PricingCards";
 import { FaqSection } from "@/components/FaqSection";
 import type { SubscriptionTier } from "@/lib/subscription";
@@ -31,6 +31,26 @@ export default function Landing() {
         </div>
 
         <PricingCards onSelectPlan={handleSelect} />
+
+        {/* Results CTA */}
+        <div className="max-w-xl mx-auto mt-12 text-center">
+          <div className="bg-card border border-border rounded-2xl p-8">
+            <div className="text-2xl mb-3">📈</div>
+            <h2 className="font-serif text-xl mb-2 text-foreground">
+              Want more info?
+            </h2>
+            <p className="text-text3 text-sm mb-5">
+              See how our model performs daily with transparent, tracked results.
+            </p>
+            <Link
+              to="/auth"
+              className="inline-block px-6 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground tracking-wide transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.3)]"
+            >
+              See our recent results →
+            </Link>
+          </div>
+        </div>
+
         <FaqSection />
       </div>
     </>

@@ -343,6 +343,9 @@ export default function Admin() {
 
         {/* NCAAB Data tab */}
         {activeTab === "ncaab" && <AdminNCAABDataTab />}
+
+        {/* Results tab */}
+        {activeTab === "results" && <AdminResultsTab />}
       </div>
     </>
   );

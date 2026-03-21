@@ -39,6 +39,7 @@ const App = () => (
             <Route path="/mlb" element={<ProtectedRoute><MLB /></ProtectedRoute>} />
             <Route path="/ncaab" element={<ProtectedRoute><NCAAB /></ProtectedRoute>} />
             <Route path="/pricing" element={<ProtectedRoute><Pricing /></ProtectedRoute>} />
+            <Route path="/results" element={<ProtectedRoute><Results /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
