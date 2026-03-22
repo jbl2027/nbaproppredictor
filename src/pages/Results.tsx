@@ -98,6 +98,51 @@ export default function Results() {
               </p>
             </div>
           )}
+
+          {/* Permanent win rate & profitability info */}
+          <div className="bg-card border border-border rounded-2xl p-6 mt-8">
+            <h2 className="font-serif text-xl md:text-2xl text-foreground mb-4 flex items-center gap-2">
+              📊 Understanding Win Rate & Profitability
+            </h2>
+
+            <p className="text-text3 text-sm mb-4">
+              <span className="font-semibold text-foreground">Break-even win rate at -110 odds:</span>{" "}
+              You need to hit 52.4% of bets just to break even. Anything above this is profitable long-term.
+            </p>
+
+            <h3 className="text-foreground font-semibold text-sm mb-3 flex items-center gap-2">
+              💰 1,000 Bets @ $20 per Bet (-110 odds)
+            </h3>
+
+            <div className="grid gap-2 mb-5">
+              {[
+                { wr: "53%", profit: "+$200", units: "+10 units", roi: "+1.0%" },
+                { wr: "55%", profit: "+$1,000", units: "+50 units", roi: "+5.0%" },
+                { wr: "57%", profit: "+$2,800", units: "+140 units", roi: "+14.0%" },
+                { wr: "59%", profit: "+$4,600", units: "+230 units", roi: "+23.0%" },
+                { wr: "60%", profit: "+$5,400", units: "+270 units", roi: "+27.0%" },
+              ].map((row) => (
+                <div
+                  key={row.wr}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-muted/40 rounded-lg px-4 py-2 text-sm"
+                >
+                  <span className="font-semibold text-foreground w-24">{row.wr} Win Rate</span>
+                  <span className="text-green-400">Profit: {row.profit}</span>
+                  <span className="text-text3">|</span>
+                  <span className="text-text3">{row.units}</span>
+                  <span className="text-text3">|</span>
+                  <span className="text-text3">ROI: {row.roi}</span>
+                </div>
+              ))}
+            </div>
+
+            <h3 className="text-foreground font-semibold text-sm mb-2 flex items-center gap-2">
+              🧠 Key Takeaway
+            </h3>
+            <p className="text-text3 text-sm">
+              Small edges compound fast. Even a 1–2% edge above breakeven turns into meaningful profit over volume — that's the entire game.
+            </p>
+          </div>
         </div>
       </div>
     </>
