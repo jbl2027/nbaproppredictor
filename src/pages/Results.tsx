@@ -81,11 +81,6 @@ export default function Results() {
             </div>
           ) : htmlContent ? (
             <div className="bg-card border border-border rounded-2xl p-6 overflow-x-auto">
-              {resultDate && (
-                <div className="text-xs font-bold uppercase tracking-widest text-text3 mb-4">
-                  Results for {resultDate}
-                </div>
-              )}
               <div
                 className="results-html-content"
                 dangerouslySetInnerHTML={{ __html: htmlContent }}
