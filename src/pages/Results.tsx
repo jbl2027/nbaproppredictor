@@ -142,7 +142,7 @@ export default function Results() {
                 performance data from our model's picks.
               </p>
             </div>
-          )
+          )}
         </div>
       </div>
     </>
