@@ -75,32 +75,8 @@ export default function Results() {
             Daily performance tracking of our model's picks
           </p>
 
-          {loading ? (
-            <div className="flex justify-center py-20">
-              <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin" />
-            </div>
-          ) : htmlContent ? (
-            <div className="bg-card border border-border rounded-2xl p-6 overflow-x-auto">
-              <div
-                className="results-html-content"
-                dangerouslySetInnerHTML={{ __html: htmlContent }}
-              />
-            </div>
-          ) : (
-            <div className="bg-card border border-border rounded-2xl p-12 text-center">
-              <div className="text-3xl mb-3">📊</div>
-              <h2 className="font-serif text-xl mb-2 text-foreground">
-                Recent results coming soon
-              </h2>
-              <p className="text-text3 text-sm max-w-md mx-auto">
-                We're compiling today's results. Check back soon for updated
-                performance data from our model's picks.
-              </p>
-            </div>
-          )}
-
           {/* Permanent win rate & profitability info */}
-          <div className="bg-card border border-border rounded-2xl p-6 mt-8">
+          <div className="bg-card border border-border rounded-2xl p-6 mb-8">
             <h2 className="font-serif text-xl md:text-2xl text-foreground mb-4 flex items-center gap-2">
               📊 Understanding Win Rate & Profitability
             </h2>
@@ -143,6 +119,30 @@ export default function Results() {
               Small edges compound fast. Even a 1–2% edge above breakeven turns into meaningful profit over volume — that's the entire game.
             </p>
           </div>
+
+          {loading ? (
+            <div className="flex justify-center py-20">
+              <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : htmlContent ? (
+            <div className="bg-card border border-border rounded-2xl p-6 overflow-x-auto">
+              <div
+                className="results-html-content"
+                dangerouslySetInnerHTML={{ __html: htmlContent }}
+              />
+            </div>
+          ) : (
+            <div className="bg-card border border-border rounded-2xl p-12 text-center">
+              <div className="text-3xl mb-3">📊</div>
+              <h2 className="font-serif text-xl mb-2 text-foreground">
+                Recent results coming soon
+              </h2>
+              <p className="text-text3 text-sm max-w-md mx-auto">
+                We're compiling today's results. Check back soon for updated
+                performance data from our model's picks.
+              </p>
+            </div>
+          )
         </div>
       </div>
     </>
