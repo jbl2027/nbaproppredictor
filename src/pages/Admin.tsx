@@ -10,6 +10,7 @@ import { AdminExclusionsTab } from "@/components/AdminExclusionsTab";
 import { AdminReferralsTab } from "@/components/AdminReferralsTab";
 import { AdminNCAABDataTab } from "@/components/AdminNCAABDataTab";
 import { AdminResultsTab } from "@/components/AdminResultsTab";
+import { AdminMLBDataTab } from "@/components/AdminMLBDataTab";
 
 type AppUser = { id: string; email?: string; created_at: string; last_sign_in_at?: string };
 
