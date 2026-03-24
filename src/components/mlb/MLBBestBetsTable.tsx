@@ -127,20 +127,6 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-4 px-1">
-        <div className="flex items-center gap-2">
-          <Switch checked={evMode} onCheckedChange={(v) => { setEvMode(v); if (v) setSortKey("ev"); else setSortKey("confidence"); setSortAsc(false); }} />
-          <span className="text-sm font-semibold text-text2">+EV Mode</span>
-        </div>
-        {evMode && (
-          <button
-            onClick={() => setOddsFormat(f => f === "american" ? "decimal" : "american")}
-            className="text-xs px-2.5 py-1 rounded-lg bg-secondary text-text2 hover:bg-secondary/80 transition-colors"
-          >
-            {oddsFormat === "american" ? "American" : "Decimal"}
-          </button>
-        )}
-      </div>
 
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
