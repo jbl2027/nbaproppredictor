@@ -1,0 +1,185 @@
+import { useMemo, useState } from "react";
+import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
+import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
+import { buildPrediction } from "@/lib/mlb/simulation";
+import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
+import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";
+
+function normalizeOddsTeamToAbbr(team: string): string {
+  if (TEAM_ALIASES[team]) return TEAM_ALIASES[team];
+  return normalizeTeam(team);
+}
+
+function formatGameDate(dateStr: string): string {
+  const d = new Date(dateStr);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const gameDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((gameDay.getTime() - today.getTime()) / 86400000);
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Tomorrow";
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+export default function MLBBestBetsContent() {
+  const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
+  const { data: teamBatting, isLoading: tbLoading } = useMLBTeamBatting();
+  const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
+  const { data: propsData, isLoading: propsLoading, error: propsError } = useMLBDailyProps();
+
+  const [statFilter, setStatFilter] = useState("");
+  const [confidenceFilter, setConfidenceFilter] = useState("");
+
+  const rows: MLBBestBetRow[] = useMemo(() => {
+    if (!pitcherData || !propsData?.props?.length) return [];
+
+    const pitcherNames = Object.keys(pitcherData);
+    const results: MLBBestBetRow[] = [];
+
+    for (const prop of propsData.props) {
+      if (!prop.pitcher_name || !prop.stat_type || prop.line == null) continue;
+
+      // Find pitcher in our data (fuzzy match)
+      const matchedName = pitcherNames.find(n =>
+        n.toLowerCase() === prop.pitcher_name!.toLowerCase() ||
+        n.toLowerCase().includes(prop.pitcher_name!.toLowerCase()) ||
+        prop.pitcher_name!.toLowerCase().includes(n.toLowerCase())
+      );
+      if (!matchedName) continue;
+
+      // Determine pitcher's team from their season data
+      const seasons = pitcherData[matchedName];
+      const latestSeason = [...seasons].sort((a, b) => b.season - a.season)[0];
+      const pitcherTeam = normalizeOddsTeamToAbbr(latestSeason?.team || "");
+
+      const homeAbbr = normalizeOddsTeamToAbbr(prop.home_team);
+      const awayAbbr = normalizeOddsTeamToAbbr(prop.away_team);
+      const oppTeam = pitcherTeam === homeAbbr ? awayAbbr : homeAbbr;
+
+      const pred = buildPrediction(matchedName, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs);
+      if (!pred) continue;
+
+      const isKProp = prop.stat_type === "pitcher_strikeouts";
+      const expected = isKProp ? pred.expectedK : pred.expectedH;
+      const overProbs = isKProp ? pred.kOverProbs : pred.hOverProbs;
+
+      // Find the closest line in our over probs
+      const lineVal = prop.line;
+      const closestLine = Object.keys(overProbs).map(Number).sort((a, b) => Math.abs(a - lineVal) - Math.abs(b - lineVal))[0];
+      const overProb = closestLine != null ? overProbs[closestLine] : 0.5;
+      const underProb = 1 - overProb;
+      const edge = expected - lineVal;
+      const direction: "OVER" | "UNDER" = edge >= 0 ? "OVER" : "UNDER";
+      const prob = direction === "OVER" ? overProb : underProb;
+
+      let confidence: "high" | "medium" | "low" = "low";
+      if (prob >= 0.65 && Math.abs(edge) >= 1.0) confidence = "high";
+      else if (prob >= 0.55 && Math.abs(edge) >= 0.5) confidence = "medium";
+
+      // Skip very extreme predictions
+      if (overProb >= 0.90 || underProb >= 0.90) continue;
+
+      results.push({
+        pitcherName: matchedName,
+        apiName: prop.pitcher_name || "",
+        game: `${prop.away_team} @ ${prop.home_team}`,
+        gameDate: formatGameDate(prop.commence_time),
+        stat: isKProp ? "strikeouts" : "hits_allowed",
+        line: lineVal,
+        projected: expected,
+        edge,
+        overProb,
+        underProb,
+        confidence,
+        direction,
+        overOdds: prop.over_odds,
+        underOdds: prop.under_odds,
+      });
+    }
+
+    const confOrder = { high: 3, medium: 2, low: 1 };
+    results.sort((a, b) => {
+      const c = confOrder[b.confidence] - confOrder[a.confidence];
+      if (c !== 0) return c;
+      return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
+    });
+    return results;
+  }, [pitcherData, teamBatting, gameLogs, propsData]);
+
+  const isLoading = pdLoading || tbLoading || glLoading || propsLoading;
+
+  if (isLoading) {
+    return (
+      <div className="text-center text-text3 py-20">
+        <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin mx-auto mb-2.5" />
+        Loading MLB data...
+      </div>
+    );
+  }
+
+  if (propsError) {
+    return (
+      <div className="bg-card border border-border rounded-2xl p-10 text-center">
+        <p className="text-nba-red mb-2">Failed to load prop lines</p>
+        <p className="text-text3 text-sm">{(propsError as Error).message}</p>
+      </div>
+    );
+  }
+
+  if (!pitcherData) {
+    return (
+      <div className="bg-card border border-border rounded-2xl p-10 text-center">
+        <p className="text-text2 mb-4">No pitcher data uploaded yet.</p>
+        <p className="text-text3 text-sm">Ask admin to upload pitcher stats CSV.</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="bg-card border border-border rounded-2xl p-5 mb-5">
+        <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">Filters</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
+            <select value={statFilter} onChange={(e) => setStatFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+              <option value="">All Stats</option>
+              <option value="strikeouts">Strikeouts</option>
+              <option value="hits_allowed">Hits Allowed</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-text2 mb-1.5">Confidence</label>
+            <select value={confidenceFilter} onChange={(e) => setConfidenceFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+              <option value="">All</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between mb-4 px-1">
+        <span className="text-text3 text-sm">
+          {rows.length} props analyzed
+          {propsData?.lastUpdated && (
+            <span className="text-text3/60 ml-2">
+              · updated {new Date(propsData.lastUpdated).toLocaleString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, month: "short", day: "numeric" })}
+            </span>
+          )}
+        </span>
+        {rows.length > 0 && <span className="text-text3 text-xs">{rows.filter(r => r.confidence === "high").length} high confidence</span>}
+      </div>
+
+      {rows.length === 0 && !propsData?.props?.length && (
+        <div className="bg-card border border-border rounded-2xl p-10 text-center mb-5">
+          <p className="text-text2 mb-2">No upcoming games with pitcher prop lines available</p>
+          <p className="text-text3 text-sm">Lines refresh at 9 AM, 5 PM, and 11 PM ET.</p>
+        </div>
+      )}
+
+      <MLBBestBetsTable rows={rows} statFilter={statFilter} confidenceFilter={confidenceFilter} />
+    </>
+  );
+}
