@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { buildPrediction } from "@/lib/mlb/simulation";
 import { TEAMS, TEAM_NAMES, normalizeTeam } from "@/lib/mlb/constants";
@@ -140,18 +140,25 @@ function PredictionCard({ pred, gameLogs }: { pred: MLBPrediction; gameLogs: Gam
   );
 }
 
-export default function MLBPredictorContent() {
+export interface MLBPredictorInitial {
+  pitcher: string;
+  pitcherTeam: string;
+  oppTeam: string;
+}
+
+export default function MLBPredictorContent({ initial }: { initial?: MLBPredictorInitial | null }) {
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting } = useMLBTeamBatting();
   const { data: gameLogs } = useMLBGameLogs();
 
-  const [pitcher, setPitcher] = useState("");
-  const [pitcherTeam, setPitcherTeam] = useState("BOS");
-  const [oppTeam, setOppTeam] = useState("NYY");
+  const [pitcher, setPitcher] = useState(initial?.pitcher || "");
+  const [pitcherTeam, setPitcherTeam] = useState(initial?.pitcherTeam || "BOS");
+  const [oppTeam, setOppTeam] = useState(initial?.oppTeam || "NYY");
   const [predictions, setPredictions] = useState<MLBPrediction[]>([]);
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSugg, setShowSugg] = useState(false);
+  const [autoRan, setAutoRan] = useState(false);
 
   const pitcherNames = useMemo(() => pitcherData ? Object.keys(pitcherData).sort() : [], [pitcherData]);
 
@@ -170,6 +177,20 @@ export default function MLBPredictorContent() {
     if (!pred) return setError(`"${pitcher}" not found in data.`);
     setPredictions(prev => [pred, ...prev]);
   };
+
+  // Auto-run prediction when navigated from best bets
+  useEffect(() => {
+    if (initial && pitcherData && !autoRan) {
+      setPitcher(initial.pitcher);
+      setPitcherTeam(initial.pitcherTeam);
+      setOppTeam(initial.oppTeam);
+      const pred = buildPrediction(initial.pitcher, initial.pitcherTeam, initial.oppTeam, "", pitcherData, teamBatting, gameLogs);
+      if (pred) {
+        setPredictions([pred]);
+        setAutoRan(true);
+      }
+    }
+  }, [initial, pitcherData, teamBatting, gameLogs, autoRan]);
 
   if (pdLoading) {
     return (

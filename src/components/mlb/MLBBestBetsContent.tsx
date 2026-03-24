@@ -21,7 +21,7 @@ function formatGameDate(dateStr: string): string {
   return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
-export default function MLBBestBetsContent() {
+export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: MLBBestBetRow) => void }) {
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting, isLoading: tbLoading } = useMLBTeamBatting();
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
@@ -94,6 +94,8 @@ export default function MLBBestBetsContent() {
         direction,
         overOdds: prop.over_odds,
         underOdds: prop.under_odds,
+        pitcherTeam,
+        oppTeam: oppTeam,
       });
     }
 
@@ -179,7 +181,7 @@ export default function MLBBestBetsContent() {
         </div>
       )}
 
-      <MLBBestBetsTable rows={rows} statFilter={statFilter} confidenceFilter={confidenceFilter} />
+      <MLBBestBetsTable rows={rows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} />
     </>
   );
 }

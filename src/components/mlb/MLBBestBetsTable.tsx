@@ -21,6 +21,8 @@ export interface MLBBestBetRow {
   direction: "OVER" | "UNDER";
   overOdds: number | null;
   underOdds: number | null;
+  pitcherTeam: string;
+  oppTeam: string;
 }
 
 const MLB_STAT_LABELS: Record<string, string> = {
@@ -57,6 +59,7 @@ interface Props {
   rows: MLBBestBetRow[];
   statFilter: string;
   confidenceFilter: string;
+  onRowClick?: (row: MLBBestBetRow) => void;
 }
 
 function getPickOdds(row: MLBBestBetRow) { return row.direction === "OVER" ? row.overOdds : row.underOdds; }
@@ -72,7 +75,7 @@ function calcEV(modelProb: number, deviggedProb: number | null): number | null {
   return (modelProb / deviggedProb - 1) * 100;
 }
 
-export function MLBBestBetsTable({ rows, statFilter, confidenceFilter }: Props) {
+export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClick }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>("confidence");
   const [sortAsc, setSortAsc] = useState(false);
   const [evMode, setEvMode] = useState(false);
@@ -183,7 +186,7 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter }: Props) 
                   : "—";
 
                 return (
-                  <TableRow key={`${row.apiName}-${row.stat}-${i}`} className="border-border hover:bg-secondary/50">
+                  <TableRow key={`${row.apiName}-${row.stat}-${i}`} className={`border-border hover:bg-secondary/50 ${onRowClick ? "cursor-pointer" : ""}`} onClick={() => onRowClick?.(row)}>
                     <TableCell className="font-medium">{row.pitcherName}</TableCell>
                     <TableCell className="text-text3 text-xs whitespace-nowrap">
                       {row.game}<br /><span className="text-text3/60">{row.gameDate}</span>
