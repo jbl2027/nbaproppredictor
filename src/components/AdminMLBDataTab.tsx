@@ -33,10 +33,10 @@ export function AdminMLBDataTab() {
       const count = type === "logs" ? parsed.length : Object.keys(parsed).length;
       if (count === 0) throw new Error("No data parsed from CSV");
 
-      const { error } = await supabase.from(table).insert({
+      const { error } = await supabase.from(table as any).insert({
         data: parsed as any,
         uploaded_by: user.id,
-      });
+      } as any);
       if (error) throw error;
       toast.success(`Uploaded ${count} ${type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : "teams"}`);
     } catch (err: any) {
