@@ -176,6 +176,120 @@ export type Database = {
         }
         Relationships: []
       }
+      mlb_daily_props: {
+        Row: {
+          away_team: string
+          bookmaker: string | null
+          commence_time: string
+          created_at: string
+          event_id: string
+          fetched_at: string
+          home_team: string
+          id: string
+          line: number | null
+          over_odds: number | null
+          pitcher_name: string | null
+          prop_type: string
+          stat_type: string | null
+          under_odds: number | null
+        }
+        Insert: {
+          away_team: string
+          bookmaker?: string | null
+          commence_time: string
+          created_at?: string
+          event_id: string
+          fetched_at?: string
+          home_team: string
+          id?: string
+          line?: number | null
+          over_odds?: number | null
+          pitcher_name?: string | null
+          prop_type?: string
+          stat_type?: string | null
+          under_odds?: number | null
+        }
+        Update: {
+          away_team?: string
+          bookmaker?: string | null
+          commence_time?: string
+          created_at?: string
+          event_id?: string
+          fetched_at?: string
+          home_team?: string
+          id?: string
+          line?: number | null
+          over_odds?: number | null
+          pitcher_name?: string | null
+          prop_type?: string
+          stat_type?: string | null
+          under_odds?: number | null
+        }
+        Relationships: []
+      }
+      mlb_game_logs: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      mlb_pitcher_data: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      mlb_team_batting: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
       ncaab_daily_odds: {
         Row: {
           away_ml: number | null

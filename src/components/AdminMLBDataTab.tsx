@@ -1,0 +1,168 @@
+import { useState, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import { parsePitcherCSV, parseTeamBattingCSV, parseGameLogsCSV } from "@/lib/mlb/csvParser";
+
+export function AdminMLBDataTab() {
+  const { user } = useAuth();
+  const pitcherRef = useRef<HTMLInputElement>(null);
+  const battingRef = useRef<HTMLInputElement>(null);
+  const logsRef = useRef<HTMLInputElement>(null);
+
+  const [pitcherFile, setPitcherFile] = useState("");
+  const [battingFile, setBattingFile] = useState("");
+  const [logsFile, setLogsFile] = useState("");
+  const [pitcherPreview, setPitcherPreview] = useState<string | null>(null);
+  const [battingPreview, setBattingPreview] = useState<string | null>(null);
+  const [logsPreview, setLogsPreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
+
+  const handleUpload = async (
+    type: "pitcher" | "batting" | "logs",
+    ref: React.RefObject<HTMLInputElement>,
+    parser: (text: string) => any,
+    table: string,
+  ) => {
+    const file = ref.current?.files?.[0];
+    if (!file || !user) return toast.error("Select a file first");
+    setUploading(type);
+    try {
+      const text = await file.text();
+      const parsed = parser(text);
+      const count = type === "logs" ? parsed.length : Object.keys(parsed).length;
+      if (count === 0) throw new Error("No data parsed from CSV");
+
+      const { error } = await supabase.from(table as any).insert({
+        data: parsed as any,
+        uploaded_by: user.id,
+      } as any);
+      if (error) throw error;
+      toast.success(`Uploaded ${count} ${type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : "teams"}`);
+    } catch (err: any) {
+      toast.error("Upload failed: " + err.message);
+    }
+    setUploading(null);
+  };
+
+  const handleFileSelect = (
+    file: File | undefined,
+    parser: (text: string) => any,
+    setName: (n: string) => void,
+    setPreview: (p: string) => void,
+    type: string,
+  ) => {
+    if (!file) return;
+    setName(file.name);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const parsed = parser(text);
+        const count = type === "logs" ? parsed.length : Object.keys(parsed).length;
+        setPreview(`${count} ${type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : "teams"} found`);
+      } catch {
+        setPreview("Parse error");
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div className="bg-card border border-border rounded-2xl p-7 space-y-6">
+      <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3">
+        MLB Data Uploads
+      </div>
+
+      {/* Pitcher Stats */}
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Pitcher Stats</span> — pitchers_all_seasons.csv
+          <span className="text-text3 text-xs ml-2">(name, season, k_pct, tbf, gs, ip, team)</span>
+        </p>
+        <div
+          onClick={() => pitcherRef.current?.click()}
+          className="border-2 border-dashed border-border2 rounded-xl p-5 text-center cursor-pointer hover:border-primary/50 transition-colors"
+        >
+          <input ref={pitcherRef} type="file" accept=".csv" className="hidden"
+            onChange={(e) => handleFileSelect(e.target.files?.[0], parsePitcherCSV, setPitcherFile, setPitcherPreview, "pitcher")} />
+          {pitcherFile ? (
+            <div>
+              <div className="text-foreground font-medium text-sm">{pitcherFile}</div>
+              {pitcherPreview && <div className="text-text3 text-xs mt-1">{pitcherPreview}</div>}
+            </div>
+          ) : (
+            <div className="text-text3 text-sm">Click to select pitcher stats CSV</div>
+          )}
+        </div>
+        <button
+          onClick={() => handleUpload("pitcher", pitcherRef as any, parsePitcherCSV, "mlb_pitcher_data")}
+          disabled={!pitcherFile || uploading === "pitcher"}
+          className="w-full mt-2 py-2.5 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {uploading === "pitcher" ? "Uploading..." : "Upload Pitcher Stats"}
+        </button>
+      </div>
+
+      {/* Team Batting */}
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Team Batting</span> — team_batting_all_seasons.csv
+          <span className="text-text3 text-xs ml-2">(team, k_pct, season)</span>
+        </p>
+        <div
+          onClick={() => battingRef.current?.click()}
+          className="border-2 border-dashed border-border2 rounded-xl p-5 text-center cursor-pointer hover:border-primary/50 transition-colors"
+        >
+          <input ref={battingRef} type="file" accept=".csv" className="hidden"
+            onChange={(e) => handleFileSelect(e.target.files?.[0], parseTeamBattingCSV, setBattingFile, setBattingPreview, "batting")} />
+          {battingFile ? (
+            <div>
+              <div className="text-foreground font-medium text-sm">{battingFile}</div>
+              {battingPreview && <div className="text-text3 text-xs mt-1">{battingPreview}</div>}
+            </div>
+          ) : (
+            <div className="text-text3 text-sm">Click to select team batting CSV</div>
+          )}
+        </div>
+        <button
+          onClick={() => handleUpload("batting", battingRef as any, parseTeamBattingCSV, "mlb_team_batting")}
+          disabled={!battingFile || uploading === "batting"}
+          className="w-full mt-2 py-2.5 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {uploading === "batting" ? "Uploading..." : "Upload Team Batting"}
+        </button>
+      </div>
+
+      {/* Game Logs */}
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Game Logs</span> — pitcher_gamelogs_all.csv
+          <span className="text-text3 text-xs ml-2">(name, date, opponent, so, hits, bf, pitches, strikes, is_start...)</span>
+        </p>
+        <div
+          onClick={() => logsRef.current?.click()}
+          className="border-2 border-dashed border-border2 rounded-xl p-5 text-center cursor-pointer hover:border-primary/50 transition-colors"
+        >
+          <input ref={logsRef} type="file" accept=".csv" className="hidden"
+            onChange={(e) => handleFileSelect(e.target.files?.[0], parseGameLogsCSV, setLogsFile, setLogsPreview, "logs")} />
+          {logsFile ? (
+            <div>
+              <div className="text-foreground font-medium text-sm">{logsFile}</div>
+              {logsPreview && <div className="text-text3 text-xs mt-1">{logsPreview}</div>}
+            </div>
+          ) : (
+            <div className="text-text3 text-sm">Click to select game logs CSV</div>
+          )}
+        </div>
+        <button
+          onClick={() => handleUpload("logs", logsRef as any, parseGameLogsCSV, "mlb_game_logs")}
+          disabled={!logsFile || uploading === "logs"}
+          className="w-full mt-2 py-2.5 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {uploading === "logs" ? "Uploading..." : "Upload Game Logs"}
+        </button>
+      </div>
+    </div>
+  );
+}
