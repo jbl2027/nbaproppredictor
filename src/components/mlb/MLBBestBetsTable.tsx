@@ -78,8 +78,6 @@ function calcEV(modelProb: number, deviggedProb: number | null): number | null {
 export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClick }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>("confidence");
   const [sortAsc, setSortAsc] = useState(false);
-  const [evMode, setEvMode] = useState(false);
-  const [oddsFormat, setOddsFormat] = useState<"american" | "decimal">("american");
 
   const filtered = rows.filter(r => {
     if (statFilter && r.stat !== statFilter) return false;
