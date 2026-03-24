@@ -186,7 +186,7 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                   : "—";
 
                 return (
-                  <TableRow key={`${row.apiName}-${row.stat}-${i}`} className="border-border hover:bg-secondary/50">
+                  <TableRow key={`${row.apiName}-${row.stat}-${i}`} className={`border-border hover:bg-secondary/50 ${onRowClick ? "cursor-pointer" : ""}`} onClick={() => onRowClick?.(row)}>
                     <TableCell className="font-medium">{row.pitcherName}</TableCell>
                     <TableCell className="text-text3 text-xs whitespace-nowrap">
                       {row.game}<br /><span className="text-text3/60">{row.gameDate}</span>
