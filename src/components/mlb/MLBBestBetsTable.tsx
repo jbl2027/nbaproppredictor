@@ -59,6 +59,7 @@ interface Props {
   rows: MLBBestBetRow[];
   statFilter: string;
   confidenceFilter: string;
+  onRowClick?: (row: MLBBestBetRow) => void;
 }
 
 function getPickOdds(row: MLBBestBetRow) { return row.direction === "OVER" ? row.overOdds : row.underOdds; }
