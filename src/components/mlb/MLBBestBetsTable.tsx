@@ -117,7 +117,7 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
       className={`cursor-pointer select-none hover:text-foreground transition-colors whitespace-nowrap ${extraClass || ""}`}
       onClick={() => handleSort(sk)}
     >
-      {label} {(effectiveSortKey === sk || sortKey === sk) ? (sortAsc ? "↑" : "↓") : ""}
+      {label} {sortKey === sk ? (sortAsc ? "↑" : "↓") : ""}
     </TableHead>
   );
 
