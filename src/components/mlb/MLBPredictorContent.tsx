@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { buildPrediction } from "@/lib/mlb/simulation";
 import { TEAMS, TEAM_NAMES, normalizeTeam } from "@/lib/mlb/constants";
