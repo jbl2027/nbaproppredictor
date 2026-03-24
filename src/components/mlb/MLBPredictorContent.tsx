@@ -140,18 +140,25 @@ function PredictionCard({ pred, gameLogs }: { pred: MLBPrediction; gameLogs: Gam
   );
 }
 
-export default function MLBPredictorContent() {
+export interface MLBPredictorInitial {
+  pitcher: string;
+  pitcherTeam: string;
+  oppTeam: string;
+}
+
+export default function MLBPredictorContent({ initial }: { initial?: MLBPredictorInitial | null }) {
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting } = useMLBTeamBatting();
   const { data: gameLogs } = useMLBGameLogs();
 
-  const [pitcher, setPitcher] = useState("");
-  const [pitcherTeam, setPitcherTeam] = useState("BOS");
-  const [oppTeam, setOppTeam] = useState("NYY");
+  const [pitcher, setPitcher] = useState(initial?.pitcher || "");
+  const [pitcherTeam, setPitcherTeam] = useState(initial?.pitcherTeam || "BOS");
+  const [oppTeam, setOppTeam] = useState(initial?.oppTeam || "NYY");
   const [predictions, setPredictions] = useState<MLBPrediction[]>([]);
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSugg, setShowSugg] = useState(false);
+  const [autoRan, setAutoRan] = useState(false);
 
   const pitcherNames = useMemo(() => pitcherData ? Object.keys(pitcherData).sort() : [], [pitcherData]);
 
