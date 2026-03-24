@@ -181,7 +181,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         </div>
       )}
 
-      <MLBBestBetsTable rows={rows} statFilter={statFilter} confidenceFilter={confidenceFilter} />
+      <MLBBestBetsTable rows={rows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} />
     </>
   );
 }
