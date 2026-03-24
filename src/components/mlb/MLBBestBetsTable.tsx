@@ -21,6 +21,8 @@ export interface MLBBestBetRow {
   direction: "OVER" | "UNDER";
   overOdds: number | null;
   underOdds: number | null;
+  pitcherTeam: string;
+  oppTeam: string;
 }
 
 const MLB_STAT_LABELS: Record<string, string> = {
