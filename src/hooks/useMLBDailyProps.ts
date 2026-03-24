@@ -9,13 +9,13 @@ export function useMLBDailyProps() {
       const now = new Date().toISOString();
 
       const [{ data: props, error }, { data: latest }] = await Promise.all([
-        supabase
+        (supabase as any)
           .from("mlb_daily_props")
           .select("*")
           .eq("prop_type", "pitcher_prop")
           .gt("commence_time", now)
           .order("commence_time", { ascending: true }),
-        supabase
+        (supabase as any)
           .from("mlb_daily_props")
           .select("fetched_at")
           .order("fetched_at", { ascending: false })
@@ -25,7 +25,7 @@ export function useMLBDailyProps() {
       if (error) throw error;
 
       return {
-        props: (props as unknown as MLBDailyProp[]) || [],
+        props: (props as MLBDailyProp[]) || [],
         lastUpdated: latest?.[0]?.fetched_at ?? null,
       };
     },
