@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { buildPrediction } from "@/lib/mlb/simulation";
@@ -139,6 +140,13 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
 
   return (
     <>
+      <div className="bg-primary/10 border border-primary/30 rounded-2xl p-4 mb-5 flex items-center gap-3">
+        <Badge className="bg-primary text-primary-foreground text-xs font-bold px-2.5 py-0.5">BETA</Badge>
+        <p className="text-sm text-text2">
+          MLB projections are <span className="font-semibold text-foreground">free for all users</span> while our model calibrates for the 2026 season. Enjoy full access!
+        </p>
+      </div>
+
       <div className="bg-card border border-border rounded-2xl p-5 mb-5">
         <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">Filters</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

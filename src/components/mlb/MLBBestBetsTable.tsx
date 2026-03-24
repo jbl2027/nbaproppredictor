@@ -78,8 +78,6 @@ function calcEV(modelProb: number, deviggedProb: number | null): number | null {
 export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClick }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>("confidence");
   const [sortAsc, setSortAsc] = useState(false);
-  const [evMode, setEvMode] = useState(false);
-  const [oddsFormat, setOddsFormat] = useState<"american" | "decimal">("american");
 
   const filtered = rows.filter(r => {
     if (statFilter && r.stat !== statFilter) return false;
@@ -87,11 +85,9 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
     return true;
   });
 
-  const effectiveSortKey = evMode && sortKey === "confidence" ? "ev" : sortKey;
-
   const sorted = [...filtered].sort((a, b) => {
     let cmp = 0;
-    switch (effectiveSortKey) {
+    switch (sortKey) {
       case "edge": cmp = Math.abs(b.edge) - Math.abs(a.edge); break;
       case "prob": cmp = Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb); break;
       case "projected": cmp = b.projected - a.projected; break;
@@ -121,7 +117,7 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
       className={`cursor-pointer select-none hover:text-foreground transition-colors whitespace-nowrap ${extraClass || ""}`}
       onClick={() => handleSort(sk)}
     >
-      {label} {(effectiveSortKey === sk || sortKey === sk) ? (sortAsc ? "↑" : "↓") : ""}
+      {label} {sortKey === sk ? (sortAsc ? "↑" : "↓") : ""}
     </TableHead>
   );
 
@@ -131,20 +127,6 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-4 px-1">
-        <div className="flex items-center gap-2">
-          <Switch checked={evMode} onCheckedChange={(v) => { setEvMode(v); if (v) setSortKey("ev"); else setSortKey("confidence"); setSortAsc(false); }} />
-          <span className="text-sm font-semibold text-text2">+EV Mode</span>
-        </div>
-        {evMode && (
-          <button
-            onClick={() => setOddsFormat(f => f === "american" ? "decimal" : "american")}
-            className="text-xs px-2.5 py-1 rounded-lg bg-secondary text-text2 hover:bg-secondary/80 transition-colors"
-          >
-            {oddsFormat === "american" ? "American" : "Decimal"}
-          </button>
-        )}
-      </div>
 
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
@@ -158,14 +140,6 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                 <SortHeader label="Proj." sk="projected" />
                 <SortHeader label="Edge" sk="edge" />
                 <SortHeader label="Prob" sk="prob" />
-                {evMode && (
-                  <>
-                    <TableHead className="text-right whitespace-nowrap">Fair Odds</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Book Odds</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">No-Vig Impl.</TableHead>
-                    <SortHeader label="EV%" sk="ev" className="text-right" />
-                  </>
-                )}
                 <SortHeader label="Conf." sk="confidence" />
                 <TableHead>Pick</TableHead>
               </TableRow>
@@ -173,17 +147,6 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
             <TableBody>
               {sorted.map((row, i) => {
                 const isOver = row.direction === "OVER";
-                const modelProb = getModelProb(row);
-                const pickOdds = getPickOdds(row);
-                const deviggedProb = getDeviggedProb(row);
-                const ev = calcEV(modelProb, deviggedProb);
-
-                const fairOddsDisplay = oddsFormat === "american"
-                  ? formatAmerican(probToAmerican(modelProb))
-                  : formatDecimal(probToDecimal(modelProb));
-                const bookOddsDisplay = pickOdds != null
-                  ? (oddsFormat === "american" ? formatAmerican(pickOdds) : formatDecimal(americanToDecimal(pickOdds)))
-                  : "—";
 
                 return (
                   <TableRow key={`${row.apiName}-${row.stat}-${i}`} className={`border-border hover:bg-secondary/50 ${onRowClick ? "cursor-pointer" : ""}`} onClick={() => onRowClick?.(row)}>
@@ -204,22 +167,6 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                     <TableCell className="text-right tabular-nums">
                       {(Math.max(row.overProb, row.underProb) * 100).toFixed(0)}%
                     </TableCell>
-                    {evMode && (
-                      <>
-                        <TableCell className="text-right tabular-nums text-xs">{fairOddsDisplay}</TableCell>
-                        <TableCell className="text-right tabular-nums text-xs">{bookOddsDisplay}</TableCell>
-                        <TableCell className="text-right tabular-nums text-xs">
-                          {deviggedProb != null ? `${(deviggedProb * 100).toFixed(1)}%` : "—"}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums font-semibold">
-                          {ev != null ? (
-                            <span className={ev > 0 ? "text-nba-green" : "text-nba-red"}>
-                              {ev > 0 ? "+" : ""}{ev.toFixed(1)}%
-                            </span>
-                          ) : "—"}
-                        </TableCell>
-                      </>
-                    )}
                     <TableCell>
                       <Badge className={
                         row.confidence === "high" ? "bg-nba-green/20 text-nba-green border-nba-green/30"
