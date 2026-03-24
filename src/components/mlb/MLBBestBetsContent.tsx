@@ -94,6 +94,8 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         direction,
         overOdds: prop.over_odds,
         underOdds: prop.under_odds,
+        pitcherTeam,
+        oppTeam: oppTeam,
       });
     }
 
