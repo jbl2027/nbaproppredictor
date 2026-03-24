@@ -179,8 +179,11 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
   };
 
   // Auto-run prediction when navigated from best bets
-  useMemo(() => {
+  useEffect(() => {
     if (initial && pitcherData && !autoRan) {
+      setPitcher(initial.pitcher);
+      setPitcherTeam(initial.pitcherTeam);
+      setOppTeam(initial.oppTeam);
       const pred = buildPrediction(initial.pitcher, initial.pitcherTeam, initial.oppTeam, "", pitcherData, teamBatting, gameLogs);
       if (pred) {
         setPredictions([pred]);
