@@ -21,7 +21,7 @@ function formatGameDate(dateStr: string): string {
   return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
-export default function MLBBestBetsContent() {
+export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: MLBBestBetRow) => void }) {
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting, isLoading: tbLoading } = useMLBTeamBatting();
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
