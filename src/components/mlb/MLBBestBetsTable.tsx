@@ -85,8 +85,6 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
     return true;
   });
 
-  const effectiveSortKey = evMode && sortKey === "confidence" ? "ev" : sortKey;
-
   const sorted = [...filtered].sort((a, b) => {
     let cmp = 0;
     switch (effectiveSortKey) {
