@@ -75,7 +75,7 @@ function calcEV(modelProb: number, deviggedProb: number | null): number | null {
   return (modelProb / deviggedProb - 1) * 100;
 }
 
-export function MLBBestBetsTable({ rows, statFilter, confidenceFilter }: Props) {
+export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClick }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>("confidence");
   const [sortAsc, setSortAsc] = useState(false);
   const [evMode, setEvMode] = useState(false);
