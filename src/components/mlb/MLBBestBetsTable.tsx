@@ -87,7 +87,7 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
 
   const sorted = [...filtered].sort((a, b) => {
     let cmp = 0;
-    switch (effectiveSortKey) {
+    switch (sortKey) {
       case "edge": cmp = Math.abs(b.edge) - Math.abs(a.edge); break;
       case "prob": cmp = Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb); break;
       case "projected": cmp = b.projected - a.projected; break;
