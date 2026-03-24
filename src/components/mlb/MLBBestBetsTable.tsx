@@ -147,17 +147,6 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
             <TableBody>
               {sorted.map((row, i) => {
                 const isOver = row.direction === "OVER";
-                const modelProb = getModelProb(row);
-                const pickOdds = getPickOdds(row);
-                const deviggedProb = getDeviggedProb(row);
-                const ev = calcEV(modelProb, deviggedProb);
-
-                const fairOddsDisplay = oddsFormat === "american"
-                  ? formatAmerican(probToAmerican(modelProb))
-                  : formatDecimal(probToDecimal(modelProb));
-                const bookOddsDisplay = pickOdds != null
-                  ? (oddsFormat === "american" ? formatAmerican(pickOdds) : formatDecimal(americanToDecimal(pickOdds)))
-                  : "—";
 
                 return (
                   <TableRow key={`${row.apiName}-${row.stat}-${i}`} className={`border-border hover:bg-secondary/50 ${onRowClick ? "cursor-pointer" : ""}`} onClick={() => onRowClick?.(row)}>
@@ -178,22 +167,6 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                     <TableCell className="text-right tabular-nums">
                       {(Math.max(row.overProb, row.underProb) * 100).toFixed(0)}%
                     </TableCell>
-                    {evMode && (
-                      <>
-                        <TableCell className="text-right tabular-nums text-xs">{fairOddsDisplay}</TableCell>
-                        <TableCell className="text-right tabular-nums text-xs">{bookOddsDisplay}</TableCell>
-                        <TableCell className="text-right tabular-nums text-xs">
-                          {deviggedProb != null ? `${(deviggedProb * 100).toFixed(1)}%` : "—"}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums font-semibold">
-                          {ev != null ? (
-                            <span className={ev > 0 ? "text-nba-green" : "text-nba-red"}>
-                              {ev > 0 ? "+" : ""}{ev.toFixed(1)}%
-                            </span>
-                          ) : "—"}
-                        </TableCell>
-                      </>
-                    )}
                     <TableCell>
                       <Badge className={
                         row.confidence === "high" ? "bg-nba-green/20 text-nba-green border-nba-green/30"
