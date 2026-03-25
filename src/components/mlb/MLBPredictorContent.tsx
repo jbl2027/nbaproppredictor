@@ -27,7 +27,7 @@ function DistChart({ dist, color }: { dist: { k: number; prob: number }[]; color
 function PredictionCard({ pred, gameLogs }: { pred: MLBPrediction; gameLogs: GameLog[] | null }) {
   const [showLogs, setShowLogs] = useState(false);
   const pitcherLogs = useMemo(() =>
-    gameLogs ? gameLogs.filter(g => g.name === pred.pitcher && g.isStart).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10) : [],
+    gameLogs ? gameLogs.filter(g => g.name === pred.pitcher && g.isStart).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10) : [],
     [gameLogs, pred.pitcher]
   );
 
