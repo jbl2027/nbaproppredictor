@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.fetch-ncaab-odds]
 verify_jwt = false
+
+[functions.fetch-mlb-game-logs]
+verify_jwt = false
