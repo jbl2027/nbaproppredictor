@@ -25,7 +25,6 @@ interface GameLog {
   season: number;
 }
 
-// Convert MLB IP display (e.g. 6.2 = 6 2/3) to numeric
 function parseIP(ipStr: string | number): { numeric: number; display: string } {
   const val = typeof ipStr === "string" ? parseFloat(ipStr) : ipStr;
   const whole = Math.floor(val);
@@ -34,7 +33,6 @@ function parseIP(ipStr: string | number): { numeric: number; display: string } {
   return { numeric, display: String(val) };
 }
 
-// MLB Stats API team abbreviation map
 const TEAM_ABBREV: Record<number, string> = {
   108: "LAA", 109: "ARI", 110: "BAL", 111: "BOS", 112: "CHC",
   113: "CIN", 114: "CLE", 115: "COL", 116: "DET", 117: "HOU",
@@ -48,20 +46,12 @@ function getTeamAbbrev(id: number): string {
   return TEAM_ABBREV[id] || String(id);
 }
 
-async function fetchYesterdayGameLogs(): Promise<GameLog[]> {
-  // Get yesterday's date in ET (UTC-4 during DST, UTC-5 otherwise)
-  const now = new Date();
-  const etOffset = -4; // DST assumption for baseball season
-  const etNow = new Date(now.getTime() + etOffset * 60 * 60 * 1000);
-  const yesterday = new Date(etNow);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const dateStr = yesterday.toISOString().slice(0, 10); // YYYY-MM-DD
-
+async function fetchGameLogs(dateStr: string): Promise<GameLog[]> {
   console.log(`Fetching MLB game logs for ${dateStr}`);
 
-  // Get schedule for yesterday
-  const schedUrl = `https://statsapi.mlb.com/api/v1/schedule?date=${dateStr}&sportId=1&hydrate=boxscore`;
-  const schedRes = await fetch(schedUrl);
+  const schedRes = await fetch(
+    `https://statsapi.mlb.com/api/v1/schedule?date=${dateStr}&sportId=1`
+  );
   if (!schedRes.ok) throw new Error(`Schedule fetch failed: ${schedRes.status}`);
   const schedData = await schedRes.json();
 
@@ -70,32 +60,40 @@ async function fetchYesterdayGameLogs(): Promise<GameLog[]> {
 
   for (const dateEntry of dates) {
     for (const game of dateEntry.games || []) {
-      if (game.status?.statusCode !== "F") continue; // only final games
+      if (game.status?.statusCode !== "F") continue;
 
       const homeTeamId = game.teams?.home?.team?.id;
       const awayTeamId = game.teams?.away?.team?.id;
       const homeAbbrev = getTeamAbbrev(homeTeamId);
       const awayAbbrev = getTeamAbbrev(awayTeamId);
+      const gamePk = game.gamePk;
 
-      const boxscore = game.boxscore;
-      if (!boxscore) continue;
+      // Fetch boxscore separately per game
+      let boxscore: any;
+      try {
+        const bsRes = await fetch(
+          `https://statsapi.mlb.com/api/v1/game/${gamePk}/boxscore`
+        );
+        if (!bsRes.ok) { console.error(`Boxscore fetch failed for ${gamePk}`); continue; }
+        boxscore = await bsRes.json();
+      } catch (e) {
+        console.error(`Boxscore error for game ${gamePk}:`, e);
+        continue;
+      }
 
-      // Process both teams' pitchers
       for (const side of ["home", "away"] as const) {
         const teamData = boxscore.teams?.[side];
         if (!teamData) continue;
 
-        const teamId = side === "home" ? homeTeamId : awayTeamId;
-        const teamAbbrev = getTeamAbbrev(teamId);
+        const teamAbbrev = side === "home" ? homeAbbrev : awayAbbrev;
         const oppAbbrev = side === "home" ? awayAbbrev : homeAbbrev;
 
-        const pitchers = teamData.pitchers || [];
+        const pitchers: number[] = teamData.pitchers || [];
         const playerMap = teamData.players || {};
 
         for (let i = 0; i < pitchers.length; i++) {
           const pitcherId = pitchers[i];
-          const playerKey = `ID${pitcherId}`;
-          const player = playerMap[playerKey];
+          const player = playerMap[`ID${pitcherId}`];
           if (!player) continue;
 
           const stats = player.stats?.pitching;
@@ -105,8 +103,6 @@ async function fetchYesterdayGameLogs(): Promise<GameLog[]> {
           if (!name) continue;
 
           const ipParsed = parseIP(stats.inningsPitched || "0");
-          
-          // Format date as M/D/YYYY to match existing CSV format
           const [y, m, d] = dateStr.split("-");
           const formattedDate = `${parseInt(m)}/${parseInt(d)}/${y}`;
 
@@ -125,7 +121,7 @@ async function fetchYesterdayGameLogs(): Promise<GameLog[]> {
             pitches: parseInt(stats.numberOfPitches || stats.pitchesThrown || "0"),
             strikes: parseInt(stats.strikes || "0"),
             bf: parseInt(stats.battersFaced || "0"),
-            isStart: i === 0, // first pitcher listed is the starter
+            isStart: i === 0,
             season: parseInt(y),
           });
         }
@@ -147,17 +143,23 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    // Fetch new logs from MLB API
-    const newLogs = await fetchYesterdayGameLogs();
+    // Get yesterday's date in ET
+    const now = new Date();
+    const etOffset = -4;
+    const etNow = new Date(now.getTime() + etOffset * 60 * 60 * 1000);
+    const yesterday = new Date(etNow);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const dateStr = yesterday.toISOString().slice(0, 10);
+
+    const newLogs = await fetchGameLogs(dateStr);
 
     if (newLogs.length === 0) {
       return new Response(
-        JSON.stringify({ success: true, message: "No games found for yesterday", added: 0 }),
+        JSON.stringify({ success: true, message: "No games found for yesterday", date: dateStr, added: 0 }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Get existing game logs
     const { data: existing, error: readErr } = await supabase
       .from("mlb_game_logs")
       .select("data")
@@ -168,7 +170,6 @@ Deno.serve(async (req) => {
 
     const existingLogs: GameLog[] = (existing?.[0]?.data as GameLog[]) || [];
 
-    // De-duplicate by name + date
     const existingKeys = new Set(
       existingLogs.map((l) => `${l.name}|${l.date}|${l.team}`)
     );
@@ -185,7 +186,6 @@ Deno.serve(async (req) => {
 
     const merged = [...existingLogs, ...toAdd];
 
-    // Insert new row (keeps history pattern used by other tables)
     const { error: insertErr } = await supabase
       .from("mlb_game_logs")
       .insert({ data: merged });
@@ -193,7 +193,7 @@ Deno.serve(async (req) => {
     if (insertErr) throw insertErr;
 
     return new Response(
-      JSON.stringify({ success: true, added: toAdd.length, total: merged.length }),
+      JSON.stringify({ success: true, added: toAdd.length, total: merged.length, date: dateStr }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
