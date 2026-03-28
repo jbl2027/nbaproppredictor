@@ -126,13 +126,8 @@ Deno.serve(async (req) => {
       teamFirstEvent.get(row.away_team) === row.event_id
     );
 
-    // 4. Clear old odds and insert fresh
-    await supabase.from("ncaab_daily_odds").delete().lt("commence_time", now.toISOString());
-    // Also clear today's stale data for re-fetch
-    if (rows.length > 0) {
-      const eventIdsToDelete = rows.map(r => r.event_id);
-      await supabase.from("ncaab_daily_odds").delete().in("event_id", eventIdsToDelete);
-    }
+    // 5. Clear ALL old odds and replace with fresh data
+    await supabase.from("ncaab_daily_odds").delete().gte("id", "00000000-0000-0000-0000-000000000000");
 
     if (rows.length > 0) {
       const { error: insertErr } = await supabase.from("ncaab_daily_odds").insert(rows);
