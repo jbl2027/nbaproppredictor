@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
     const oddsData = await oddsRes.json();
 
     // 3. Parse odds into rows - pick first available bookmaker per event
-    const rows: any[] = [];
+    const allRows: any[] = [];
 
     for (const event of oddsData) {
       if (!event.bookmakers || event.bookmakers.length === 0) continue;
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      rows.push({
+      allRows.push({
         event_id: event.id,
         home_team: event.home_team,
         away_team: event.away_team,
@@ -108,6 +108,23 @@ Deno.serve(async (req) => {
         fetched_at: new Date().toISOString(),
       });
     }
+
+    // 4. Filter out speculative/futures lines: if a team appears in multiple
+    // events, keep only the earliest game (the confirmed one).
+    const teamFirstEvent = new Map<string, string>();
+    const sortedRows = [...allRows].sort((a, b) =>
+      new Date(a.commence_time).getTime() - new Date(b.commence_time).getTime()
+    );
+
+    for (const row of sortedRows) {
+      if (!teamFirstEvent.has(row.home_team)) teamFirstEvent.set(row.home_team, row.event_id);
+      if (!teamFirstEvent.has(row.away_team)) teamFirstEvent.set(row.away_team, row.event_id);
+    }
+
+    const rows = sortedRows.filter(row =>
+      teamFirstEvent.get(row.home_team) === row.event_id &&
+      teamFirstEvent.get(row.away_team) === row.event_id
+    );
 
     // 4. Clear old odds and insert fresh
     await supabase.from("ncaab_daily_odds").delete().lt("commence_time", now.toISOString());
