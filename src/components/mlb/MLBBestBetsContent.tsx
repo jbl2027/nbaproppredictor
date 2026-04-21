@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
+import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { buildPrediction } from "@/lib/mlb/simulation";
 import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
 import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";

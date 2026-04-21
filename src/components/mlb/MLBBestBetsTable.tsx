@@ -23,6 +23,8 @@ export interface MLBBestBetRow {
   underOdds: number | null;
   pitcherTeam: string;
   oppTeam: string;
+  teamKSource?: "lineup" | "team" | "league";
+  platoonUsed?: boolean;
 }
 
 const MLB_STAT_LABELS: Record<string, string> = {

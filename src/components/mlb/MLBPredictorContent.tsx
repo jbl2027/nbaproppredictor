@@ -1,8 +1,32 @@
 import { useState, useMemo, useEffect } from "react";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
+import { useMLBLineupData, type MLBLineupDataMap } from "@/hooks/useMLBLineupData";
 import { buildPrediction } from "@/lib/mlb/simulation";
 import { TEAMS, TEAM_NAMES, normalizeTeam } from "@/lib/mlb/constants";
 import type { MLBPrediction, GameLog } from "@/lib/mlb/types";
+
+function getLineupInputForMatchup(
+  lineupData: MLBLineupDataMap | null | undefined,
+  pitcherTeam: string,
+  oppTeam: string,
+) {
+  if (!lineupData) return null;
+  const gameEntry = Object.values(lineupData).find(g =>
+    (g.homeTeam === pitcherTeam && g.awayTeam === oppTeam) ||
+    (g.homeTeam === oppTeam && g.awayTeam === pitcherTeam)
+  );
+  if (!gameEntry) return null;
+  const pitcherIsHome = gameEntry.homeTeam === pitcherTeam;
+  const opposingLineup = pitcherIsHome ? gameEntry.awayLineup : gameEntry.homeLineup;
+  const splits = pitcherIsHome ? gameEntry.homePitcherSplits : gameEntry.awayPitcherSplits;
+  if (!opposingLineup && !splits) return null;
+  return {
+    lineupKRate: opposingLineup?.lineupKRate ?? null,
+    pitcherSplits: splits ?? null,
+    leftyCount: opposingLineup?.leftyCount ?? 0,
+    rightyCount: opposingLineup?.rightyCount ?? 0,
+  };
+}
 
 function DistChart({ dist, color }: { dist: { k: number; prob: number }[]; color: string }) {
   const maxProb = Math.max(...dist.map(d => d.prob));
@@ -150,6 +174,7 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting } = useMLBTeamBatting();
   const { data: gameLogs } = useMLBGameLogs();
+  const { data: lineupData } = useMLBLineupData();
 
   const [pitcher, setPitcher] = useState(initial?.pitcher || "");
   const [pitcherTeam, setPitcherTeam] = useState(initial?.pitcherTeam || "BOS");
@@ -173,7 +198,8 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
   const handlePredict = () => {
     setError("");
     if (!pitcher || !pitcherData) return setError("Enter a pitcher name and upload data first.");
-    const pred = buildPrediction(pitcher, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs);
+    const lineupInput = getLineupInputForMatchup(lineupData, pitcherTeam, oppTeam);
+    const pred = buildPrediction(pitcher, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs, lineupInput);
     if (!pred) return setError(`"${pitcher}" not found in data.`);
     setPredictions(prev => [pred, ...prev]);
   };
@@ -184,13 +210,14 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
       setPitcher(initial.pitcher);
       setPitcherTeam(initial.pitcherTeam);
       setOppTeam(initial.oppTeam);
-      const pred = buildPrediction(initial.pitcher, initial.pitcherTeam, initial.oppTeam, "", pitcherData, teamBatting, gameLogs);
+      const lineupInput = getLineupInputForMatchup(lineupData, initial.pitcherTeam, initial.oppTeam);
+      const pred = buildPrediction(initial.pitcher, initial.pitcherTeam, initial.oppTeam, "", pitcherData, teamBatting, gameLogs, lineupInput);
       if (pred) {
         setPredictions([pred]);
         setAutoRan(true);
       }
     }
-  }, [initial, pitcherData, teamBatting, gameLogs, autoRan]);
+  }, [initial, pitcherData, teamBatting, gameLogs, lineupData, autoRan]);
 
   if (pdLoading) {
     return (

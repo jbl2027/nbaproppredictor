@@ -18,6 +18,20 @@ export function AdminMLBDataTab() {
   const [logsPreview, setLogsPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [autoFetching, setAutoFetching] = useState(false);
+  const [refreshingLineups, setRefreshingLineups] = useState(false);
+
+  const handleRefreshLineups = async () => {
+    setRefreshingLineups(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("fetch-mlb-lineups");
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Lineups refreshed: ${data?.confirmedLineups ?? 0} confirmed across ${data?.games ?? 0} games`);
+    } catch (err: any) {
+      toast.error("Lineup refresh failed: " + err.message);
+    }
+    setRefreshingLineups(false);
+  };
 
   const handleAutoFetchPitchers = async () => {
     setAutoFetching(true);
@@ -86,6 +100,22 @@ export function AdminMLBDataTab() {
     <div className="bg-card border border-border rounded-2xl p-7 space-y-6">
       <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3">
         MLB Data Uploads
+      </div>
+
+      {/* Lineups */}
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Today's Lineups & Platoon Splits</span>
+          <span className="text-text3 text-xs ml-2">(auto-runs 11am & 5pm ET)</span>
+        </p>
+        <button
+          onClick={handleRefreshLineups}
+          disabled={refreshingLineups}
+          className="w-full py-2.5 border border-primary/40 rounded-xl text-sm font-semibold cursor-pointer bg-primary/10 text-primary transition-all hover:bg-primary/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {refreshingLineups && <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />}
+          {refreshingLineups ? "Refreshing lineups..." : "Refresh Lineups"}
+        </button>
       </div>
 
       {/* Pitcher Stats */}
