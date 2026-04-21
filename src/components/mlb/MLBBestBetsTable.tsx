@@ -152,7 +152,17 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
 
                 return (
                   <TableRow key={`${row.apiName}-${row.stat}-${i}`} className={`border-border hover:bg-secondary/50 ${onRowClick ? "cursor-pointer" : ""}`} onClick={() => onRowClick?.(row)}>
-                    <TableCell className="font-medium">{row.pitcherName}</TableCell>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-1.5">
+                        <span>{row.pitcherName}</span>
+                        {row.teamKSource === "lineup" && (
+                          <span title="Confirmed lineup used" className="inline-block w-1.5 h-1.5 rounded-full bg-nba-green" />
+                        )}
+                        {row.platoonUsed && (
+                          <span title="Platoon splits applied" className="text-[9px] font-bold text-primary uppercase tracking-wider">L/R</span>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-text3 text-xs whitespace-nowrap">
                       {row.game}<br /><span className="text-text3/60">{row.gameDate}</span>
                     </TableCell>
