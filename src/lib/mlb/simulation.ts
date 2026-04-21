@@ -1,6 +1,6 @@
 import {
   LEAGUE_AVG_K_RATE, LEAGUE_AVG_H_RATE, LEAGUE_AVG_STRIKE_PCT,
-  REGRESSION_BF, PARK_FACTOR_NEUTRAL, RECENT_FORM_WEIGHT,
+  K_REGRESSION_BF, H_REGRESSION_BF, PARK_FACTOR_NEUTRAL, RECENT_FORM_WEIGHT,
   SEASON_WEIGHTS, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS,
   normalizeTeam,
 } from "./constants";
@@ -8,6 +8,7 @@ import type {
   PitcherSeason, GameLog, RecentFormRates, MatchupHistory,
   BlendedKResult, KPredictionResult, HPredictionResult, MLBPrediction,
 } from "./types";
+import type { PitcherSplits } from "@/hooks/useMLBLineupData";
 
 // ── Math helpers ──
 
@@ -155,7 +156,7 @@ function computeBlendedKRate(pitcherSeasons: PitcherSeason[]): BlendedKResult | 
   if (!pitcherSeasons.length) return null;
   const sorted = [...pitcherSeasons].sort((a, b) => b.season - a.season);
   const currentGS = sorted[0]?.gs || 0;
-  const profile = currentGS < 5 ? "early" : currentGS < 15 ? "mid" : "late";
+  const profile = currentGS < 8 ? "early" : currentGS < 20 ? "mid" : "late";
   const weights = SEASON_WEIGHTS[profile];
   const keys = ["current", "last", "two_ago"] as const;
   let wSum = 0, wTotal = 0;
@@ -166,7 +167,7 @@ function computeBlendedKRate(pitcherSeasons: PitcherSeason[]): BlendedKResult | 
   });
   const rawK = wTotal === 0 ? LEAGUE_AVG_K_RATE : wSum / wTotal;
   const totalBF = pitcherSeasons.reduce((a, s) => a + s.tbf, 0);
-  const regressed = (rawK * totalBF + LEAGUE_AVG_K_RATE * REGRESSION_BF) / (totalBF + REGRESSION_BF);
+  const regressed = (rawK * totalBF + LEAGUE_AVG_K_RATE * K_REGRESSION_BF) / (totalBF + K_REGRESSION_BF);
   return { blendedK: regressed, rawK, totalBF, currentGS };
 }
 
@@ -258,31 +259,90 @@ export function buildPrediction(
   pitcherData: Record<string, PitcherSeason[]>,
   teamKRates: Record<string, number> | null,
   gameLogs: GameLog[] | null,
+  lineupData?: {
+    lineupKRate: number | null;
+    pitcherSplits: PitcherSplits | null;
+    leftyCount: number;
+    rightyCount: number;
+  } | null,
 ): MLBPrediction | null {
   const seasons = pitcherData[pitcher];
   if (!seasons) return null;
   const blend = computeBlendedKRate(seasons);
   if (!blend) return null;
 
-  const teamK = teamKRates?.[oppTeam] || LEAGUE_AVG_K_RATE;
+  // Fallback chain: lineup K rate → team season K rate → league average
+  let teamK: number;
+  let teamKSource: "lineup" | "team" | "league";
+  if (lineupData?.lineupKRate != null) {
+    teamK = lineupData.lineupKRate;
+    teamKSource = "lineup";
+  } else if (teamKRates?.[oppTeam] != null) {
+    teamK = teamKRates[oppTeam];
+    teamKSource = "team";
+  } else {
+    teamK = LEAGUE_AVG_K_RATE;
+    teamKSource = "league";
+  }
+
   const parkFK = DEFAULT_PARK_FACTORS[pitcherTeam] || 100;
   const parkFH = DEFAULT_HIT_PARK_FACTORS[pitcherTeam] || 100;
   const estBF = estimateBF(seasons, gameLogs, pitcher);
   const strikePct = gameLogs ? getPitcherStrikePct(gameLogs, pitcher) : null;
   const recentForm = gameLogs ? getRecentFormRates(gameLogs, pitcher) : null;
   const matchupHistory = gameLogs ? getMatchupHistory(gameLogs, pitcher, oppTeam) : null;
-  const pitcherHRate = gameLogs ? (getPitcherHitsRate(gameLogs, pitcher) || LEAGUE_AVG_H_RATE) : LEAGUE_AVG_H_RATE;
+  const pitcherHRateRaw = gameLogs ? (getPitcherHitsRate(gameLogs, pitcher) || LEAGUE_AVG_H_RATE) : LEAGUE_AVG_H_RATE;
+
+  // Apply Bayesian regression to hit rate (was previously unregressed)
+  const hitsStarts = gameLogs ? gameLogs.filter(g => g.name === pitcher && g.isStart && g.bf > 0) : [];
+  const hitsBF = hitsStarts.reduce((a, g) => a + g.bf, 0);
+  const pitcherHRate = hitsBF > 0
+    ? (pitcherHRateRaw * hitsBF + LEAGUE_AVG_H_RATE * H_REGRESSION_BF) / (hitsBF + H_REGRESSION_BF)
+    : LEAGUE_AVG_H_RATE;
+
   const teamHRate = LEAGUE_AVG_H_RATE + (LEAGUE_AVG_K_RATE - teamK) * 0.4;
 
+  // Platoon-adjusted pitcher K rate
+  let pitcherKForMatchup = blend.blendedK;
+  if (lineupData?.pitcherSplits && lineupData.leftyCount + lineupData.rightyCount > 0) {
+    const total = lineupData.leftyCount + lineupData.rightyCount;
+    const vsL = lineupData.pitcherSplits.vsLeft;
+    const vsR = lineupData.pitcherSplits.vsRight;
+    if (vsL.bf >= 50 && vsR.bf >= 50) {
+      const platoon = (lineupData.leftyCount / total) * vsL.kPerBF + (lineupData.rightyCount / total) * vsR.kPerBF;
+      pitcherKForMatchup = platoon * 0.70 + blend.blendedK * 0.30;
+    } else if (vsL.bf >= 30 || vsR.bf >= 30) {
+      const platoon = (lineupData.leftyCount / total) * vsL.kPerBF + (lineupData.rightyCount / total) * vsR.kPerBF;
+      pitcherKForMatchup = platoon * 0.50 + blend.blendedK * 0.50;
+    }
+  }
+
+  // Platoon-adjusted pitcher hit rate
+  let pitcherHForMatchup = pitcherHRate;
+  if (lineupData?.pitcherSplits && lineupData.leftyCount + lineupData.rightyCount > 0) {
+    const total = lineupData.leftyCount + lineupData.rightyCount;
+    const vsL = lineupData.pitcherSplits.vsLeft;
+    const vsR = lineupData.pitcherSplits.vsRight;
+    if (vsL.bf >= 50 && vsR.bf >= 50) {
+      const platoon = (lineupData.leftyCount / total) * vsL.hPerBF + (lineupData.rightyCount / total) * vsR.hPerBF;
+      pitcherHForMatchup = platoon * 0.70 + pitcherHRate * 0.30;
+    } else if (vsL.bf >= 30 || vsR.bf >= 30) {
+      const platoon = (lineupData.leftyCount / total) * vsL.hPerBF + (lineupData.rightyCount / total) * vsR.hPerBF;
+      pitcherHForMatchup = platoon * 0.50 + pitcherHRate * 0.50;
+    }
+  }
+
   const kResult = runKPrediction({
-    pitcherKRate: blend.blendedK, teamKRate: teamK, parkFactor: parkFK,
+    pitcherKRate: pitcherKForMatchup, teamKRate: teamK, parkFactor: parkFK,
     estBF, strikePct, recentForm, matchupHistory,
   });
 
   const hResult = runHitsPrediction({
-    pitcherHRate, teamHRate, parkFactor: parkFH,
+    pitcherHRate: pitcherHForMatchup, teamHRate, parkFactor: parkFH,
     estBF, recentForm, matchupHistory,
   });
+
+  const platoonUsed = pitcherKForMatchup !== blend.blendedK || pitcherHForMatchup !== pitcherHRate;
 
   return {
     pitcher, pitcherTeam, oppTeam, venue, estBF, strikePct,
@@ -292,6 +352,7 @@ export function buildPrediction(
     pitcherH: pitcherHRate, teamH: teamHRate, adjustedH: hResult.adjustedH,
     expectedH: hResult.expectedH, hDist: hResult.dist, hOverProbs: hResult.overProbs,
     hRecentForm: hResult.recentFormInfo, hMatchupBlend: hResult.matchupBlend,
+    teamKSource, platoonUsed,
   };
 }
 

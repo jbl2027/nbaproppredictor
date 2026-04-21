@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
+import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { buildPrediction } from "@/lib/mlb/simulation";
 import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
 import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";
@@ -95,6 +96,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const { data: teamBatting, isLoading: tbLoading } = useMLBTeamBatting();
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
   const { data: propsData, isLoading: propsLoading, error: propsError } = useMLBDailyProps();
+  const { data: lineupData, isLoading: lineupLoading } = useMLBLineupData();
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
@@ -108,7 +110,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     for (const prop of propsData.props) {
       if (!prop.pitcher_name || !prop.stat_type || prop.line == null) continue;
 
-      // Find pitcher in our data (Jaro-Winkler + team disambiguation)
       const matchedName = findBestPitcherMatch(
         prop.pitcher_name!,
         pitcherNames,
@@ -118,7 +119,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
       );
       if (!matchedName) continue;
 
-      // Determine pitcher's team from their season data
       const seasons = pitcherData[matchedName];
       const latestSeason = [...seasons].sort((a, b) => b.season - a.season)[0];
       const pitcherTeam = normalizeOddsTeamToAbbr(latestSeason?.team || "");
@@ -127,14 +127,36 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
       const awayAbbr = normalizeOddsTeamToAbbr(prop.away_team);
       const oppTeam = pitcherTeam === homeAbbr ? awayAbbr : homeAbbr;
 
-      const pred = buildPrediction(matchedName, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs);
+      // Find matching game in lineup data
+      let lineupInput = null;
+      if (lineupData) {
+        const gameEntry = Object.values(lineupData).find(g => {
+          const gHome = g.homeTeam;
+          const gAway = g.awayTeam;
+          return (gHome === pitcherTeam && gAway === oppTeam) || (gHome === oppTeam && gAway === pitcherTeam);
+        });
+        if (gameEntry) {
+          const pitcherIsHome = gameEntry.homeTeam === pitcherTeam;
+          const opposingLineup = pitcherIsHome ? gameEntry.awayLineup : gameEntry.homeLineup;
+          const splits = pitcherIsHome ? gameEntry.homePitcherSplits : gameEntry.awayPitcherSplits;
+          if (opposingLineup || splits) {
+            lineupInput = {
+              lineupKRate: opposingLineup?.lineupKRate ?? null,
+              pitcherSplits: splits ?? null,
+              leftyCount: opposingLineup?.leftyCount ?? 0,
+              rightyCount: opposingLineup?.rightyCount ?? 0,
+            };
+          }
+        }
+      }
+
+      const pred = buildPrediction(matchedName, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs, lineupInput);
       if (!pred) continue;
 
       const isKProp = prop.stat_type === "pitcher_strikeouts";
       const expected = isKProp ? pred.expectedK : pred.expectedH;
       const overProbs = isKProp ? pred.kOverProbs : pred.hOverProbs;
 
-      // Find the closest line in our over probs
       const lineVal = prop.line;
       const closestLine = Object.keys(overProbs).map(Number).sort((a, b) => Math.abs(a - lineVal) - Math.abs(b - lineVal))[0];
       const overProb = closestLine != null ? overProbs[closestLine] : 0.5;
@@ -147,7 +169,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
       if (prob >= 0.65 && Math.abs(edge) >= 1.0) confidence = "high";
       else if (prob >= 0.55 && Math.abs(edge) >= 0.5) confidence = "medium";
 
-      // Skip very extreme predictions
       if (overProb >= 0.90 || underProb >= 0.90) continue;
 
       results.push({
@@ -167,6 +188,8 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         underOdds: prop.under_odds,
         pitcherTeam,
         oppTeam: oppTeam,
+        teamKSource: pred.teamKSource,
+        platoonUsed: pred.platoonUsed,
       });
     }
 
@@ -177,9 +200,9 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
       return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
     });
     return results;
-  }, [pitcherData, teamBatting, gameLogs, propsData]);
+  }, [pitcherData, teamBatting, gameLogs, propsData, lineupData]);
 
-  const isLoading = pdLoading || tbLoading || glLoading || propsLoading;
+  const isLoading = pdLoading || tbLoading || glLoading || propsLoading || lineupLoading;
 
   if (isLoading) {
     return (
