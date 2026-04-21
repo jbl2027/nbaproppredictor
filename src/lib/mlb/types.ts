@@ -93,6 +93,8 @@ export interface MLBPrediction {
   hOverProbs: Record<number, number>;
   hRecentForm: HPredictionResult["recentFormInfo"];
   hMatchupBlend: HPredictionResult["matchupBlend"];
+  teamKSource: "lineup" | "team" | "league";
+  platoonUsed: boolean;
 }
 
 export type MLBStatType = "strikeouts" | "hits_allowed";

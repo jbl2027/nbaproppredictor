@@ -1,12 +1,13 @@
 export const LEAGUE_AVG_K_RATE = 0.224;
 export const LEAGUE_AVG_H_RATE = 0.224;
 export const LEAGUE_AVG_STRIKE_PCT = 0.643;
-export const REGRESSION_BF = 200;
+export const K_REGRESSION_BF = 150;
+export const H_REGRESSION_BF = 350;
 export const PARK_FACTOR_NEUTRAL = 100;
 export const RECENT_FORM_WEIGHT = 0.20;
 
 export const SEASON_WEIGHTS = {
-  early: { current: 0.30, last: 0.45, two_ago: 0.25 },
+  early: { current: 0.20, last: 0.50, two_ago: 0.30 },
   mid:   { current: 0.50, last: 0.30, two_ago: 0.20 },
   late:  { current: 0.65, last: 0.25, two_ago: 0.10 },
 } as const;

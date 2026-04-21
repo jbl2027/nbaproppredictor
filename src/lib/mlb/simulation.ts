@@ -1,6 +1,6 @@
 import {
   LEAGUE_AVG_K_RATE, LEAGUE_AVG_H_RATE, LEAGUE_AVG_STRIKE_PCT,
-  REGRESSION_BF, PARK_FACTOR_NEUTRAL, RECENT_FORM_WEIGHT,
+  K_REGRESSION_BF, H_REGRESSION_BF, PARK_FACTOR_NEUTRAL, RECENT_FORM_WEIGHT,
   SEASON_WEIGHTS, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS,
   normalizeTeam,
 } from "./constants";
@@ -8,6 +8,7 @@ import type {
   PitcherSeason, GameLog, RecentFormRates, MatchupHistory,
   BlendedKResult, KPredictionResult, HPredictionResult, MLBPrediction,
 } from "./types";
+import type { PitcherSplits } from "@/hooks/useMLBLineupData";
 
 // ── Math helpers ──
 
