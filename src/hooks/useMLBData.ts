@@ -34,6 +34,18 @@ export function useMLBTeamBatting() {
   });
 }
 
+const ABBREV_FIXES: Record<string, string> = {
+  "KC": "KCR", "CWS": "CHW", "SD": "SDP", "SF": "SFG", "TB": "TBR", "WSH": "WSN"
+};
+
+function normalizeGameLogs(logs: GameLog[]): GameLog[] {
+  return logs.map(log => ({
+    ...log,
+    team: ABBREV_FIXES[log.team] || log.team,
+    opponent: ABBREV_FIXES[log.opponent] || log.opponent,
+  }));
+}
+
 export function useMLBGameLogs() {
   return useQuery({
     queryKey: ["mlb-game-logs"],
@@ -44,7 +56,8 @@ export function useMLBGameLogs() {
         .order("created_at", { ascending: false })
         .limit(1);
       if (error) throw error;
-      return (data?.[0]?.data as GameLog[]) || null;
+      const raw = (data?.[0]?.data as GameLog[]) || null;
+      return raw ? normalizeGameLogs(raw) : null;
     },
     staleTime: 5 * 60 * 1000,
   });
