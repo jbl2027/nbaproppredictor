@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.fetch-mlb-team-batting]
 verify_jwt = false
+
+[functions.fetch-mlb-pitcher-stats]
+verify_jwt = false

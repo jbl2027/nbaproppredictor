@@ -11,6 +11,74 @@ function normalizeOddsTeamToAbbr(team: string): string {
   return normalizeTeam(team);
 }
 
+// Jaro-Winkler similarity function
+function jaroWinkler(s1: string, s2: string): number {
+  const a = s1.toLowerCase();
+  const b = s2.toLowerCase();
+  if (a === b) return 1;
+  const range = Math.max(0, Math.floor(Math.max(a.length, b.length) / 2) - 1);
+  const aMatches = new Array(a.length).fill(false);
+  const bMatches = new Array(b.length).fill(false);
+  let matches = 0, transpositions = 0;
+  for (let i = 0; i < a.length; i++) {
+    const lo = Math.max(0, i - range);
+    const hi = Math.min(b.length - 1, i + range);
+    for (let j = lo; j <= hi; j++) {
+      if (bMatches[j] || a[i] !== b[j]) continue;
+      aMatches[i] = bMatches[j] = true;
+      matches++;
+      break;
+    }
+  }
+  if (matches === 0) return 0;
+  let k = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (!aMatches[i]) continue;
+    while (!bMatches[k]) k++;
+    if (a[i] !== b[k]) transpositions++;
+    k++;
+  }
+  const jaro = (matches / a.length + matches / b.length + (matches - transpositions / 2) / matches) / 3;
+  let prefix = 0;
+  for (let i = 0; i < Math.min(4, Math.min(a.length, b.length)); i++) {
+    if (a[i] === b[i]) prefix++;
+    else break;
+  }
+  return jaro + prefix * 0.1 * (1 - jaro);
+}
+
+function findBestPitcherMatch(
+  apiName: string,
+  pitcherNames: string[],
+  pitcherData: Record<string, any>,
+  propTeamHome: string,
+  propTeamAway: string
+): string | null {
+  let bestName: string | null = null;
+  let bestScore = 0;
+
+  const homeAbbr = normalizeOddsTeamToAbbr(propTeamHome);
+  const awayAbbr = normalizeOddsTeamToAbbr(propTeamAway);
+
+  for (const name of pitcherNames) {
+    const score = jaroWinkler(apiName, name);
+    if (score < 0.85) continue;
+
+    const seasons = pitcherData[name];
+    const latestTeam = [...seasons].sort((a: any, b: any) => b.season - a.season)[0]?.team || "";
+    const normalizedTeam = normalizeOddsTeamToAbbr(latestTeam);
+    const teamMatch = normalizedTeam === homeAbbr || normalizedTeam === awayAbbr;
+
+    const adjustedScore = teamMatch ? score + 0.1 : score;
+    if (adjustedScore > bestScore) {
+      bestScore = adjustedScore;
+      bestName = name;
+    }
+  }
+
+  return bestName;
+}
+
 function formatGameDate(dateStr: string): string {
   const d = new Date(dateStr);
   const now = new Date();
@@ -40,11 +108,13 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     for (const prop of propsData.props) {
       if (!prop.pitcher_name || !prop.stat_type || prop.line == null) continue;
 
-      // Find pitcher in our data (fuzzy match)
-      const matchedName = pitcherNames.find(n =>
-        n.toLowerCase() === prop.pitcher_name!.toLowerCase() ||
-        n.toLowerCase().includes(prop.pitcher_name!.toLowerCase()) ||
-        prop.pitcher_name!.toLowerCase().includes(n.toLowerCase())
+      // Find pitcher in our data (Jaro-Winkler + team disambiguation)
+      const matchedName = findBestPitcherMatch(
+        prop.pitcher_name!,
+        pitcherNames,
+        pitcherData,
+        prop.home_team,
+        prop.away_team
       );
       if (!matchedName) continue;
 
