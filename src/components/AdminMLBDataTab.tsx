@@ -17,6 +17,20 @@ export function AdminMLBDataTab() {
   const [battingPreview, setBattingPreview] = useState<string | null>(null);
   const [logsPreview, setLogsPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [autoFetching, setAutoFetching] = useState(false);
+
+  const handleAutoFetchPitchers = async () => {
+    setAutoFetching(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("fetch-mlb-pitcher-stats");
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Fetched ${data?.pitchers ?? 0} pitchers from MLB API`);
+    } catch (err: any) {
+      toast.error("Auto-fetch failed: " + err.message);
+    }
+    setAutoFetching(false);
+  };
 
   const handleUpload = async (
     type: "pitcher" | "batting" | "logs",
@@ -80,6 +94,14 @@ export function AdminMLBDataTab() {
           <span className="text-foreground font-medium">Pitcher Stats</span> — pitchers_all_seasons.csv
           <span className="text-text3 text-xs ml-2">(name, season, k_pct, tbf, gs, ip, team)</span>
         </p>
+        <button
+          onClick={handleAutoFetchPitchers}
+          disabled={autoFetching}
+          className="w-full mb-3 py-2.5 border border-primary/40 rounded-xl text-sm font-semibold cursor-pointer bg-primary/10 text-primary transition-all hover:bg-primary/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {autoFetching && <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />}
+          {autoFetching ? "Fetching from MLB API..." : "Auto-Fetch from MLB API"}
+        </button>
         <div
           onClick={() => pitcherRef.current?.click()}
           className="border-2 border-dashed border-border2 rounded-xl p-5 text-center cursor-pointer hover:border-primary/50 transition-colors"
