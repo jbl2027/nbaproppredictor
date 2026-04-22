@@ -353,6 +353,12 @@ export function buildPrediction(
     expectedH: hResult.expectedH, hDist: hResult.dist, hOverProbs: hResult.overProbs,
     hRecentForm: hResult.recentFormInfo, hMatchupBlend: hResult.matchupBlend,
     teamKSource, platoonUsed,
+    vsLeftK: lineupData?.pitcherSplits?.vsLeft.kPerBF ?? null,
+    vsRightK: lineupData?.pitcherSplits?.vsRight.kPerBF ?? null,
+    vsLeftH: lineupData?.pitcherSplits?.vsLeft.hPerBF ?? null,
+    vsRightH: lineupData?.pitcherSplits?.vsRight.hPerBF ?? null,
+    leftyCount: lineupData?.leftyCount ?? 0,
+    rightyCount: lineupData?.rightyCount ?? 0,
   };
 }
 

@@ -79,7 +79,7 @@ function PredictionCard({ pred, gameLogs }: { pred: MLBPrediction; gameLogs: Gam
       <div className="grid grid-cols-4 border-b border-border">
         {[
           { label: "Pitcher K%", val: `${(pred.pitcherK * 100).toFixed(1)}%` },
-          { label: "Team K%", val: `${(pred.teamK * 100).toFixed(1)}%` },
+          { label: pred.teamKSource === "lineup" ? "Lineup K%" : "Team K%", val: `${(pred.teamK * 100).toFixed(1)}%` },
           { label: "Est BF", val: pred.estBF.toFixed(0) },
           { label: "Pitcher H/BF", val: `${(pred.pitcherH * 100).toFixed(1)}%` },
         ].map(s => (
@@ -89,6 +89,40 @@ function PredictionCard({ pred, gameLogs }: { pred: MLBPrediction; gameLogs: Gam
           </div>
         ))}
       </div>
+
+      {/* Platoon splits row — K's */}
+      {pred.platoonUsed && pred.vsLeftK != null && pred.vsRightK != null && (
+        <div className="grid grid-cols-4 border-b border-border bg-secondary/20">
+          {[
+            { label: "vs LHB K%", val: `${(pred.vsLeftK * 100).toFixed(1)}%` },
+            { label: "vs RHB K%", val: `${(pred.vsRightK * 100).toFixed(1)}%` },
+            { label: "Lineup L/R", val: `${pred.leftyCount ?? 0}L / ${pred.rightyCount ?? 0}R` },
+            { label: "Data Source", val: pred.teamKSource === "lineup" ? "✓ Lineup" : pred.teamKSource === "team" ? "Team Avg" : "League Avg" },
+          ].map(s => (
+            <div key={s.label} className="p-3 text-center border-r border-border last:border-r-0">
+              <div className="font-mono font-bold text-foreground text-sm">{s.val}</div>
+              <div className="text-[9px] text-text3 uppercase tracking-wide">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Platoon splits row — Hits */}
+      {pred.platoonUsed && pred.vsLeftH != null && pred.vsRightH != null && (
+        <div className="grid grid-cols-4 border-b border-border bg-secondary/10">
+          {[
+            { label: "vs LHB H%", val: `${(pred.vsLeftH * 100).toFixed(1)}%` },
+            { label: "vs RHB H%", val: `${(pred.vsRightH * 100).toFixed(1)}%` },
+            { label: "Lineup L/R", val: `${pred.leftyCount ?? 0}L / ${pred.rightyCount ?? 0}R` },
+            { label: "Platoon Adj", val: "Active" },
+          ].map(s => (
+            <div key={s.label} className="p-3 text-center border-r border-border last:border-r-0">
+              <div className="font-mono font-bold text-foreground text-sm">{s.val}</div>
+              <div className="text-[9px] text-text3 uppercase tracking-wide">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Game Log toggle */}
       {pitcherLogs.length > 0 && (
