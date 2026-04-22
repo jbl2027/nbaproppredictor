@@ -283,6 +283,20 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
       )}
 
       <MLBBestBetsTable rows={rows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} />
+
+      <div className="flex flex-wrap items-center gap-4 mt-3 px-1">
+        <div className="flex items-center gap-1.5 text-[11px] text-text3">
+          <span className="inline-block w-2 h-2 rounded-full bg-nba-green" />
+          Confirmed lineup
+        </div>
+        <div className="flex items-center gap-1.5 text-[11px] text-text3">
+          <span className="text-[9px] font-bold text-primary uppercase tracking-wider">L/R</span>
+          Platoon splits active
+        </div>
+        <div className="text-[11px] text-text3/50">
+          No indicator = using team season averages
+        </div>
+      </div>
     </>
   );
 }

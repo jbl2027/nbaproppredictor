@@ -95,6 +95,12 @@ export interface MLBPrediction {
   hMatchupBlend: HPredictionResult["matchupBlend"];
   teamKSource: "lineup" | "team" | "league";
   platoonUsed: boolean;
+  vsLeftK?: number | null;
+  vsRightK?: number | null;
+  vsLeftH?: number | null;
+  vsRightH?: number | null;
+  leftyCount?: number;
+  rightyCount?: number;
 }
 
 export type MLBStatType = "strikeouts" | "hits_allowed";
