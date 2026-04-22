@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.fetch-mlb-lineups]
 verify_jwt = false
+
+[functions.save-referral]
+verify_jwt = false

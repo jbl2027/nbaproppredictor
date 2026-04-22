@@ -67,16 +67,25 @@ export default function Auth() {
         setMode("login");
         navigate("/");
       } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
-        // Save referral source to localStorage so it can be inserted after email confirmation
-        if (referralSource) {
-          localStorage.setItem("pending_referral_source", referralSource);
+
+        // Save referral source immediately via edge function (no localStorage needed)
+        if (referralSource && signUpData?.user?.id) {
+          try {
+            await supabase.functions.invoke('save-referral', {
+              body: { userId: signUpData.user.id, source: referralSource },
+            });
+          } catch (e) {
+            console.error("Failed to save referral source", e);
+            // Non-blocking — don't prevent signup from completing
+          }
         }
+
         toast.success("Check your email to verify your account!");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
