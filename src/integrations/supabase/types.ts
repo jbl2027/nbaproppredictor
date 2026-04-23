@@ -176,6 +176,27 @@ export type Database = {
         }
         Relationships: []
       }
+      mlb_batter_data: {
+        Row: {
+          created_at: string
+          data: Json
+          fetched_at: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          fetched_at?: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          fetched_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
       mlb_daily_props: {
         Row: {
           away_team: string
