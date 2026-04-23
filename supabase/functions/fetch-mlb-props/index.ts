@@ -10,11 +10,16 @@ const ODDS_API_BASE = "https://api.the-odds-api.com/v4/sports/baseball_mlb";
 
 // Map Odds API market keys to our stat types
 const MARKET_TO_STAT: Record<string, string> = {
+  // Pitcher props
   pitcher_strikeouts: "pitcher_strikeouts",
   pitcher_hits_allowed: "pitcher_hits_allowed",
+  // Batter props
+  batter_hits: "batter_hits",
+  batter_total_bases: "batter_total_bases",
+  batter_strikeouts: "batter_strikeouts",
 };
 
-const PITCHER_PROP_MARKETS = Object.keys(MARKET_TO_STAT).join(",");
+const ALL_PROP_MARKETS = Object.keys(MARKET_TO_STAT).join(",");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -91,7 +96,7 @@ Deno.serve(async (req) => {
     for (const event of eventsToFetch) {
       try {
         const propsRes = await fetch(
-          `${ODDS_API_BASE}/events/${event.id}/odds?apiKey=${oddsApiKey}&regions=us&markets=${PITCHER_PROP_MARKETS}&oddsFormat=american&dateFormat=iso`
+          `${ODDS_API_BASE}/events/${event.id}/odds?apiKey=${oddsApiKey}&regions=us&markets=${ALL_PROP_MARKETS}&oddsFormat=american&dateFormat=iso`
         );
         if (!propsRes.ok) continue;
         const propsData = await propsRes.json();
@@ -118,19 +123,21 @@ Deno.serve(async (req) => {
             }
           }
 
-          for (const [pitcherName, data] of Object.entries(playerMap)) {
+          const propType = statType.startsWith("pitcher_") ? "pitcher_prop" : "batter_prop";
+
+          for (const [playerName, data] of Object.entries(playerMap)) {
             allRows.push({
               event_id: event.id,
               home_team: event.home_team,
               away_team: event.away_team,
               commence_time: event.commence_time,
-              pitcher_name: pitcherName,
+              pitcher_name: playerName, // Field reused for batter name on batter props
               stat_type: statType,
               line: data.line,
               over_odds: data.over_odds,
               under_odds: data.under_odds,
               bookmaker: bookmaker.key,
-              prop_type: "pitcher_prop",
+              prop_type: propType,
               fetched_at: now.toISOString(),
             });
           }
@@ -154,9 +161,10 @@ Deno.serve(async (req) => {
     }
 
     const pitcherPropsCount = allRows.filter(r => r.prop_type === "pitcher_prop").length;
+    const batterPropsCount = allRows.filter(r => r.prop_type === "batter_prop").length;
 
     return new Response(
-      JSON.stringify({ success: true, propsCount: pitcherPropsCount, gamesCount: eventsToFetch.length }),
+      JSON.stringify({ success: true, propsCount: pitcherPropsCount, batterPropsCount, gamesCount: eventsToFetch.length }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
