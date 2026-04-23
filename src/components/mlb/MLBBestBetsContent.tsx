@@ -3,16 +3,19 @@ import { Badge } from "@/components/ui/badge";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
+import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { buildPrediction } from "@/lib/mlb/simulation";
-import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
+import { simulateBatterProp, getPitcherRateForBatterProp } from "@/lib/mlb/batterSimulation";
+import { normalizeTeam, TEAM_ALIASES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
 import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";
+import { BATTER_STAT_LABELS, type BatterStatType } from "@/lib/mlb/batterTypes";
 
 function normalizeOddsTeamToAbbr(team: string): string {
   if (TEAM_ALIASES[team]) return TEAM_ALIASES[team];
   return normalizeTeam(team);
 }
 
-// Jaro-Winkler similarity function
+// Jaro-Winkler similarity
 function jaroWinkler(s1: string, s2: string): number {
   const a = s1.toLowerCase();
   const b = s2.toLowerCase();
@@ -53,30 +56,52 @@ function findBestPitcherMatch(
   pitcherNames: string[],
   pitcherData: Record<string, any>,
   propTeamHome: string,
-  propTeamAway: string
+  propTeamAway: string,
 ): string | null {
   let bestName: string | null = null;
   let bestScore = 0;
-
   const homeAbbr = normalizeOddsTeamToAbbr(propTeamHome);
   const awayAbbr = normalizeOddsTeamToAbbr(propTeamAway);
 
   for (const name of pitcherNames) {
     const score = jaroWinkler(apiName, name);
     if (score < 0.85) continue;
-
     const seasons = pitcherData[name];
     const latestTeam = [...seasons].sort((a: any, b: any) => b.season - a.season)[0]?.team || "";
     const normalizedTeam = normalizeOddsTeamToAbbr(latestTeam);
     const teamMatch = normalizedTeam === homeAbbr || normalizedTeam === awayAbbr;
-
     const adjustedScore = teamMatch ? score + 0.1 : score;
     if (adjustedScore > bestScore) {
       bestScore = adjustedScore;
       bestName = name;
     }
   }
+  return bestName;
+}
 
+function findBestBatterMatch(
+  apiName: string,
+  batterNames: string[],
+  batterData: Record<string, any>,
+  propTeamHome: string,
+  propTeamAway: string,
+): string | null {
+  let bestName: string | null = null;
+  let bestScore = 0;
+  const homeAbbr = normalizeOddsTeamToAbbr(propTeamHome);
+  const awayAbbr = normalizeOddsTeamToAbbr(propTeamAway);
+
+  for (const name of batterNames) {
+    const score = jaroWinkler(apiName, name);
+    if (score < 0.85) continue;
+    const team = normalizeOddsTeamToAbbr(batterData[name]?.team || "");
+    const teamMatch = team === homeAbbr || team === awayAbbr;
+    const adjustedScore = teamMatch ? score + 0.1 : score;
+    if (adjustedScore > bestScore) {
+      bestScore = adjustedScore;
+      bestName = name;
+    }
+  }
   return bestName;
 }
 
@@ -97,100 +122,208 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
   const { data: propsData, isLoading: propsLoading, error: propsError } = useMLBDailyProps();
   const { data: lineupData, isLoading: lineupLoading } = useMLBLineupData();
+  const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
+  const [propTypeFilter, setPropTypeFilter] = useState<"all" | "pitcher" | "batter">("all");
 
   const rows: MLBBestBetRow[] = useMemo(() => {
-    if (!pitcherData || !propsData?.props?.length) return [];
-
-    const pitcherNames = Object.keys(pitcherData);
     const results: MLBBestBetRow[] = [];
 
-    for (const prop of propsData.props) {
-      if (!prop.pitcher_name || !prop.stat_type || prop.line == null) continue;
+    // ── Pitcher props ──
+    if (pitcherData && propsData?.pitcherProps?.length) {
+      const pitcherNames = Object.keys(pitcherData);
 
-      const matchedName = findBestPitcherMatch(
-        prop.pitcher_name!,
-        pitcherNames,
-        pitcherData,
-        prop.home_team,
-        prop.away_team
-      );
-      if (!matchedName) continue;
+      for (const prop of propsData.pitcherProps) {
+        if (!prop.pitcher_name || !prop.stat_type || prop.line == null) continue;
 
-      const seasons = pitcherData[matchedName];
-      const latestSeason = [...seasons].sort((a, b) => b.season - a.season)[0];
-      const pitcherTeam = normalizeOddsTeamToAbbr(latestSeason?.team || "");
+        const matchedName = findBestPitcherMatch(
+          prop.pitcher_name!, pitcherNames, pitcherData, prop.home_team, prop.away_team,
+        );
+        if (!matchedName) continue;
 
-      const homeAbbr = normalizeOddsTeamToAbbr(prop.home_team);
-      const awayAbbr = normalizeOddsTeamToAbbr(prop.away_team);
-      const oppTeam = pitcherTeam === homeAbbr ? awayAbbr : homeAbbr;
+        const seasons = pitcherData[matchedName];
+        const latestSeason = [...seasons].sort((a, b) => b.season - a.season)[0];
+        const pitcherTeam = normalizeOddsTeamToAbbr(latestSeason?.team || "");
+        const homeAbbr = normalizeOddsTeamToAbbr(prop.home_team);
+        const awayAbbr = normalizeOddsTeamToAbbr(prop.away_team);
+        const oppTeam = pitcherTeam === homeAbbr ? awayAbbr : homeAbbr;
 
-      // Find matching game in lineup data
-      let lineupInput = null;
-      if (lineupData) {
-        const gameEntry = Object.values(lineupData).find(g => {
-          const gHome = g.homeTeam;
-          const gAway = g.awayTeam;
-          return (gHome === pitcherTeam && gAway === oppTeam) || (gHome === oppTeam && gAway === pitcherTeam);
-        });
-        if (gameEntry) {
-          const pitcherIsHome = gameEntry.homeTeam === pitcherTeam;
-          const opposingLineup = pitcherIsHome ? gameEntry.awayLineup : gameEntry.homeLineup;
-          const splits = pitcherIsHome ? gameEntry.homePitcherSplits : gameEntry.awayPitcherSplits;
-          if (opposingLineup || splits) {
-            lineupInput = {
-              lineupKRate: opposingLineup?.lineupKRate ?? null,
-              pitcherSplits: splits ?? null,
-              leftyCount: opposingLineup?.leftyCount ?? 0,
-              rightyCount: opposingLineup?.rightyCount ?? 0,
-            };
+        let lineupInput = null;
+        if (lineupData) {
+          const gameEntry = Object.values(lineupData).find(g => {
+            const gHome = g.homeTeam;
+            const gAway = g.awayTeam;
+            return (gHome === pitcherTeam && gAway === oppTeam) || (gHome === oppTeam && gAway === pitcherTeam);
+          });
+          if (gameEntry) {
+            const pitcherIsHome = gameEntry.homeTeam === pitcherTeam;
+            const opposingLineup = pitcherIsHome ? gameEntry.awayLineup : gameEntry.homeLineup;
+            const splits = pitcherIsHome ? gameEntry.homePitcherSplits : gameEntry.awayPitcherSplits;
+            if (opposingLineup || splits) {
+              lineupInput = {
+                lineupKRate: opposingLineup?.lineupKRate ?? null,
+                pitcherSplits: splits ?? null,
+                leftyCount: opposingLineup?.leftyCount ?? 0,
+                rightyCount: opposingLineup?.rightyCount ?? 0,
+              };
+            }
           }
         }
+
+        const pred = buildPrediction(matchedName, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs, lineupInput);
+        if (!pred) continue;
+
+        const isKProp = prop.stat_type === "pitcher_strikeouts";
+        const expected = isKProp ? pred.expectedK : pred.expectedH;
+        const overProbs = isKProp ? pred.kOverProbs : pred.hOverProbs;
+        const lineVal = prop.line;
+        const closestLine = Object.keys(overProbs).map(Number).sort((a, b) => Math.abs(a - lineVal) - Math.abs(b - lineVal))[0];
+        const overProb = closestLine != null ? overProbs[closestLine] : 0.5;
+        const underProb = 1 - overProb;
+        const edge = expected - lineVal;
+        const direction: "OVER" | "UNDER" = edge >= 0 ? "OVER" : "UNDER";
+        const prob = direction === "OVER" ? overProb : underProb;
+
+        let confidence: "high" | "medium" | "low" = "low";
+        if (prob >= 0.65 && Math.abs(edge) >= 1.0) confidence = "high";
+        else if (prob >= 0.55 && Math.abs(edge) >= 0.5) confidence = "medium";
+        if (overProb >= 0.90 || underProb >= 0.90) continue;
+
+        results.push({
+          pitcherName: matchedName,
+          apiName: prop.pitcher_name || "",
+          game: `${prop.away_team} @ ${prop.home_team}`,
+          gameDate: formatGameDate(prop.commence_time),
+          stat: isKProp ? "strikeouts" : "hits_allowed",
+          line: lineVal,
+          projected: expected,
+          edge,
+          overProb,
+          underProb,
+          confidence,
+          direction,
+          overOdds: prop.over_odds,
+          underOdds: prop.under_odds,
+          pitcherTeam,
+          oppTeam,
+          teamKSource: pred.teamKSource,
+          platoonUsed: pred.platoonUsed,
+          propCategory: "pitcher",
+        });
       }
+    }
 
-      const pred = buildPrediction(matchedName, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs, lineupInput);
-      if (!pred) continue;
+    // ── Batter props ──
+    if (batterData && propsData?.batterProps?.length) {
+      const batterNames = Object.keys(batterData);
 
-      const isKProp = prop.stat_type === "pitcher_strikeouts";
-      const expected = isKProp ? pred.expectedK : pred.expectedH;
-      const overProbs = isKProp ? pred.kOverProbs : pred.hOverProbs;
+      for (const prop of propsData.batterProps) {
+        if (!prop.pitcher_name || !prop.stat_type || prop.line == null) continue;
+        const stat = prop.stat_type as BatterStatType;
+        if (!BATTER_STAT_LABELS[stat]) continue;
 
-      const lineVal = prop.line;
-      const closestLine = Object.keys(overProbs).map(Number).sort((a, b) => Math.abs(a - lineVal) - Math.abs(b - lineVal))[0];
-      const overProb = closestLine != null ? overProbs[closestLine] : 0.5;
-      const underProb = 1 - overProb;
-      const edge = expected - lineVal;
-      const direction: "OVER" | "UNDER" = edge >= 0 ? "OVER" : "UNDER";
-      const prob = direction === "OVER" ? overProb : underProb;
+        const matchedName = findBestBatterMatch(
+          prop.pitcher_name, batterNames, batterData, prop.home_team, prop.away_team,
+        );
+        if (!matchedName) continue;
+        const batter = batterData[matchedName];
+        if (!batter) continue;
 
-      let confidence: "high" | "medium" | "low" = "low";
-      if (prob >= 0.65 && Math.abs(edge) >= 1.0) confidence = "high";
-      else if (prob >= 0.55 && Math.abs(edge) >= 0.5) confidence = "medium";
+        const homeAbbr = normalizeOddsTeamToAbbr(prop.home_team);
+        const awayAbbr = normalizeOddsTeamToAbbr(prop.away_team);
+        const batterTeam = normalizeOddsTeamToAbbr(batter.team);
+        const oppTeam = batterTeam === homeAbbr ? awayAbbr : homeAbbr;
 
-      if (overProb >= 0.90 || underProb >= 0.90) continue;
+        // Lineup slot + opposing pitcher (from lineup data if available)
+        let lineupSlot: number | null = null;
+        let oppPitcherName: string | null = null;
+        let usedLineup = false;
+        if (lineupData) {
+          const gameEntry = Object.values(lineupData).find(g =>
+            (g.homeTeam === batterTeam && g.awayTeam === oppTeam) ||
+            (g.homeTeam === oppTeam && g.awayTeam === batterTeam),
+          );
+          if (gameEntry) {
+            const batterIsHome = gameEntry.homeTeam === batterTeam;
+            const lineup = batterIsHome ? gameEntry.homeLineup : gameEntry.awayLineup;
+            oppPitcherName = batterIsHome ? gameEntry.awayPitcher : gameEntry.homePitcher;
+            if (lineup?.batters?.length) {
+              const lastName = matchedName.split(" ").pop()?.toLowerCase() || "";
+              const idx = lineup.batters.findIndex(b =>
+                b.name.toLowerCase() === matchedName.toLowerCase() ||
+                (lastName.length > 2 && b.name.toLowerCase().includes(lastName)),
+              );
+              if (idx >= 0) {
+                lineupSlot = idx + 1;
+                usedLineup = true;
+              }
+            }
+          }
+        }
 
-      results.push({
-        pitcherName: matchedName,
-        apiName: prop.pitcher_name || "",
-        game: `${prop.away_team} @ ${prop.home_team}`,
-        gameDate: formatGameDate(prop.commence_time),
-        stat: isKProp ? "strikeouts" : "hits_allowed",
-        line: lineVal,
-        projected: expected,
-        edge,
-        overProb,
-        underProb,
-        confidence,
-        direction,
-        overOdds: prop.over_odds,
-        underOdds: prop.under_odds,
-        pitcherTeam,
-        oppTeam: oppTeam,
-        teamKSource: pred.teamKSource,
-        platoonUsed: pred.platoonUsed,
-      });
+        // Opposing pitcher rate-allowed
+        let oppPitcherRate: number | null = null;
+        if (oppPitcherName && pitcherData) {
+          // Best pitcher match
+          const pitcherNames = Object.keys(pitcherData);
+          const matchedPitcher = findBestPitcherMatch(
+            oppPitcherName, pitcherNames, pitcherData, prop.home_team, prop.away_team,
+          );
+          if (matchedPitcher) {
+            oppPitcherRate = getPitcherRateForBatterProp(stat, pitcherData, matchedPitcher, gameLogs);
+          }
+        }
+
+        // Park factor (game is at home team's park)
+        const parkFactor = stat === "batter_strikeouts"
+          ? (DEFAULT_PARK_FACTORS[homeAbbr] || 100)
+          : (DEFAULT_HIT_PARK_FACTORS[homeAbbr] || 100);
+
+        try {
+          const sim = simulateBatterProp({
+            batter,
+            stat,
+            line: prop.line,
+            lineupSlot,
+            oppPitcherHand: null, // hand inference not yet available from lineup data
+            oppPitcherRateAllowed: oppPitcherRate,
+            parkFactor,
+          });
+
+          if (sim.overProb >= 0.90 || sim.underProb >= 0.90) continue;
+
+          // Attach context for click-through
+          sim.oppTeam = oppTeam;
+          sim.oppPitcher = oppPitcherName;
+
+          results.push({
+            pitcherName: matchedName,
+            apiName: prop.pitcher_name,
+            game: `${prop.away_team} @ ${prop.home_team}`,
+            gameDate: formatGameDate(prop.commence_time),
+            stat,
+            line: prop.line,
+            projected: sim.projected,
+            edge: sim.edge,
+            overProb: sim.overProb,
+            underProb: sim.underProb,
+            confidence: sim.confidence,
+            direction: sim.direction,
+            overOdds: prop.over_odds,
+            underOdds: prop.under_odds,
+            pitcherTeam: batterTeam,
+            oppTeam,
+            teamKSource: usedLineup ? "lineup" : "team",
+            platoonUsed: sim.platoonAdjusted,
+            propCategory: "batter",
+            batterSim: sim,
+          });
+        } catch {
+          /* skip on simulation error */
+        }
+      }
     }
 
     const confOrder = { high: 3, medium: 2, low: 1 };
@@ -200,9 +333,14 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
       return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
     });
     return results;
-  }, [pitcherData, teamBatting, gameLogs, propsData, lineupData]);
+  }, [pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData]);
 
-  const isLoading = pdLoading || tbLoading || glLoading || propsLoading || lineupLoading;
+  const filteredRows = useMemo(() => {
+    if (propTypeFilter === "all") return rows;
+    return rows.filter(r => r.propCategory === propTypeFilter);
+  }, [rows, propTypeFilter]);
+
+  const isLoading = pdLoading || tbLoading || glLoading || propsLoading || lineupLoading || bdLoading;
 
   if (isLoading) {
     return (
@@ -231,13 +369,39 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     );
   }
 
+  const pitcherCount = rows.filter(r => r.propCategory === "pitcher").length;
+  const batterCount = rows.filter(r => r.propCategory === "batter").length;
+
   return (
     <>
       <div className="bg-primary/10 border border-primary/30 rounded-2xl p-4 mb-5 flex items-center gap-3">
         <Badge className="bg-primary text-primary-foreground text-xs font-bold px-2.5 py-0.5">BETA</Badge>
         <p className="text-sm text-text2">
-          MLB projections are <span className="font-semibold text-foreground">free for all users</span> while our model calibrates for the 2026 season. Enjoy full access!
+          MLB projections are <span className="font-semibold text-foreground">free for all users</span> while our models calibrate for the 2026 season. Pitcher K's, hits allowed, and now <span className="font-semibold text-foreground">batter hits, total bases, and strikeouts</span> — enjoy full access!
         </p>
+      </div>
+
+      {/* Prop type toggle */}
+      <div className="flex justify-center gap-1 mb-4">
+        <div className="flex gap-1 bg-secondary/50 border border-border rounded-xl p-1">
+          {([
+            { id: "all", label: "All Props" },
+            { id: "pitcher", label: "⚾ Pitcher" },
+            { id: "batter", label: "🏏 Batter" },
+          ] as const).map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setPropTypeFilter(tab.id)}
+              className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+                propTypeFilter === tab.id
+                  ? "bg-primary text-primary-foreground"
+                  : "text-text3 hover:text-foreground bg-transparent"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-5 mb-5">
@@ -247,8 +411,11 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
             <label className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
             <select value={statFilter} onChange={(e) => setStatFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
               <option value="">All Stats</option>
-              <option value="strikeouts">Strikeouts</option>
+              <option value="strikeouts">Pitcher K's</option>
               <option value="hits_allowed">Hits Allowed</option>
+              <option value="batter_hits">Hits</option>
+              <option value="batter_total_bases">Total Bases</option>
+              <option value="batter_strikeouts">Batter K's</option>
             </select>
           </div>
           <div>
@@ -265,26 +432,37 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
 
       <div className="flex items-center justify-between mb-4 px-1">
         <span className="text-text3 text-sm">
-          {rows.length} props analyzed
+          {filteredRows.length} props analyzed
+          <span className="text-text3/60 ml-1">
+            ({pitcherCount} pitcher, {batterCount} batter)
+          </span>
           {propsData?.lastUpdated && (
             <span className="text-text3/60 ml-2">
               · updated {new Date(propsData.lastUpdated).toLocaleString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, month: "short", day: "numeric" })}
             </span>
           )}
         </span>
-        {rows.length > 0 && <span className="text-text3 text-xs">{rows.filter(r => r.confidence === "high").length} high confidence</span>}
+        {filteredRows.length > 0 && <span className="text-text3 text-xs">{filteredRows.filter(r => r.confidence === "high").length} high confidence</span>}
       </div>
 
-      {rows.length === 0 && !propsData?.props?.length && (
+      {filteredRows.length === 0 && !propsData?.props?.length && (
         <div className="bg-card border border-border rounded-2xl p-10 text-center mb-5">
-          <p className="text-text2 mb-2">No upcoming games with pitcher prop lines available</p>
-          <p className="text-text3 text-sm">Lines refresh at 9 AM, 5 PM, and 11 PM ET.</p>
+          <p className="text-text2 mb-2">No upcoming games with prop lines available</p>
+          <p className="text-text3 text-sm">Lines refresh several times daily.</p>
         </div>
       )}
 
-      <MLBBestBetsTable rows={rows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} />
+      <MLBBestBetsTable rows={filteredRows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} />
 
       <div className="flex flex-wrap items-center gap-4 mt-3 px-1">
+        <div className="flex items-center gap-1.5 text-[11px] text-text3">
+          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-primary/15 text-primary">PIT</span>
+          Pitcher prop
+        </div>
+        <div className="flex items-center gap-1.5 text-[11px] text-text3">
+          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-accent/15 text-accent">BAT</span>
+          Batter prop
+        </div>
         <div className="flex items-center gap-1.5 text-[11px] text-text3">
           <span className="inline-block w-2 h-2 rounded-full bg-nba-green" />
           Confirmed lineup
@@ -292,9 +470,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         <div className="flex items-center gap-1.5 text-[11px] text-text3">
           <span className="text-[9px] font-bold text-primary uppercase tracking-wider">L/R</span>
           Platoon splits active
-        </div>
-        <div className="text-[11px] text-text3/50">
-          No indicator = using team season averages
         </div>
       </div>
     </>
