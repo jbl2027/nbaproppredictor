@@ -18,7 +18,21 @@ export function AdminMLBDataTab() {
   const [logsPreview, setLogsPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [autoFetching, setAutoFetching] = useState(false);
+  const [fetchingBatters, setFetchingBatters] = useState(false);
   const [refreshingLineups, setRefreshingLineups] = useState(false);
+
+  const handleFetchBatters = async () => {
+    setFetchingBatters(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("fetch-mlb-batter-stats");
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Fetched ${data?.batters ?? 0} batters from MLB API`);
+    } catch (err: any) {
+      toast.error("Batter fetch failed: " + err.message);
+    }
+    setFetchingBatters(false);
+  };
 
   const handleRefreshLineups = async () => {
     setRefreshingLineups(true);
@@ -153,6 +167,22 @@ export function AdminMLBDataTab() {
           className="w-full mt-2 py-2.5 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {uploading === "pitcher" ? "Uploading..." : "Upload Pitcher Stats"}
+        </button>
+      </div>
+
+      {/* Batter Stats */}
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Batter Stats</span> — auto-fetched from MLB API
+          <span className="text-text3 text-xs ml-2">(season stats + platoon splits, runs daily 10:30am ET)</span>
+        </p>
+        <button
+          onClick={handleFetchBatters}
+          disabled={fetchingBatters}
+          className="w-full py-2.5 border border-accent/40 rounded-xl text-sm font-semibold cursor-pointer bg-accent/10 text-accent transition-all hover:bg-accent/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {fetchingBatters && <span className="w-4 h-4 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />}
+          {fetchingBatters ? "Fetching batter stats from MLB API..." : "Fetch Batter Stats from MLB API"}
         </button>
       </div>
 

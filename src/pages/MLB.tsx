@@ -4,20 +4,35 @@ import { AccountMenu } from "@/components/AccountMenu";
 import logo from "@/assets/logo.png";
 import MLBBestBetsContent from "@/components/mlb/MLBBestBetsContent";
 import MLBPredictorContent from "@/components/mlb/MLBPredictorContent";
+import MLBBatterPredictorContent from "@/components/mlb/MLBBatterPredictorContent";
 import type { MLBPredictorInitial } from "@/components/mlb/MLBPredictorContent";
+import type { MLBBatterPredictorInitial } from "@/components/mlb/MLBBatterPredictorContent";
 import type { MLBBestBetRow } from "@/components/mlb/MLBBestBetsTable";
+import type { BatterStatType } from "@/lib/mlb/batterTypes";
 
 const MLB = () => {
-  const [activeTab, setActiveTab] = useState<"best-bets" | "predictor">("best-bets");
+  const [activeTab, setActiveTab] = useState<"best-bets" | "predictor" | "batter-predictor">("best-bets");
   const [predictorInitial, setPredictorInitial] = useState<MLBPredictorInitial | null>(null);
+  const [batterPredictorInitial, setBatterPredictorInitial] = useState<MLBBatterPredictorInitial | null>(null);
 
   const handleRowClick = useCallback((row: MLBBestBetRow) => {
-    setPredictorInitial({
-      pitcher: row.pitcherName,
-      pitcherTeam: row.pitcherTeam,
-      oppTeam: row.oppTeam,
-    });
-    setActiveTab("predictor");
+    if (row.propCategory === "batter") {
+      setBatterPredictorInitial({
+        batterName: row.pitcherName,
+        batterTeam: row.pitcherTeam,
+        oppTeam: row.oppTeam,
+        stat: row.stat as BatterStatType,
+        line: row.line,
+      });
+      setActiveTab("batter-predictor");
+    } else {
+      setPredictorInitial({
+        pitcher: row.pitcherName,
+        pitcherTeam: row.pitcherTeam,
+        oppTeam: row.oppTeam,
+      });
+      setActiveTab("predictor");
+    }
   }, []);
 
   return (
@@ -30,7 +45,7 @@ const MLB = () => {
           <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
           <div>
             <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">Prop Predictor</h1>
-            <p className="text-text3 text-xs font-light tracking-widest">MLB PITCHING · LOG5 · POISSON · BAYESIAN</p>
+            <p className="text-text3 text-xs font-light tracking-widest">MLB · LOG5 · POISSON · BAYESIAN</p>
           </div>
           <div className="ml-auto">
             <AccountMenu />
@@ -39,16 +54,22 @@ const MLB = () => {
 
         <AppNavigation />
 
-        {/* Pitching sub-tabs */}
         <div className="flex justify-center gap-1 mb-6">
           <div className="flex gap-1 bg-card border border-border rounded-xl p-1">
             {([
               { id: "best-bets", label: "⚾ Best Bets" },
-              { id: "predictor", label: "🎯 Predictor" },
+              { id: "predictor", label: "🎯 Pitcher Predictor" },
+              { id: "batter-predictor", label: "🏏 Batter Predictor" },
             ] as const).map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => { setActiveTab(tab.id); if (tab.id === "best-bets") setPredictorInitial(null); }}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  if (tab.id === "best-bets") {
+                    setPredictorInitial(null);
+                    setBatterPredictorInitial(null);
+                  }
+                }}
                 className={`px-5 py-2 rounded-lg text-sm font-medium transition-all border-none cursor-pointer ${
                   activeTab === tab.id
                     ? "bg-primary text-primary-foreground"
@@ -63,6 +84,7 @@ const MLB = () => {
 
         {activeTab === "best-bets" && <MLBBestBetsContent onRowClick={handleRowClick} />}
         {activeTab === "predictor" && <MLBPredictorContent initial={predictorInitial} />}
+        {activeTab === "batter-predictor" && <MLBBatterPredictorContent initial={batterPredictorInitial} />}
       </div>
     </>
   );
