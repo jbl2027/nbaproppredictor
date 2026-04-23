@@ -101,15 +101,11 @@ function buildPlatoonSplit(stat: any): PlatoonSplit | null {
   };
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
+async function runBatterStatsFetch() {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(supabaseUrl, serviceKey);
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceKey);
 
     const currentYear = new Date().getFullYear();
     const targetSeasons = [currentYear, currentYear - 1];
@@ -231,27 +227,35 @@ Deno.serve(async (req) => {
     console.log(`Built data for ${count} batters`);
 
     if (count === 0) {
-      return new Response(
-        JSON.stringify({ success: true, message: "No batter stats found", batters: 0 }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      console.log("No batter stats found");
+      return;
     }
 
     const { error: insertErr } = await supabase
       .from("mlb_batter_data")
       .insert({ data: batterData });
 
-    if (insertErr) throw insertErr;
-
-    return new Response(
-      JSON.stringify({ success: true, batters: count }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    if (insertErr) {
+      console.error("Insert error:", insertErr);
+      throw insertErr;
+    }
+    console.log(`Successfully inserted ${count} batters`);
   } catch (err) {
     console.error("Error:", err);
-    return new Response(
-      JSON.stringify({ error: (err as Error).message }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
   }
+}
+
+Deno.serve((req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  // Run in background so client can disconnect immediately
+  // @ts-ignore - EdgeRuntime is available in Supabase Edge Functions
+  EdgeRuntime.waitUntil(runBatterStatsFetch());
+
+  return new Response(
+    JSON.stringify({ success: true, message: "Batter stats fetch started in background" }),
+    { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+  );
 });
