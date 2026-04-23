@@ -103,11 +103,14 @@ export interface MLBPrediction {
   rightyCount?: number;
 }
 
-export type MLBStatType = "strikeouts" | "hits_allowed";
+export type MLBStatType = "strikeouts" | "hits_allowed" | "batter_hits" | "batter_total_bases" | "batter_strikeouts";
 
 export const MLB_STAT_LABELS: Record<MLBStatType, string> = {
-  strikeouts: "Strikeouts",
+  strikeouts: "Pitcher K's",
   hits_allowed: "Hits Allowed",
+  batter_hits: "Hits",
+  batter_total_bases: "Total Bases",
+  batter_strikeouts: "Batter K's",
 };
 
 export interface MLBPitcherData {
