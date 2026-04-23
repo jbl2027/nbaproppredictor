@@ -21,6 +21,9 @@ verify_jwt = false
 [functions.fetch-mlb-pitcher-stats]
 verify_jwt = false
 
+[functions.fetch-mlb-batter-stats]
+verify_jwt = false
+
 [functions.fetch-mlb-lineups]
 verify_jwt = false
 

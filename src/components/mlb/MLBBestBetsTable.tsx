@@ -5,6 +5,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import type { MLBStatType } from "@/lib/mlb/types";
+import type { BatterSimulationResult } from "@/lib/mlb/batterTypes";
 
 export interface MLBBestBetRow {
   pitcherName: string;
@@ -25,11 +26,16 @@ export interface MLBBestBetRow {
   oppTeam: string;
   teamKSource?: "lineup" | "team" | "league";
   platoonUsed?: boolean;
+  propCategory?: "pitcher" | "batter";
+  batterSim?: BatterSimulationResult;
 }
 
 const MLB_STAT_LABELS: Record<string, string> = {
-  strikeouts: "Strikeouts",
+  strikeouts: "Pitcher K's",
   hits_allowed: "Hits Allowed",
+  batter_hits: "Hits",
+  batter_total_bases: "Total Bases",
+  batter_strikeouts: "Batter K's",
 };
 
 function probToAmerican(prob: number): number {
@@ -135,7 +141,7 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
           <Table>
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
-                <SortHeader label="Pitcher" sk="pitcher" />
+                <SortHeader label="Player" sk="pitcher" />
                 <TableHead className="whitespace-nowrap">Game</TableHead>
                 <SortHeader label="Stat" sk="stat" />
                 <TableHead className="text-right whitespace-nowrap">Line</TableHead>
@@ -155,6 +161,13 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-1.5">
                         <span>{row.pitcherName}</span>
+                        <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded-full ${
+                          row.propCategory === "batter"
+                            ? "bg-accent/15 text-accent"
+                            : "bg-primary/15 text-primary"
+                        }`}>
+                          {row.propCategory === "batter" ? "BAT" : "PIT"}
+                        </span>
                         {row.teamKSource === "lineup" && (
                           <span title="Confirmed lineup used" className="inline-block w-1.5 h-1.5 rounded-full bg-nba-green" />
                         )}
