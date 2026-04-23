@@ -10,16 +10,20 @@ const ODDS_API_BASE = "https://api.the-odds-api.com/v4/sports/baseball_mlb";
 
 // Map Odds API market keys to our stat types
 const MARKET_TO_STAT: Record<string, string> = {
-  // Pitcher props
   pitcher_strikeouts: "pitcher_strikeouts",
   pitcher_hits_allowed: "pitcher_hits_allowed",
-  // Batter props
   batter_hits: "batter_hits",
   batter_total_bases: "batter_total_bases",
   batter_strikeouts: "batter_strikeouts",
 };
 
 const ALL_PROP_MARKETS = Object.keys(MARKET_TO_STAT).join(",");
+
+// Preferred bookmakers in priority order — search across multiple to find best market coverage
+const PREFERRED_BOOKMAKERS = [
+  "fanduel", "draftkings", "betmgm", "caesars", "betrivers",
+  "pointsbetus", "williamhill_us", "wynnbet", "bovada", "betonlineag",
+];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -34,14 +38,16 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, serviceRoleKey);
     const now = new Date();
 
-    // Check if this is a retry call
+    // Optional debug mode: ?debug=1 returns raw bookmaker/market structure for first event
+    const url = new URL(req.url);
+    const debug = url.searchParams.get("debug") === "1";
+
     let isRetry = false;
     try {
       const body = await req.json();
       isRetry = body?.source === "cron-retry";
     } catch { /* no body */ }
 
-    // Freshness check for retries
     if (isRetry) {
       const { data: latest } = await supabase
         .from("mlb_daily_props")
@@ -61,7 +67,6 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 1. Get upcoming MLB events
     const eventsRes = await fetch(
       `${ODDS_API_BASE}/events?apiKey=${oddsApiKey}&dateFormat=iso`
     );
@@ -81,10 +86,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 2. Get pitcher props
     const allRows: any[] = [];
 
-    // Fetch games up to ~2 days out
     const cutoff = new Date(now);
     cutoff.setUTCDate(cutoff.getUTCDate() + 2);
     cutoff.setUTCHours(23, 59, 59, 999);
@@ -93,53 +96,90 @@ Deno.serve(async (req) => {
       (e: any) => new Date(e.commence_time) <= cutoff
     );
 
+    const debugInfo: any[] = [];
+
     for (const event of eventsToFetch) {
       try {
         const propsRes = await fetch(
           `${ODDS_API_BASE}/events/${event.id}/odds?apiKey=${oddsApiKey}&regions=us&markets=${ALL_PROP_MARKETS}&oddsFormat=american&dateFormat=iso`
         );
-        if (!propsRes.ok) continue;
+        if (!propsRes.ok) {
+          if (debug) debugInfo.push({ event: `${event.away_team}@${event.home_team}`, error: `HTTP ${propsRes.status}` });
+          continue;
+        }
         const propsData = await propsRes.json();
 
-        const bookmaker = propsData.bookmakers?.[0];
-        if (!bookmaker) continue;
+        const bookmakers = propsData.bookmakers || [];
+        if (bookmakers.length === 0) {
+          if (debug) debugInfo.push({ event: `${event.away_team}@${event.home_team}`, bookmakers: [] });
+          continue;
+        }
 
-        for (const market of bookmaker.markets) {
-          const statType = MARKET_TO_STAT[market.key];
-          if (!statType) continue;
+        if (debug) {
+          debugInfo.push({
+            event: `${event.away_team}@${event.home_team}`,
+            commence_time: event.commence_time,
+            bookmakers: bookmakers.map((b: any) => ({
+              key: b.key,
+              markets: b.markets.map((m: any) => ({ key: m.key, outcomes: m.outcomes.length })),
+            })),
+          });
+        }
 
-          const playerMap: Record<string, { line: number; over_odds: number | null; under_odds: number | null }> = {};
+        // For each market type, find the best bookmaker that offers it
+        // Track which (market, player) pairs we've already added to avoid duplicates
+        const seen = new Set<string>();
 
-          for (const outcome of market.outcomes) {
-            const name = outcome.description;
-            if (!playerMap[name]) {
-              playerMap[name] = { line: outcome.point, over_odds: null, under_odds: null };
+        // Sort bookmakers by preference
+        const sortedBooks = [...bookmakers].sort((a: any, b: any) => {
+          const ai = PREFERRED_BOOKMAKERS.indexOf(a.key);
+          const bi = PREFERRED_BOOKMAKERS.indexOf(b.key);
+          return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+        });
+
+        for (const bookmaker of sortedBooks) {
+          for (const market of bookmaker.markets || []) {
+            const statType = MARKET_TO_STAT[market.key];
+            if (!statType) continue;
+
+            const playerMap: Record<string, { line: number; over_odds: number | null; under_odds: number | null }> = {};
+
+            for (const outcome of market.outcomes) {
+              const name = outcome.description;
+              if (!name) continue;
+              if (!playerMap[name]) {
+                playerMap[name] = { line: outcome.point, over_odds: null, under_odds: null };
+              }
+              if (outcome.name === "Over") {
+                playerMap[name].over_odds = outcome.price;
+                playerMap[name].line = outcome.point;
+              } else if (outcome.name === "Under") {
+                playerMap[name].under_odds = outcome.price;
+              }
             }
-            if (outcome.name === "Over") {
-              playerMap[name].over_odds = outcome.price;
-              playerMap[name].line = outcome.point;
-            } else if (outcome.name === "Under") {
-              playerMap[name].under_odds = outcome.price;
+
+            const propType = statType.startsWith("pitcher_") ? "pitcher_prop" : "batter_prop";
+
+            for (const [playerName, data] of Object.entries(playerMap)) {
+              const dedupeKey = `${statType}|${playerName}`;
+              if (seen.has(dedupeKey)) continue;
+              seen.add(dedupeKey);
+
+              allRows.push({
+                event_id: event.id,
+                home_team: event.home_team,
+                away_team: event.away_team,
+                commence_time: event.commence_time,
+                pitcher_name: playerName,
+                stat_type: statType,
+                line: data.line,
+                over_odds: data.over_odds,
+                under_odds: data.under_odds,
+                bookmaker: bookmaker.key,
+                prop_type: propType,
+                fetched_at: now.toISOString(),
+              });
             }
-          }
-
-          const propType = statType.startsWith("pitcher_") ? "pitcher_prop" : "batter_prop";
-
-          for (const [playerName, data] of Object.entries(playerMap)) {
-            allRows.push({
-              event_id: event.id,
-              home_team: event.home_team,
-              away_team: event.away_team,
-              commence_time: event.commence_time,
-              pitcher_name: playerName, // Field reused for batter name on batter props
-              stat_type: statType,
-              line: data.line,
-              over_odds: data.over_odds,
-              under_odds: data.under_odds,
-              bookmaker: bookmaker.key,
-              prop_type: propType,
-              fetched_at: now.toISOString(),
-            });
           }
         }
       } catch (e) {
@@ -147,7 +187,13 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Clear old data and insert new
+    if (debug) {
+      return new Response(
+        JSON.stringify({ debug: true, eventsToFetch: eventsToFetch.length, debugInfo, sampleRows: allRows.slice(0, 5) }, null, 2),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     await supabase.from("mlb_daily_props").delete().neq("id", "00000000-0000-0000-0000-000000000000");
 
     if (allRows.length > 0) {
@@ -170,7 +216,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("Error:", error);
     return new Response(
-      JSON.stringify({ error: error.message || "Internal server error" }),
+      JSON.stringify({ error: (error as Error).message || "Internal server error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
