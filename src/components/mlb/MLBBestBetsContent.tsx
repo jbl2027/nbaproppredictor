@@ -152,10 +152,15 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
 
         let lineupInput = null;
         if (lineupData) {
+          const propDate = prop.commence_time ? new Date(prop.commence_time).toISOString().slice(0, 10) : null;
           const gameEntry = Object.values(lineupData).find(g => {
             const gHome = g.homeTeam;
             const gAway = g.awayTeam;
-            return (gHome === pitcherTeam && gAway === oppTeam) || (gHome === oppTeam && gAway === pitcherTeam);
+            const teamsMatch = (gHome === pitcherTeam && gAway === oppTeam) || (gHome === oppTeam && gAway === pitcherTeam);
+            if (!teamsMatch) return false;
+            if (!propDate) return true;
+            const gameDate = g.gameDate ? g.gameDate.slice(0, 10) : null;
+            return gameDate === propDate;
           });
           if (gameEntry) {
             const pitcherIsHome = gameEntry.homeTeam === pitcherTeam;
@@ -239,16 +244,25 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         // Lineup slot + opposing pitcher (from lineup data if available)
         let lineupSlot: number | null = null;
         let oppPitcherName: string | null = null;
+        let oppPitcherHand: "L" | "R" | null = null;
         let usedLineup = false;
         if (lineupData) {
-          const gameEntry = Object.values(lineupData).find(g =>
-            (g.homeTeam === batterTeam && g.awayTeam === oppTeam) ||
-            (g.homeTeam === oppTeam && g.awayTeam === batterTeam),
-          );
+          const propDate = prop.commence_time ? new Date(prop.commence_time).toISOString().slice(0, 10) : null;
+          const gameEntry = Object.values(lineupData).find(g => {
+            const teamsMatch = (g.homeTeam === batterTeam && g.awayTeam === oppTeam) ||
+              (g.homeTeam === oppTeam && g.awayTeam === batterTeam);
+            if (!teamsMatch) return false;
+            if (!propDate) return true;
+            const gameDate = g.gameDate ? g.gameDate.slice(0, 10) : null;
+            return gameDate === propDate;
+          });
           if (gameEntry) {
             const batterIsHome = gameEntry.homeTeam === batterTeam;
             const lineup = batterIsHome ? gameEntry.homeLineup : gameEntry.awayLineup;
             oppPitcherName = batterIsHome ? gameEntry.awayPitcher : gameEntry.homePitcher;
+            oppPitcherHand = batterIsHome
+              ? ((gameEntry as any).awayPitcherHand || null)
+              : ((gameEntry as any).homePitcherHand || null);
             if (lineup?.batters?.length) {
               const lastName = matchedName.split(" ").pop()?.toLowerCase() || "";
               const idx = lineup.batters.findIndex(b =>
@@ -287,7 +301,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
             stat,
             line: prop.line,
             lineupSlot,
-            oppPitcherHand: null, // hand inference not yet available from lineup data
+            oppPitcherHand,
             oppPitcherRateAllowed: oppPitcherRate,
             parkFactor,
           });

@@ -242,6 +242,8 @@ Deno.serve(async (req) => {
         awayTeam,
         homePitcher: homePitcher?.fullName || null,
         awayPitcher: awayPitcher?.fullName || null,
+        homePitcherHand: homePitcherThrows,
+        awayPitcherHand: awayPitcherThrows,
         homeLineup,
         awayLineup,
         homePitcherSplits,

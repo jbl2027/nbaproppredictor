@@ -60,6 +60,8 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
     let lineupSlot: number | null = lineupSlotInput ? parseInt(lineupSlotInput) : null;
     let oppPitcher: string | null = null;
     let oppPitcherRate: number | null = null;
+    let oppPitcherHand: "L" | "R" | null = null;
+    let gameHomeTeam = useTeam; // fallback: park assumes batter team is home
 
     if (lineupData) {
       const game = Object.values(lineupData).find(g =>
@@ -68,7 +70,11 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
       );
       if (game) {
         const isHome = game.homeTeam === useTeam;
+        gameHomeTeam = game.homeTeam;
         oppPitcher = isHome ? game.awayPitcher : game.homePitcher;
+        oppPitcherHand = isHome
+          ? ((game as any).awayPitcherHand || null)
+          : ((game as any).homePitcherHand || null);
         if (lineupSlot == null) {
           const lineup = isHome ? game.homeLineup : game.awayLineup;
           if (lineup?.batters?.length) {
@@ -86,10 +92,9 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
       }
     }
 
-    const homeAbbr = useTeam; // assume batter at home for park; will be overridden by lineup if known
     const parkFactor = useStat === "batter_strikeouts"
-      ? (DEFAULT_PARK_FACTORS[homeAbbr] || 100)
-      : (DEFAULT_HIT_PARK_FACTORS[homeAbbr] || 100);
+      ? (DEFAULT_PARK_FACTORS[gameHomeTeam] || 100)
+      : (DEFAULT_HIT_PARK_FACTORS[gameHomeTeam] || 100);
 
     try {
       const sim = simulateBatterProp({
@@ -97,7 +102,7 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
         stat: useStat,
         line: useLine,
         lineupSlot,
-        oppPitcherHand: null,
+        oppPitcherHand,
         oppPitcherRateAllowed: oppPitcherRate,
         parkFactor,
       });
