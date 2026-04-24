@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { useMLBPitcherData, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
+import { useMLBBatterGameLogs } from "@/hooks/useMLBBatterGameLogs";
 import { simulateBatterProp, getPitcherRateForBatterProp } from "@/lib/mlb/batterSimulation";
 import { TEAMS, TEAM_NAMES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
 import { BATTER_STAT_LABELS, type BatterStatType, type BatterSimulationResult } from "@/lib/mlb/batterTypes";
@@ -20,6 +21,7 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
   const { data: pitcherData } = useMLBPitcherData();
   const { data: gameLogs } = useMLBGameLogs();
   const { data: lineupData } = useMLBLineupData();
+  const { data: batterGameLogs } = useMLBBatterGameLogs();
 
   const [batterName, setBatterName] = useState(initial?.batterName || "");
   const [batterTeam, setBatterTeam] = useState(initial?.batterTeam || "NYY");
@@ -228,7 +230,7 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
       </div>
 
       {results.map((r, i) => (
-        <BatterPredictionCard key={`${r.batterName}-${r.stat}-${i}`} sim={r} />
+        <BatterPredictionCard key={`${r.batterName}-${r.stat}-${i}`} sim={r} batterGameLogs={batterGameLogs} />
       ))}
     </div>
   );

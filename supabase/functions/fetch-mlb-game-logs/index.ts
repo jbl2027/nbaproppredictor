@@ -25,6 +25,25 @@ interface GameLog {
   season: number;
 }
 
+interface BatterGameLog {
+  name: string;
+  date: string;
+  opponent: string;
+  team: string;
+  pa: number;
+  ab: number;
+  hits: number;
+  doubles: number;
+  triples: number;
+  homeRuns: number;
+  tb: number;
+  so: number;
+  bb: number;
+  rbi: number;
+  runs: number;
+  season: number;
+}
+
 function parseIP(ipStr: string | number): { numeric: number; display: string } {
   const val = typeof ipStr === "string" ? parseFloat(ipStr) : ipStr;
   const whole = Math.floor(val);
@@ -46,7 +65,7 @@ function getTeamAbbrev(id: number): string {
   return TEAM_ABBREV[id] || String(id);
 }
 
-async function fetchGameLogs(dateStr: string): Promise<GameLog[]> {
+async function fetchGameLogs(dateStr: string): Promise<{ pitcherLogs: GameLog[]; batterLogs: BatterGameLog[] }> {
   console.log(`Fetching MLB game logs for ${dateStr}`);
 
   const schedRes = await fetch(
@@ -55,7 +74,8 @@ async function fetchGameLogs(dateStr: string): Promise<GameLog[]> {
   if (!schedRes.ok) throw new Error(`Schedule fetch failed: ${schedRes.status}`);
   const schedData = await schedRes.json();
 
-  const logs: GameLog[] = [];
+  const pitcherLogs: GameLog[] = [];
+  const batterLogs: BatterGameLog[] = [];
   const dates = schedData.dates || [];
 
   for (const dateEntry of dates) {
@@ -68,7 +88,6 @@ async function fetchGameLogs(dateStr: string): Promise<GameLog[]> {
       const awayAbbrev = getTeamAbbrev(awayTeamId);
       const gamePk = game.gamePk;
 
-      // Fetch boxscore separately per game
       let boxscore: any;
       try {
         const bsRes = await fetch(
@@ -91,6 +110,7 @@ async function fetchGameLogs(dateStr: string): Promise<GameLog[]> {
         const pitchers: number[] = teamData.pitchers || [];
         const playerMap = teamData.players || {};
 
+        // Pitcher logs
         for (let i = 0; i < pitchers.length; i++) {
           const pitcherId = pitchers[i];
           const player = playerMap[`ID${pitcherId}`];
@@ -106,7 +126,7 @@ async function fetchGameLogs(dateStr: string): Promise<GameLog[]> {
           const [y, m, d] = dateStr.split("-");
           const formattedDate = `${parseInt(m)}/${parseInt(d)}/${y}`;
 
-          logs.push({
+          pitcherLogs.push({
             name,
             date: formattedDate,
             opponent: oppAbbrev,
@@ -125,12 +145,62 @@ async function fetchGameLogs(dateStr: string): Promise<GameLog[]> {
             season: parseInt(y),
           });
         }
+
+        // Batter logs
+        const batters: number[] = teamData.batters || [];
+        for (const batterId of batters) {
+          const player = playerMap[`ID${batterId}`];
+          if (!player) continue;
+
+          const battingStats = player.stats?.batting;
+          if (!battingStats) continue;
+
+          const name = player.person?.fullName || "";
+          if (!name) continue;
+
+          const ab = parseInt(battingStats.atBats || "0");
+          const pa = parseInt(battingStats.plateAppearances || String(ab) || "0");
+          if (pa === 0) continue;
+
+          const hits = parseInt(battingStats.hits || "0");
+          const doubles = parseInt(battingStats.doubles || "0");
+          const triples = parseInt(battingStats.triples || "0");
+          const homeRuns = parseInt(battingStats.homeRuns || "0");
+          const singles = hits - doubles - triples - homeRuns;
+          const tb = singles + doubles * 2 + triples * 3 + homeRuns * 4;
+          const so = parseInt(battingStats.strikeOuts || "0");
+          const bb = parseInt(battingStats.baseOnBalls || "0");
+          const rbi = parseInt(battingStats.rbi || "0");
+          const runs = parseInt(battingStats.runs || "0");
+
+          const [y, m, d] = dateStr.split("-");
+          const formattedDate = `${parseInt(m)}/${parseInt(d)}/${y}`;
+
+          batterLogs.push({
+            name,
+            date: formattedDate,
+            opponent: oppAbbrev,
+            team: teamAbbrev,
+            pa,
+            ab,
+            hits,
+            doubles,
+            triples,
+            homeRuns,
+            tb,
+            so,
+            bb,
+            rbi,
+            runs,
+            season: parseInt(y),
+          });
+        }
       }
     }
   }
 
-  console.log(`Found ${logs.length} pitcher game logs for ${dateStr}`);
-  return logs;
+  console.log(`Found ${pitcherLogs.length} pitcher logs, ${batterLogs.length} batter logs for ${dateStr}`);
+  return { pitcherLogs, batterLogs };
 }
 
 Deno.serve(async (req) => {
@@ -143,7 +213,6 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    // Get yesterday's date in ET
     const now = new Date();
     const etOffset = -4;
     const etNow = new Date(now.getTime() + etOffset * 60 * 60 * 1000);
@@ -151,49 +220,82 @@ Deno.serve(async (req) => {
     yesterday.setDate(yesterday.getDate() - 1);
     const dateStr = yesterday.toISOString().slice(0, 10);
 
-    const newLogs = await fetchGameLogs(dateStr);
+    const { pitcherLogs: newLogs, batterLogs } = await fetchGameLogs(dateStr);
 
-    if (newLogs.length === 0) {
-      return new Response(
-        JSON.stringify({ success: true, message: "No games found for yesterday", date: dateStr, added: 0 }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    let pitcherAdded = 0;
+    let batterAdded = 0;
+
+    // Pitcher logs
+    if (newLogs.length > 0) {
+      const { data: existing, error: readErr } = await supabase
+        .from("mlb_game_logs")
+        .select("data")
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      if (readErr) throw readErr;
+
+      const existingLogs: GameLog[] = (existing?.[0]?.data as GameLog[]) || [];
+      const existingKeys = new Set(
+        existingLogs.map((l) => `${l.name}|${l.date}|${l.team}`)
       );
+      const toAdd = newLogs.filter(
+        (l) => !existingKeys.has(`${l.name}|${l.date}|${l.team}`)
+      );
+
+      if (toAdd.length > 0) {
+        const merged = [...existingLogs, ...toAdd];
+        const { error: insertErr } = await supabase
+          .from("mlb_game_logs")
+          .insert({ data: merged });
+        if (insertErr) throw insertErr;
+        pitcherAdded = toAdd.length;
+      }
     }
 
-    const { data: existing, error: readErr } = await supabase
-      .from("mlb_game_logs")
-      .select("data")
-      .order("created_at", { ascending: false })
-      .limit(1);
+    // Batter logs
+    if (batterLogs.length > 0) {
+      const { data: existingBatter } = await supabase
+        .from("mlb_batter_game_logs")
+        .select("data")
+        .order("created_at", { ascending: false })
+        .limit(1);
 
-    if (readErr) throw readErr;
+      const existingBatterLogs: BatterGameLog[] = (existingBatter?.[0]?.data as BatterGameLog[]) || [];
+      const key = (l: BatterGameLog) => `${l.name}|${l.date}|${l.opponent}`;
+      const seen = new Set(existingBatterLogs.map(key));
+      const merged = [...existingBatterLogs];
+      for (const log of batterLogs) {
+        if (!seen.has(key(log))) {
+          merged.push(log);
+          seen.add(key(log));
+        }
+      }
 
-    const existingLogs: GameLog[] = (existing?.[0]?.data as GameLog[]) || [];
+      // Keep most recent 5000 to prevent table bloat (~30 days)
+      merged.sort((a, b) => {
+        const parse = (d: string) => {
+          const [m, day, y] = d.split("/").map(Number);
+          return new Date(y, m - 1, day).getTime();
+        };
+        return parse(b.date) - parse(a.date);
+      });
+      const capped = merged.slice(0, 5000);
 
-    const existingKeys = new Set(
-      existingLogs.map((l) => `${l.name}|${l.date}|${l.team}`)
-    );
-    const toAdd = newLogs.filter(
-      (l) => !existingKeys.has(`${l.name}|${l.date}|${l.team}`)
-    );
-
-    if (toAdd.length === 0) {
-      return new Response(
-        JSON.stringify({ success: true, message: "All logs already exist", added: 0 }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      const { error: batterInsertErr } = await supabase
+        .from("mlb_batter_game_logs")
+        .insert({ data: capped });
+      if (batterInsertErr) throw batterInsertErr;
+      batterAdded = batterLogs.length;
     }
-
-    const merged = [...existingLogs, ...toAdd];
-
-    const { error: insertErr } = await supabase
-      .from("mlb_game_logs")
-      .insert({ data: merged });
-
-    if (insertErr) throw insertErr;
 
     return new Response(
-      JSON.stringify({ success: true, added: toAdd.length, total: merged.length, date: dateStr }),
+      JSON.stringify({
+        success: true,
+        date: dateStr,
+        pitcherLogsAdded: pitcherAdded,
+        batterLogsAdded: batterAdded,
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

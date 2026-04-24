@@ -1,6 +1,8 @@
+import { useState, useMemo } from "react";
 import type { BatterSimulationResult, BatterProfile } from "@/lib/mlb/batterTypes";
 import { BATTER_STAT_LABELS } from "@/lib/mlb/batterTypes";
 import { useMLBBatterData } from "@/hooks/useMLBBatterData";
+import type { BatterGameLog } from "@/hooks/useMLBBatterGameLogs";
 
 function computeBA(batter: BatterProfile | undefined): number | null {
   if (!batter?.seasons?.length) return null;
@@ -42,7 +44,7 @@ function Row({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-export function BatterPredictionCard({ sim }: { sim: BatterSimulationResult }) {
+export function BatterPredictionCard({ sim, batterGameLogs }: { sim: BatterSimulationResult; batterGameLogs?: BatterGameLog[] }) {
   const statLabel = BATTER_STAT_LABELS[sim.stat];
   const { data: batterData } = useMLBBatterData();
   const ba = sim.stat === "batter_hits" ? computeBA(batterData?.[sim.batterName]) : null;
@@ -51,6 +53,22 @@ export function BatterPredictionCard({ sim }: { sim: BatterSimulationResult }) {
   const seasonRateDisplay = baStr
     ? `${sim.regressedFrom.toFixed(3)} (BA ${baStr})`
     : sim.regressedFrom.toFixed(3);
+
+  const [showLogs, setShowLogs] = useState(false);
+  const recentGames = useMemo(() => {
+    if (!batterGameLogs?.length) return [];
+    const parseDate = (d: string) => {
+      const [m, day, y] = d.split("/").map(Number);
+      return new Date(y, m - 1, day).getTime();
+    };
+    return batterGameLogs
+      .filter(g => g.name === sim.batterName)
+      .sort((a, b) => parseDate(b.date) - parseDate(a.date))
+      .slice(0, 10);
+  }, [batterGameLogs, sim.batterName]);
+
+  const avg = (key: keyof BatterGameLog) =>
+    recentGames.length ? (recentGames.reduce((a, g) => a + (g[key] as number), 0) / recentGames.length).toFixed(1) : "—";
 
   return (
     <div className="bg-card border border-border rounded-2xl overflow-hidden">
@@ -126,7 +144,7 @@ export function BatterPredictionCard({ sim }: { sim: BatterSimulationResult }) {
       </div>
 
       {/* Breakdown */}
-      <div className="p-4">
+      <div className="p-4 border-b border-border">
         <div className="text-xs font-bold text-primary uppercase tracking-wider font-mono mb-2">Projection Breakdown</div>
         <div className="bg-secondary/30 rounded-xl border border-border/60 overflow-hidden">
           <Row label={sim.stat === "batter_hits" ? "H/PA Rate (raw)" : "Season Rate (raw)"} value={sim.regressedFrom.toFixed(4)} />
@@ -146,6 +164,69 @@ export function BatterPredictionCard({ sim }: { sim: BatterSimulationResult }) {
           <Row label="Edge vs Line" value={`${sim.edge >= 0 ? "+" : ""}${sim.edge.toFixed(2)}`} />
         </div>
       </div>
+
+      {/* Last N Games */}
+      {recentGames.length > 0 && (
+        <div>
+          <button
+            onClick={() => setShowLogs(!showLogs)}
+            className="w-full px-5 py-3 flex justify-between items-center text-sm font-medium text-text2 hover:bg-secondary/20 transition-colors cursor-pointer bg-transparent border-none"
+          >
+            <span>Last {recentGames.length} Games</span>
+            <span className="text-text3">{showLogs ? "▲" : "▼"}</span>
+          </button>
+          {showLogs && (
+            <div className="px-4 pb-4 overflow-x-auto">
+              <table className="w-full text-xs font-mono">
+                <thead>
+                  <tr className="text-text3 border-b border-border/60">
+                    <th className="text-left py-2 px-2 font-medium">Date</th>
+                    <th className="text-left py-2 px-2 font-medium">Opp</th>
+                    <th className="text-right py-2 px-2 font-medium">PA</th>
+                    <th className="text-right py-2 px-2 font-medium">AB</th>
+                    <th className="text-right py-2 px-2 font-medium">H</th>
+                    <th className="text-right py-2 px-2 font-medium">2B</th>
+                    <th className="text-right py-2 px-2 font-medium">HR</th>
+                    <th className="text-right py-2 px-2 font-medium">TB</th>
+                    <th className="text-right py-2 px-2 font-medium">K</th>
+                    <th className="text-right py-2 px-2 font-medium">BB</th>
+                    <th className="text-right py-2 px-2 font-medium">RBI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentGames.map((g, i) => (
+                    <tr key={i} className="border-b border-border/30 text-foreground">
+                      <td className="py-1.5 px-2">{g.date}</td>
+                      <td className="py-1.5 px-2">{g.opponent}</td>
+                      <td className="py-1.5 px-2 text-right">{g.pa}</td>
+                      <td className="py-1.5 px-2 text-right">{g.ab}</td>
+                      <td className="py-1.5 px-2 text-right">{g.hits}</td>
+                      <td className="py-1.5 px-2 text-right">{g.doubles}</td>
+                      <td className="py-1.5 px-2 text-right">{g.homeRuns}</td>
+                      <td className="py-1.5 px-2 text-right">{g.tb}</td>
+                      <td className="py-1.5 px-2 text-right">{g.so}</td>
+                      <td className="py-1.5 px-2 text-right">{g.bb}</td>
+                      <td className="py-1.5 px-2 text-right">{g.rbi}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-secondary/30 font-bold text-accent">
+                    <td className="py-2 px-2" colSpan={2}>Averages</td>
+                    <td className="py-2 px-2 text-right">{avg("pa")}</td>
+                    <td className="py-2 px-2 text-right">{avg("ab")}</td>
+                    <td className="py-2 px-2 text-right">{avg("hits")}</td>
+                    <td className="py-2 px-2 text-right">{avg("doubles")}</td>
+                    <td className="py-2 px-2 text-right">{avg("homeRuns")}</td>
+                    <td className="py-2 px-2 text-right">{avg("tb")}</td>
+                    <td className="py-2 px-2 text-right">{avg("so")}</td>
+                    <td className="py-2 px-2 text-right">{avg("bb")}</td>
+                    <td className="py-2 px-2 text-right">{avg("rbi")}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
