@@ -1,5 +1,13 @@
-import type { BatterSimulationResult } from "@/lib/mlb/batterTypes";
+import type { BatterSimulationResult, BatterProfile } from "@/lib/mlb/batterTypes";
 import { BATTER_STAT_LABELS } from "@/lib/mlb/batterTypes";
+import { useMLBBatterData } from "@/hooks/useMLBBatterData";
+
+function computeBA(batter: BatterProfile | undefined): number | null {
+  if (!batter?.seasons?.length) return null;
+  const s = batter.seasons[0];
+  if (!s.ab || s.ab <= 0) return null;
+  return s.hits / s.ab;
+}
 
 function DistChart({ dist, line }: { dist: { value: number; count: number; isOver: boolean }[]; line: number }) {
   const maxCount = Math.max(...dist.map(d => d.count), 1);
@@ -36,6 +44,13 @@ function Row({ label, value }: { label: string; value: string | number }) {
 
 export function BatterPredictionCard({ sim }: { sim: BatterSimulationResult }) {
   const statLabel = BATTER_STAT_LABELS[sim.stat];
+  const { data: batterData } = useMLBBatterData();
+  const ba = sim.stat === "batter_hits" ? computeBA(batterData?.[sim.batterName]) : null;
+  const baStr = ba != null ? ba.toFixed(3).replace(/^0/, "") : null;
+  const seasonRateLabel = sim.stat === "batter_hits" ? "H/PA Rate" : "Season Rate";
+  const seasonRateDisplay = baStr
+    ? `${sim.regressedFrom.toFixed(3)} (BA ${baStr})`
+    : sim.regressedFrom.toFixed(3);
 
   return (
     <div className="bg-card border border-border rounded-2xl overflow-hidden">
@@ -58,7 +73,7 @@ export function BatterPredictionCard({ sim }: { sim: BatterSimulationResult }) {
       <div className="grid grid-cols-4 border-b border-border">
         {[
           { label: "Est. PA", val: sim.estPA.toFixed(2) },
-          { label: "Season Rate", val: sim.regressedFrom.toFixed(3) },
+          { label: seasonRateLabel, val: seasonRateDisplay },
           { label: "Lineup Slot", val: sim.lineupSlot ? `#${sim.lineupSlot}` : "—" },
           { label: "Park Factor", val: sim.parkFactor.toFixed(0) },
         ].map(s => (
@@ -114,7 +129,8 @@ export function BatterPredictionCard({ sim }: { sim: BatterSimulationResult }) {
       <div className="p-4">
         <div className="text-xs font-bold text-primary uppercase tracking-wider font-mono mb-2">Projection Breakdown</div>
         <div className="bg-secondary/30 rounded-xl border border-border/60 overflow-hidden">
-          <Row label="Season Rate (raw)" value={sim.regressedFrom.toFixed(4)} />
+          <Row label={sim.stat === "batter_hits" ? "H/PA Rate (raw)" : "Season Rate (raw)"} value={sim.regressedFrom.toFixed(4)} />
+          {ba != null && <Row label="Traditional BA (H/AB)" value={ba.toFixed(4)} />}
           <Row label="Prior Year Rate" value={sim.priorYearRate != null ? sim.priorYearRate.toFixed(4) : "—"} />
           <Row label="Regressed Rate" value={sim.regressedTo.toFixed(4)} />
           <Row label="Regression Constant" value={`${sim.regressionConstant} PA`} />

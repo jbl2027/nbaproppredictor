@@ -26,6 +26,8 @@ export interface GameLineupData {
   awayTeam: string;
   homePitcher: string | null;
   awayPitcher: string | null;
+  homePitcherHand?: "L" | "R" | null;
+  awayPitcherHand?: "L" | "R" | null;
   homeLineup: LineupInfo | null;
   awayLineup: LineupInfo | null;
   homePitcherSplits: PitcherSplits | null;
