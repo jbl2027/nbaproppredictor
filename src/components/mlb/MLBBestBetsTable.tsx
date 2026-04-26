@@ -149,6 +149,7 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                 <SortHeader label="Edge" sk="edge" />
                 <SortHeader label="Prob" sk="prob" />
                 <SortHeader label="Conf." sk="confidence" />
+                <TableHead className="text-right whitespace-nowrap">Odds</TableHead>
                 <TableHead>Pick</TableHead>
               </TableRow>
             </TableHeader>
@@ -198,6 +199,12 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                           : row.confidence === "medium" ? "bg-nba-yellow/20 text-nba-yellow border-nba-yellow/30"
                           : "bg-muted text-text3 border-border"
                       }>{row.confidence}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-xs">
+                      {(() => {
+                        const odds = getPickOdds(row);
+                        return odds == null ? <span className="text-text3">—</span> : formatAmerican(odds);
+                      })()}
                     </TableCell>
                     <TableCell>
                       <span className={`font-bold text-sm ${isOver ? "text-nba-green" : "text-nba-red"}`}>
