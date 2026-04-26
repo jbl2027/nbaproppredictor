@@ -200,6 +200,12 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                           : "bg-muted text-text3 border-border"
                       }>{row.confidence}</Badge>
                     </TableCell>
+                    <TableCell className="text-right tabular-nums text-xs">
+                      {(() => {
+                        const odds = getPickOdds(row);
+                        return odds == null ? <span className="text-text3">—</span> : formatAmerican(odds);
+                      })()}
+                    </TableCell>
                     <TableCell>
                       <span className={`font-bold text-sm ${isOver ? "text-nba-green" : "text-nba-red"}`}>
                         {row.direction}
