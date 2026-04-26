@@ -149,6 +149,7 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                 <SortHeader label="Edge" sk="edge" />
                 <SortHeader label="Prob" sk="prob" />
                 <SortHeader label="Conf." sk="confidence" />
+                <TableHead className="text-right whitespace-nowrap">Odds</TableHead>
                 <TableHead>Pick</TableHead>
               </TableRow>
             </TableHeader>
