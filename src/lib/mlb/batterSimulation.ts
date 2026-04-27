@@ -317,20 +317,30 @@ export function getPitcherRateForBatterProp(
   if (!seasons || !seasons.length) return null;
   const latest = [...seasons].sort((a: any, b: any) => b.season - a.season)[0];
 
-  if (stat === "batter_strikeouts") {
-    return latest.kPerBF || null;
-  }
-
-  if (gameLogs && stat === "batter_hits") {
+  // Prefer recent-form from game logs (last ~15 starts) when available
+  if (gameLogs && (stat === "batter_hits" || stat === "batter_total_bases")) {
     const starts = gameLogs
       .filter((g: any) => g.name === pitcherName && g.isStart && g.bf > 0)
       .slice(0, 15);
     if (starts.length >= 3) {
-      const totalH = starts.reduce((a: number, g: any) => a + g.hits, 0);
       const totalBF = starts.reduce((a: number, g: any) => a + g.bf, 0);
-      return totalBF > 0 ? totalH / totalBF : null;
+      if (stat === "batter_hits") {
+        const totalH = starts.reduce((a: number, g: any) => a + (g.hits || 0), 0);
+        if (totalBF > 0) return totalH / totalBF;
+      } else {
+        const totalTB = starts.reduce(
+          (a: number, g: any) => a + (g.tb ?? ((g.hits || 0) + (g.doubles || 0) + 2 * (g.triples || 0) + 3 * (g.homeRuns || 0))),
+          0,
+        );
+        if (totalBF > 0) return totalTB / totalBF;
+      }
     }
   }
 
+  // Season fallback
+  if (stat === "batter_strikeouts") return latest.kPerBF || null;
+  if (stat === "batter_hits") return latest.hPerBF || null;
+  if (stat === "batter_total_bases") return latest.tbPerBF || null;
   return null;
 }
+
