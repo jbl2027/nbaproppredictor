@@ -112,6 +112,12 @@ Deno.serve(async (req) => {
           const stat = split.stat || {};
           const tbf = parseInt(stat.battersFaced || "0");
           const so = parseInt(stat.strikeOuts || "0");
+          const hitsAllowed = parseInt(stat.hits || "0");
+          const doublesAllowed = parseInt(stat.doubles || "0");
+          const triplesAllowed = parseInt(stat.triples || "0");
+          const hrAllowed = parseInt(stat.homeRuns || "0");
+          const singlesAllowed = Math.max(0, hitsAllowed - doublesAllowed - triplesAllowed - hrAllowed);
+          const totalBasesAllowed = singlesAllowed + 2 * doublesAllowed + 3 * triplesAllowed + 4 * hrAllowed;
           const gs = parseInt(stat.gamesStarted || "0");
           const ip = parseIP(stat.inningsPitched || "0");
           if (tbf === 0) continue;
@@ -120,6 +126,8 @@ Deno.serve(async (req) => {
           pitcherSeasons.push({
             season: seasonYear,
             kPerBF: parseFloat((so / tbf).toFixed(4)),
+            hPerBF: parseFloat((hitsAllowed / tbf).toFixed(4)),
+            tbPerBF: parseFloat((totalBasesAllowed / tbf).toFixed(4)),
             tbf,
             gs,
             ip: parseFloat(ip.toFixed(2)),
