@@ -18,6 +18,8 @@ const TEAM_ABBREV: Record<number, string> = {
 interface PitcherSeason {
   season: number;
   kPerBF: number;
+  hPerBF: number;
+  tbPerBF: number;
   tbf: number;
   gs: number;
   ip: number;
