@@ -351,9 +351,17 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   }, [pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData]);
 
   const filteredRows = useMemo(() => {
-    if (propTypeFilter === "all") return rows;
-    return rows.filter(r => r.propCategory === propTypeFilter);
-  }, [rows, propTypeFilter]);
+    let r = rows;
+    if (propTypeFilter !== "all") r = r.filter(x => x.propCategory === propTypeFilter);
+    const minOddsNum = minOdds === "" ? null : Number(minOdds);
+    if (minOddsNum != null && !Number.isNaN(minOddsNum)) {
+      r = r.filter(x => {
+        const o = x.direction === "OVER" ? x.overOdds : x.underOdds;
+        return o != null && o >= minOddsNum;
+      });
+    }
+    return r;
+  }, [rows, propTypeFilter, minOdds]);
 
   const isLoading = pdLoading || tbLoading || glLoading || propsLoading || lineupLoading || bdLoading;
 
