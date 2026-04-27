@@ -155,7 +155,14 @@ export function BatterPredictionCard({ sim, batterGameLogs }: { sim: BatterSimul
           <Row label="Current Season PA" value={sim.currentSeasonPA} />
           <Row label="Current-Year Weight" value={`${(sim.blendWeight * 100).toFixed(1)}%`} />
           {sim.platoonRate != null && <Row label="Platoon Rate" value={sim.platoonRate.toFixed(4)} />}
-          {sim.pitcherRateAllowed != null && <Row label="Opp Pitcher Rate" value={sim.pitcherRateAllowed.toFixed(4)} />}
+          <Row
+            label="Opp Pitcher Rate Allowed"
+            value={sim.pitcherRateAllowed != null ? sim.pitcherRateAllowed.toFixed(4) : "— (no data)"}
+          />
+          <Row
+            label="Pitcher Adjustment"
+            value={sim.pitcherRateAllowed != null ? "Active (log5)" : "Not applied"}
+          />
           <Row label="Final Per-PA Rate" value={sim.matchupRate.toFixed(4)} />
           <Row label="Park Factor" value={sim.parkFactor.toFixed(0)} />
           <Row label="Est. PA" value={sim.estPA.toFixed(2)} />
