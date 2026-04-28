@@ -3,7 +3,7 @@ import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { useMLBPitcherData, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBBatterGameLogs } from "@/hooks/useMLBBatterGameLogs";
-import { simulateBatterProp, getPitcherRateForBatterProp } from "@/lib/mlb/batterSimulation";
+import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateForBatterProp } from "@/lib/mlb/batterSimulation";
 import { TEAMS, TEAM_NAMES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
 import { BATTER_STAT_LABELS, type BatterStatType, type BatterSimulationResult } from "@/lib/mlb/batterTypes";
 import { BatterPredictionCard } from "./BatterPredictionCard";
@@ -63,6 +63,7 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
     let oppPitcher: string | null = null;
     let oppPitcherRate: number | null = null;
     let oppPitcherHand: "L" | "R" | null = null;
+    let oppPitcherSplits: any | null = null;
     let gameHomeTeam = useTeam; // fallback: park assumes batter team is home
 
     if (lineupData) {
@@ -77,6 +78,7 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
         oppPitcherHand = isHome
           ? (game.awayPitcherHand || null)
           : (game.homePitcherHand || null);
+        oppPitcherSplits = isHome ? game.awayPitcherSplits : game.homePitcherSplits;
         if (lineupSlot == null) {
           const lineup = isHome ? game.homeLineup : game.awayLineup;
           if (lineup?.batters?.length) {
@@ -109,7 +111,10 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
         }
         // Fallback: assume RHP when handedness unknown (~70% of MLB pitchers)
         if (!oppPitcherHand && oppPitcher) oppPitcherHand = "R";
-        if (oppPitcher && pitcherData) {
+        if (oppPitcher) {
+          oppPitcherRate = getPitcherSplitRateForBatterProp(useStat, oppPitcherSplits, batter.batSide, oppPitcherHand);
+        }
+        if (oppPitcherRate == null && oppPitcher && pitcherData) {
           oppPitcherRate = getPitcherRateForBatterProp(useStat, pitcherData, oppPitcher, gameLogs);
         }
       }
