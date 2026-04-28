@@ -317,12 +317,19 @@ export function getPitcherRateForBatterProp(
   if (!seasons || !seasons.length) return null;
   const latest = [...seasons].sort((a: any, b: any) => b.season - a.season)[0];
 
-  // Prefer recent-form from game logs (last ~15 starts) when available
+  // Prefer recent-form from game logs (last ~15 starts) when available — use fuzzy name match
   if (gameLogs && (stat === "batter_hits" || stat === "batter_total_bases")) {
+    const targetLower = pitcherName.toLowerCase();
+    const lastName = pitcherName.split(" ").pop()?.toLowerCase() || "";
     const starts = gameLogs
-      .filter((g: any) => g.name === pitcherName && g.isStart && g.bf > 0)
+      .filter((g: any) => {
+        if (!g.isStart || !g.bf || g.bf <= 0) return false;
+        const logName = (g.name || "").toLowerCase();
+        return logName === targetLower ||
+          (lastName.length > 2 && logName.split(" ").pop() === lastName);
+      })
       .slice(0, 15);
-    if (starts.length >= 3) {
+    if (starts.length >= 2) {
       const totalBF = starts.reduce((a: number, g: any) => a + g.bf, 0);
       if (stat === "batter_hits") {
         const totalH = starts.reduce((a: number, g: any) => a + (g.hits || 0), 0);
