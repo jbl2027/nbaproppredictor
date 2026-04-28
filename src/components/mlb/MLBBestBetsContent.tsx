@@ -262,20 +262,48 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
             const lineup = batterIsHome ? gameEntry.homeLineup : gameEntry.awayLineup;
             oppPitcherName = batterIsHome ? gameEntry.awayPitcher : gameEntry.homePitcher;
             oppPitcherHand = batterIsHome
-              ? ((gameEntry as any).awayPitcherHand || null)
-              : ((gameEntry as any).homePitcherHand || null);
+              ? (gameEntry.awayPitcherHand || null)
+              : (gameEntry.homePitcherHand || null);
+
+            // Mark lineup as used when confirmed, even if specific batter match fails
+            if (lineup?.confirmed) usedLineup = true;
+
             if (lineup?.batters?.length) {
-              const lastName = matchedName.split(" ").pop()?.toLowerCase() || "";
-              const idx = lineup.batters.findIndex(b =>
-                b.name.toLowerCase() === matchedName.toLowerCase() ||
-                (lastName.length > 2 && b.name.toLowerCase().includes(lastName)),
-              );
+              const targetLower = matchedName.toLowerCase();
+              const targetLast = matchedName.split(" ").pop()?.toLowerCase() || "";
+              const targetFirst = matchedName.split(" ")[0]?.toLowerCase() || "";
+
+              let idx = lineup.batters.findIndex(b => b.name.toLowerCase() === targetLower);
+
+              if (idx < 0 && targetLast.length > 2) {
+                const matches = lineup.batters
+                  .map((b, i) => ({ b, i }))
+                  .filter(({ b }) => {
+                    const bLast = b.name.split(" ").pop()?.toLowerCase() || "";
+                    const bFirst = b.name.split(" ")[0]?.toLowerCase() || "";
+                    return bLast === targetLast && bFirst[0] === targetFirst[0];
+                  });
+                if (matches.length === 1) idx = matches[0].i;
+              }
+
+              if (idx < 0 && targetLast.length > 3) {
+                const matches = lineup.batters
+                  .map((b, i) => ({ b, i }))
+                  .filter(({ b }) => b.name.split(" ").pop()?.toLowerCase() === targetLast);
+                if (matches.length === 1) idx = matches[0].i;
+              }
+
               if (idx >= 0) {
                 lineupSlot = idx + 1;
                 usedLineup = true;
               }
             }
           }
+        }
+
+        // Fallback: default pitcher hand to "R" (~70% of MLB) when unknown — better than disabling platoon
+        if (!oppPitcherHand && oppPitcherName) {
+          oppPitcherHand = "R";
         }
 
         // Opposing pitcher rate-allowed
