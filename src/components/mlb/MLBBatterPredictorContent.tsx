@@ -75,19 +75,40 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
         gameHomeTeam = game.homeTeam;
         oppPitcher = isHome ? game.awayPitcher : game.homePitcher;
         oppPitcherHand = isHome
-          ? ((game as any).awayPitcherHand || null)
-          : ((game as any).homePitcherHand || null);
+          ? (game.awayPitcherHand || null)
+          : (game.homePitcherHand || null);
         if (lineupSlot == null) {
           const lineup = isHome ? game.homeLineup : game.awayLineup;
           if (lineup?.batters?.length) {
-            const lastName = useName.split(" ").pop()?.toLowerCase() || "";
-            const idx = lineup.batters.findIndex(b =>
-              b.name.toLowerCase() === useName.toLowerCase() ||
-              (lastName.length > 2 && b.name.toLowerCase().includes(lastName)),
-            );
+            const targetLower = useName.toLowerCase();
+            const targetLast = useName.split(" ").pop()?.toLowerCase() || "";
+            const targetFirst = useName.split(" ")[0]?.toLowerCase() || "";
+
+            let idx = lineup.batters.findIndex(b => b.name.toLowerCase() === targetLower);
+
+            if (idx < 0 && targetLast.length > 2) {
+              const matches = lineup.batters
+                .map((b, i) => ({ b, i }))
+                .filter(({ b }) => {
+                  const bLast = b.name.split(" ").pop()?.toLowerCase() || "";
+                  const bFirst = b.name.split(" ")[0]?.toLowerCase() || "";
+                  return bLast === targetLast && bFirst[0] === targetFirst[0];
+                });
+              if (matches.length === 1) idx = matches[0].i;
+            }
+
+            if (idx < 0 && targetLast.length > 3) {
+              const matches = lineup.batters
+                .map((b, i) => ({ b, i }))
+                .filter(({ b }) => b.name.split(" ").pop()?.toLowerCase() === targetLast);
+              if (matches.length === 1) idx = matches[0].i;
+            }
+
             if (idx >= 0) lineupSlot = idx + 1;
           }
         }
+        // Fallback: assume RHP when handedness unknown (~70% of MLB pitchers)
+        if (!oppPitcherHand && oppPitcher) oppPitcherHand = "R";
         if (oppPitcher && pitcherData) {
           oppPitcherRate = getPitcherRateForBatterProp(useStat, pitcherData, oppPitcher, gameLogs);
         }
