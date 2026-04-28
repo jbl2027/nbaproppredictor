@@ -5,7 +5,7 @@ import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { buildPrediction } from "@/lib/mlb/simulation";
-import { simulateBatterProp, getPitcherRateForBatterProp } from "@/lib/mlb/batterSimulation";
+import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateForBatterProp } from "@/lib/mlb/batterSimulation";
 import { normalizeTeam, TEAM_ALIASES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
 import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";
 import { BATTER_STAT_LABELS, type BatterStatType } from "@/lib/mlb/batterTypes";
@@ -246,6 +246,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         let lineupSlot: number | null = null;
         let oppPitcherName: string | null = null;
         let oppPitcherHand: "L" | "R" | null = null;
+        let oppPitcherSplits: any | null = null;
         let usedLineup = false;
         if (lineupData) {
           const propDate = prop.commence_time ? new Date(prop.commence_time).toISOString().slice(0, 10) : null;
@@ -264,9 +265,10 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
             oppPitcherHand = batterIsHome
               ? (gameEntry.awayPitcherHand || null)
               : (gameEntry.homePitcherHand || null);
+            oppPitcherSplits = batterIsHome ? gameEntry.awayPitcherSplits : gameEntry.homePitcherSplits;
 
             // Mark lineup as used when confirmed, even if specific batter match fails
-            if (lineup?.confirmed) usedLineup = true;
+            if (lineup?.confirmed || oppPitcherName || oppPitcherSplits) usedLineup = true;
 
             if (lineup?.batters?.length) {
               const targetLower = matchedName.toLowerCase();
@@ -308,7 +310,10 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
 
         // Opposing pitcher rate-allowed
         let oppPitcherRate: number | null = null;
-        if (oppPitcherName && pitcherData) {
+        if (oppPitcherName) {
+          oppPitcherRate = getPitcherSplitRateForBatterProp(stat, oppPitcherSplits, batter.batSide, oppPitcherHand);
+        }
+        if (oppPitcherRate == null && oppPitcherName && pitcherData) {
           // Best pitcher match
           const pitcherNames = Object.keys(pitcherData);
           const matchedPitcher = findBestPitcherMatch(
