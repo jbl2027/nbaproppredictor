@@ -347,7 +347,29 @@ export function getPitcherRateForBatterProp(
   // Season fallback
   if (stat === "batter_strikeouts") return latest.kPerBF || null;
   if (stat === "batter_hits") return latest.hPerBF || null;
-  if (stat === "batter_total_bases") return latest.tbPerBF || null;
+  if (stat === "batter_total_bases") return latest.tbPerBF || (latest.hPerBF ? latest.hPerBF * (LEAGUE_AVG.tbPerPA / LEAGUE_AVG.hPerPA) : null);
+  return null;
+}
+
+export function getPitcherSplitRateForBatterProp(
+  stat: BatterStatType,
+  pitcherSplits: any | null | undefined,
+  batterHand: "L" | "R" | "S" | null | undefined,
+  pitcherHand: "L" | "R" | null,
+): number | null {
+  if (!pitcherSplits) return null;
+  const effectiveBatterHand = batterHand === "S"
+    ? (pitcherHand === "L" ? "R" : "L")
+    : (batterHand === "L" ? "L" : "R");
+  const split = effectiveBatterHand === "L" ? pitcherSplits.vsLeft : pitcherSplits.vsRight;
+  if (!split || split.bf <= 0) return null;
+
+  if (stat === "batter_strikeouts") return split.kPerBF > 0 ? split.kPerBF : null;
+  if (stat === "batter_hits") return split.hPerBF > 0 ? split.hPerBF : null;
+  if (stat === "batter_total_bases") {
+    if (split.tbPerBF > 0) return split.tbPerBF;
+    return split.hPerBF > 0 ? split.hPerBF * (LEAGUE_AVG.tbPerPA / LEAGUE_AVG.hPerPA) : null;
+  }
   return null;
 }
 
