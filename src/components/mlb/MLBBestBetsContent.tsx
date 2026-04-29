@@ -1,7 +1,6 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
@@ -129,8 +128,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [propTypeFilter, setPropTypeFilter] = useState<"all" | "pitcher" | "batter">("all");
-  const [minOdds, setMinOdds] = useState<string>("");
-  const [logging, setLogging] = useState(false);
   const { isAdmin } = useAuth();
 
   const rows: MLBBestBetRow[] = useMemo(() => {
