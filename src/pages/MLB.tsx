@@ -59,7 +59,7 @@ const MLB = () => {
             {([
               { id: "best-bets", label: "⚾ Best Bets" },
               { id: "predictor", label: "🎯 Pitcher Predictor" },
-              { id: "batter-predictor", label: "🏏 Batter Predictor" },
+              { id: "batter-predictor", label: "⚾ Batter Predictor" },
             ] as const).map((tab) => (
               <button
                 key={tab.id}
