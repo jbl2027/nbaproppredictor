@@ -388,12 +388,32 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     return results;
   }, [pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData]);
 
+  // Build insert payload from current rows
+  const buildPickRows = (today: string) => rows.map(r => ({
+    pick_date: today,
+    player_name: r.pitcherName,
+    player_team: r.pitcherTeam || null,
+    opp_team: r.oppTeam || null,
+    game: r.game,
+    prop_category: r.propCategory || "pitcher",
+    stat_type: r.stat,
+    line: r.line,
+    projected: r.projected,
+    edge: r.edge,
+    over_prob: r.overProb,
+    under_prob: r.underProb,
+    confidence: r.confidence,
+    direction: r.direction,
+    over_odds: r.overOdds ?? null,
+    under_odds: r.underOdds ?? null,
+  }));
+
   // Fire-and-forget pick logging — once per day, only if no picks logged yet for today
   const hasLoggedToday = useRef(false);
   useEffect(() => {
     if (hasLoggedToday.current || !rows.length) return;
     const today = new Date().toISOString().slice(0, 10);
-    hasLoggedToday.current = true; // mark immediately to avoid races
+    hasLoggedToday.current = true;
     (async () => {
       try {
         const { data: existing } = await (supabase as any)
@@ -410,24 +430,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
           .delete()
           .lt("pick_date", cutoff.toISOString().slice(0, 10));
 
-        const insertRows = rows.map(r => ({
-          pick_date: today,
-          player_name: r.pitcherName,
-          player_team: r.pitcherTeam || null,
-          opp_team: r.oppTeam || null,
-          game: r.game,
-          prop_category: r.propCategory || "pitcher",
-          stat_type: r.stat,
-          line: r.line,
-          projected: r.projected,
-          edge: r.edge,
-          over_prob: r.overProb,
-          under_prob: r.underProb,
-          confidence: r.confidence,
-          direction: r.direction,
-          over_odds: r.overOdds ?? null,
-          under_odds: r.underOdds ?? null,
-        }));
+        const insertRows = buildPickRows(today);
         if (insertRows.length) {
           await (supabase as any).from("mlb_pick_log").insert(insertRows);
         }
@@ -436,6 +439,35 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
       }
     })();
   }, [rows]);
+
+  // Manual re-log: deletes any UNGRADED picks for today and re-inserts current rows
+  const handleManualLog = async () => {
+    if (!rows.length) {
+      toast.error("No picks to log yet — wait for the table to populate.");
+      return;
+    }
+    setLogging(true);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      // Only wipe ungraded picks so we don't lose grading history
+      const { error: delErr } = await (supabase as any)
+        .from("mlb_pick_log")
+        .delete()
+        .eq("pick_date", today)
+        .is("graded_at", null);
+      if (delErr) throw delErr;
+
+      const insertRows = buildPickRows(today);
+      const { error: insErr } = await (supabase as any)
+        .from("mlb_pick_log")
+        .insert(insertRows);
+      if (insErr) throw insErr;
+      toast.success(`Logged ${insertRows.length} picks for ${today}`);
+    } catch (e: any) {
+      toast.error("Log failed: " + e.message);
+    }
+    setLogging(false);
+  };
 
   const filteredRows = useMemo(() => {
     let r = rows;
