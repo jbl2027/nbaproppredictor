@@ -52,6 +52,7 @@ export function AdminMLBPerformanceTab() {
   const [picks, setPicks] = useState<Pick[]>([]);
   const [loading, setLoading] = useState(true);
   const [grading, setGrading] = useState(false);
+  const [logging, setLogging] = useState(false);
 
   const fetchPicks = async () => {
     setLoading(true);
