@@ -508,7 +508,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
           {([
             { id: "all", label: "All Props" },
             { id: "pitcher", label: "⚾ Pitcher" },
-            { id: "batter", label: "🏏 Batter" },
+            { id: "batter", label: "⚾ Batter" },
           ] as const).map(tab => (
             <button
               key={tab.id}
