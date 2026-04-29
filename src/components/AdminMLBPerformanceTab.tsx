@@ -83,6 +83,37 @@ export function AdminMLBPerformanceTab() {
     setGrading(false);
   };
 
+  // Re-log today's picks from the Best Bets cache (sessionStorage). Wipes ungraded rows for today first.
+  const handleLogTodaysPicks = async () => {
+    setLogging(true);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const cacheRaw = sessionStorage.getItem("mlb_pick_rows_cache");
+      const cache = cacheRaw ? JSON.parse(cacheRaw) : null;
+      if (!cache || cache.date !== today || !Array.isArray(cache.rows) || !cache.rows.length) {
+        toast.error("No cached picks. Open the MLB Best Bets page first to populate today's picks.");
+        setLogging(false);
+        return;
+      }
+      const { error: delErr } = await (supabase as any)
+        .from("mlb_pick_log")
+        .delete()
+        .eq("pick_date", today)
+        .is("graded_at", null);
+      if (delErr) throw delErr;
+
+      const { error: insErr } = await (supabase as any)
+        .from("mlb_pick_log")
+        .insert(cache.rows);
+      if (insErr) throw insErr;
+      toast.success(`Logged ${cache.rows.length} picks for ${today}`);
+      await fetchPicks();
+    } catch (e: any) {
+      toast.error("Log failed: " + e.message);
+    }
+    setLogging(false);
+  };
+
   const graded = useMemo(() => picks.filter(p => p.graded_at), [picks]);
   const decided = useMemo(() => graded.filter(p => p.pick_won !== null), [graded]);
   const wins = decided.filter(p => p.pick_won === true).length;
