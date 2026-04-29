@@ -305,7 +305,15 @@ export function AdminMLBPerformanceTab() {
           <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3">
             MLB Model Performance · {dateRange}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
+            <button
+              onClick={handleLogTodaysPicks}
+              disabled={logging}
+              className="px-3 py-1.5 border border-border rounded-lg text-xs font-semibold cursor-pointer bg-surface2 text-foreground hover:bg-surface3 disabled:opacity-40"
+              title="Re-log today's picks from the Best Bets page (open it first to cache picks)"
+            >
+              {logging ? "Logging..." : "Log Today's Picks"}
+            </button>
             <button
               onClick={handleGradeNow}
               disabled={grading}
