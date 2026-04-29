@@ -452,35 +452,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     })();
   }, [rows]);
 
-  // Manual re-log: deletes any UNGRADED picks for today and re-inserts current rows
-  const handleManualLog = async () => {
-    if (!rows.length) {
-      toast.error("No picks to log yet — wait for the table to populate.");
-      return;
-    }
-    setLogging(true);
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      // Only wipe ungraded picks so we don't lose grading history
-      const { error: delErr } = await (supabase as any)
-        .from("mlb_pick_log")
-        .delete()
-        .eq("pick_date", today)
-        .is("graded_at", null);
-      if (delErr) throw delErr;
-
-      const insertRows = buildPickRows(today);
-      const { error: insErr } = await (supabase as any)
-        .from("mlb_pick_log")
-        .insert(insertRows);
-      if (insErr) throw insErr;
-      toast.success(`Logged ${insertRows.length} picks for ${today}`);
-    } catch (e: any) {
-      toast.error("Log failed: " + e.message);
-    }
-    setLogging(false);
-  };
-
   const filteredRows = useMemo(() => {
     let r = rows;
     if (propTypeFilter !== "all") r = r.filter(x => x.propCategory === propTypeFilter);
