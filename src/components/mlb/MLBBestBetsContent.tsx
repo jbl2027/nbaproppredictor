@@ -384,6 +384,55 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     return results;
   }, [pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData]);
 
+  // Fire-and-forget pick logging — once per day, only if no picks logged yet for today
+  const hasLoggedToday = useRef(false);
+  useEffect(() => {
+    if (hasLoggedToday.current || !rows.length) return;
+    const today = new Date().toISOString().slice(0, 10);
+    hasLoggedToday.current = true; // mark immediately to avoid races
+    (async () => {
+      try {
+        const { data: existing } = await (supabase as any)
+          .from("mlb_pick_log")
+          .select("id")
+          .eq("pick_date", today)
+          .limit(1);
+        if (existing && existing.length > 0) return;
+
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - 30);
+        await (supabase as any)
+          .from("mlb_pick_log")
+          .delete()
+          .lt("pick_date", cutoff.toISOString().slice(0, 10));
+
+        const insertRows = rows.map(r => ({
+          pick_date: today,
+          player_name: r.pitcherName,
+          player_team: r.pitcherTeam || null,
+          opp_team: r.oppTeam || null,
+          game: r.game,
+          prop_category: r.propCategory || "pitcher",
+          stat_type: r.stat,
+          line: r.line,
+          projected: r.projected,
+          edge: r.edge,
+          over_prob: r.overProb,
+          under_prob: r.underProb,
+          confidence: r.confidence,
+          direction: r.direction,
+          over_odds: r.overOdds ?? null,
+          under_odds: r.underOdds ?? null,
+        }));
+        if (insertRows.length) {
+          await (supabase as any).from("mlb_pick_log").insert(insertRows);
+        }
+      } catch {
+        /* fire-and-forget */
+      }
+    })();
+  }, [rows]);
+
   const filteredRows = useMemo(() => {
     let r = rows;
     if (propTypeFilter !== "all") r = r.filter(x => x.propCategory === propTypeFilter);
