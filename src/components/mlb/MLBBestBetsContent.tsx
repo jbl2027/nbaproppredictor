@@ -408,6 +408,18 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     under_odds: r.underOdds ?? null,
   }));
 
+  // Cache today's pick rows so the admin re-log button (in the admin tab) can use them
+  useEffect(() => {
+    if (!rows.length) return;
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      sessionStorage.setItem(
+        "mlb_pick_rows_cache",
+        JSON.stringify({ date: today, rows: buildPickRows(today) }),
+      );
+    } catch { /* ignore */ }
+  }, [rows]);
+
   // Fire-and-forget pick logging — once per day, only if no picks logged yet for today
   const hasLoggedToday = useRef(false);
   useEffect(() => {
