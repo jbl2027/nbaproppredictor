@@ -1,8 +1,6 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { toast } from "sonner";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
@@ -131,8 +129,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [propTypeFilter, setPropTypeFilter] = useState<"all" | "pitcher" | "batter">("all");
   const [minOdds, setMinOdds] = useState<string>("");
-  const [logging, setLogging] = useState(false);
-  const { isAdmin } = useAuth();
 
   const rows: MLBBestBetRow[] = useMemo(() => {
     const results: MLBBestBetRow[] = [];
@@ -408,6 +404,18 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     under_odds: r.underOdds ?? null,
   }));
 
+  // Cache today's pick rows so the admin re-log button (in the admin tab) can use them
+  useEffect(() => {
+    if (!rows.length) return;
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      sessionStorage.setItem(
+        "mlb_pick_rows_cache",
+        JSON.stringify({ date: today, rows: buildPickRows(today) }),
+      );
+    } catch { /* ignore */ }
+  }, [rows]);
+
   // Fire-and-forget pick logging — once per day, only if no picks logged yet for today
   const hasLoggedToday = useRef(false);
   useEffect(() => {
@@ -439,35 +447,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
       }
     })();
   }, [rows]);
-
-  // Manual re-log: deletes any UNGRADED picks for today and re-inserts current rows
-  const handleManualLog = async () => {
-    if (!rows.length) {
-      toast.error("No picks to log yet — wait for the table to populate.");
-      return;
-    }
-    setLogging(true);
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      // Only wipe ungraded picks so we don't lose grading history
-      const { error: delErr } = await (supabase as any)
-        .from("mlb_pick_log")
-        .delete()
-        .eq("pick_date", today)
-        .is("graded_at", null);
-      if (delErr) throw delErr;
-
-      const insertRows = buildPickRows(today);
-      const { error: insErr } = await (supabase as any)
-        .from("mlb_pick_log")
-        .insert(insertRows);
-      if (insErr) throw insErr;
-      toast.success(`Logged ${insertRows.length} picks for ${today}`);
-    } catch (e: any) {
-      toast.error("Log failed: " + e.message);
-    }
-    setLogging(false);
-  };
 
   const filteredRows = useMemo(() => {
     let r = rows;
@@ -601,16 +580,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
           )}
         </span>
         <div className="flex items-center gap-3">
-          {isAdmin && (
-            <button
-              onClick={handleManualLog}
-              disabled={logging || !rows.length}
-              className="px-3 py-1 border border-primary/40 rounded-lg text-[11px] font-semibold cursor-pointer bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-40"
-              title="Replace today's ungraded picks in the pick log with the current table"
-            >
-              {logging ? "Logging..." : `Log ${rows.length} Picks`}
-            </button>
-          )}
           {filteredRows.length > 0 && <span className="text-text3 text-xs">{filteredRows.filter(r => r.confidence === "high").length} high confidence</span>}
         </div>
       </div>

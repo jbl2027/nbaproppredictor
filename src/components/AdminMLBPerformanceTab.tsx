@@ -52,6 +52,7 @@ export function AdminMLBPerformanceTab() {
   const [picks, setPicks] = useState<Pick[]>([]);
   const [loading, setLoading] = useState(true);
   const [grading, setGrading] = useState(false);
+  const [logging, setLogging] = useState(false);
 
   const fetchPicks = async () => {
     setLoading(true);
@@ -80,6 +81,37 @@ export function AdminMLBPerformanceTab() {
       toast.error("Grading failed: " + e.message);
     }
     setGrading(false);
+  };
+
+  // Re-log today's picks from the Best Bets cache (sessionStorage). Wipes ungraded rows for today first.
+  const handleLogTodaysPicks = async () => {
+    setLogging(true);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const cacheRaw = sessionStorage.getItem("mlb_pick_rows_cache");
+      const cache = cacheRaw ? JSON.parse(cacheRaw) : null;
+      if (!cache || cache.date !== today || !Array.isArray(cache.rows) || !cache.rows.length) {
+        toast.error("No cached picks. Open the MLB Best Bets page first to populate today's picks.");
+        setLogging(false);
+        return;
+      }
+      const { error: delErr } = await (supabase as any)
+        .from("mlb_pick_log")
+        .delete()
+        .eq("pick_date", today)
+        .is("graded_at", null);
+      if (delErr) throw delErr;
+
+      const { error: insErr } = await (supabase as any)
+        .from("mlb_pick_log")
+        .insert(cache.rows);
+      if (insErr) throw insErr;
+      toast.success(`Logged ${cache.rows.length} picks for ${today}`);
+      await fetchPicks();
+    } catch (e: any) {
+      toast.error("Log failed: " + e.message);
+    }
+    setLogging(false);
   };
 
   const graded = useMemo(() => picks.filter(p => p.graded_at), [picks]);
@@ -273,7 +305,15 @@ export function AdminMLBPerformanceTab() {
           <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3">
             MLB Model Performance · {dateRange}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
+            <button
+              onClick={handleLogTodaysPicks}
+              disabled={logging}
+              className="px-3 py-1.5 border border-border rounded-lg text-xs font-semibold cursor-pointer bg-surface2 text-foreground hover:bg-surface3 disabled:opacity-40"
+              title="Re-log today's picks from the Best Bets page (open it first to cache picks)"
+            >
+              {logging ? "Logging..." : "Log Today's Picks"}
+            </button>
             <button
               onClick={handleGradeNow}
               disabled={grading}
