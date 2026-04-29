@@ -128,7 +128,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [propTypeFilter, setPropTypeFilter] = useState<"all" | "pitcher" | "batter">("all");
-  const { isAdmin } = useAuth();
 
   const rows: MLBBestBetRow[] = useMemo(() => {
     const results: MLBBestBetRow[] = [];
