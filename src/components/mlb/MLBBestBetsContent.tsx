@@ -600,7 +600,19 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
             </span>
           )}
         </span>
-        {filteredRows.length > 0 && <span className="text-text3 text-xs">{filteredRows.filter(r => r.confidence === "high").length} high confidence</span>}
+        <div className="flex items-center gap-3">
+          {isAdmin && (
+            <button
+              onClick={handleManualLog}
+              disabled={logging || !rows.length}
+              className="px-3 py-1 border border-primary/40 rounded-lg text-[11px] font-semibold cursor-pointer bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-40"
+              title="Replace today's ungraded picks in the pick log with the current table"
+            >
+              {logging ? "Logging..." : `Log ${rows.length} Picks`}
+            </button>
+          )}
+          {filteredRows.length > 0 && <span className="text-text3 text-xs">{filteredRows.filter(r => r.confidence === "high").length} high confidence</span>}
+        </div>
       </div>
 
       {filteredRows.length === 0 && !propsData?.props?.length && (
