@@ -418,9 +418,10 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     } catch { /* ignore */ }
   }, [rows]);
 
-  // Fire-and-forget pick logging — once per day, only if no picks logged yet for today
+  // Fire-and-forget pick logging — admin only, once per day
   const hasLoggedToday = useRef(false);
   useEffect(() => {
+    if (!isAdmin) return;
     if (hasLoggedToday.current || !rows.length) return;
     const today = new Date().toISOString().slice(0, 10);
     hasLoggedToday.current = true;
@@ -448,7 +449,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         /* fire-and-forget */
       }
     })();
-  }, [rows]);
+  }, [rows, isAdmin]);
 
   const filteredRows = useMemo(() => {
     let r = rows;
