@@ -49,7 +49,16 @@ const BestBetsContent = () => {
 
     const results: BestBetRow[] = [];
 
-    for (const prop of propsData.props) {
+    // On mobile, cap the number of props simulated to avoid Safari/Chrome tab crashes (OOM).
+    // Prioritize props with both over & under odds first.
+    let propList = propsData.props;
+    if (isMobile && propList.length > MOBILE_PROP_CAP) {
+      const withOdds = propList.filter(p => p.over_odds != null && p.under_odds != null);
+      const withoutOdds = propList.filter(p => !(p.over_odds != null && p.under_odds != null));
+      propList = [...withOdds, ...withoutOdds].slice(0, MOBILE_PROP_CAP);
+    }
+
+    for (const prop of propList) {
       if (!prop.player_name || !prop.stat_type || prop.line == null) continue;
       const stat = prop.stat_type as StatType;
       if (!STAT_LABELS[stat]) continue;
