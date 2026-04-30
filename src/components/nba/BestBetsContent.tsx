@@ -30,10 +30,15 @@ const BestBetsContent = () => {
   const { exclusions: seasonExclusions } = useSeasonExclusions();
   const { exclusions: dailyExclusions } = useDailyExclusions();
   const { tier } = useSubscription();
+  const isMobile = useIsMobile();
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [minEdge, setMinEdge] = useState(0);
+
+  // Mobile devices (esp. iOS Safari) crash from running 200+ Monte Carlo sims at 10k iterations each.
+  // Cap to ~70 props on mobile — prioritize props that have both over/under odds (more actionable).
+  const MOBILE_PROP_CAP = 70;
 
   const rows: BestBetRow[] = useMemo(() => {
     if (!gameData || !propsData?.props?.length) return [];
