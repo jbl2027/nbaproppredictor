@@ -10,6 +10,7 @@ import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateFor
 import { normalizeTeam, TEAM_ALIASES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
 import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";
 import { BATTER_STAT_LABELS, type BatterStatType } from "@/lib/mlb/batterTypes";
+import { useAuth } from "@/hooks/useAuth";
 
 function normalizeOddsTeamToAbbr(team: string): string {
   if (TEAM_ALIASES[team]) return TEAM_ALIASES[team];
@@ -118,6 +119,7 @@ function formatGameDate(dateStr: string): string {
 }
 
 export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: MLBBestBetRow) => void }) {
+  const { isAdmin } = useAuth();
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting, isLoading: tbLoading } = useMLBTeamBatting();
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
@@ -416,9 +418,10 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     } catch { /* ignore */ }
   }, [rows]);
 
-  // Fire-and-forget pick logging — once per day, only if no picks logged yet for today
+  // Fire-and-forget pick logging — admin only, once per day
   const hasLoggedToday = useRef(false);
   useEffect(() => {
+    if (!isAdmin) return;
     if (hasLoggedToday.current || !rows.length) return;
     const today = new Date().toISOString().slice(0, 10);
     hasLoggedToday.current = true;
@@ -446,7 +449,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         /* fire-and-forget */
       }
     })();
-  }, [rows]);
+  }, [rows, isAdmin]);
 
   const filteredRows = useMemo(() => {
     let r = rows;
