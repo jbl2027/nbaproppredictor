@@ -253,7 +253,7 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sorted.map((row, i) => {
+              {rowsToRender.map((row, i) => {
                 const isOver = row.direction === "OVER";
                 const isLocked = tier === 'free' && i > 0;
 
@@ -346,7 +346,7 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
                       </span>
                     </TableCell>
                     {isLocked && (
-                      <td className="absolute inset-0 flex items-center justify-center bg-card/60 backdrop-blur-[1px]">
+                      <td className="absolute inset-0 z-10 flex items-center justify-center bg-card/60 backdrop-blur-[1px]">
                         <span className="flex items-center gap-1.5 text-xs font-medium text-text3">
                           <Lock size={12} /> Upgrade to unlock
                         </span>
