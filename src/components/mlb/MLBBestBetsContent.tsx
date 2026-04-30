@@ -119,6 +119,7 @@ function formatGameDate(dateStr: string): string {
 }
 
 export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: MLBBestBetRow) => void }) {
+  const { isAdmin } = useAuth();
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting, isLoading: tbLoading } = useMLBTeamBatting();
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
