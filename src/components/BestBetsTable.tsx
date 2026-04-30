@@ -81,6 +81,7 @@ function formatDecimal(odds: number): string {
 type SortKey = "edge" | "overProb" | "projected" | "confidence" | "stat" | "player" | "ev";
 
 const confidenceOrder = { high: 3, medium: 2, low: 1 };
+const FREE_MOBILE_ROW_LIMIT = 12;
 
 interface Props {
   rows: BestBetRow[];
@@ -121,6 +122,7 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
   const [sortAsc, setSortAsc] = useState(false);
   const [evMode, setEvMode] = useState(false);
   const [oddsFormat, setOddsFormat] = useState<"american" | "decimal">("american");
+  const isMobile = typeof navigator !== "undefined" && typeof window !== "undefined" && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768);
 
   // For Pro tier: filter out all but the first high-confidence bet
   let visibleRows = rows;
@@ -166,6 +168,8 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
     }
     return sortAsc ? -cmp : cmp;
   });
+
+  const rowsToRender = tier === 'free' && isMobile ? sorted.slice(0, FREE_MOBILE_ROW_LIMIT) : sorted;
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) setSortAsc(!sortAsc);
