@@ -41,6 +41,7 @@ const BestBets = () => {
   const [minEdge, setMinEdge] = useState(0);
   const [infoOpen, setInfoOpen] = useState(false);
   const [creatorOpen, setCreatorOpen] = useState(false);
+  const isMobile = typeof navigator !== "undefined" && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768);
 
   const rows: BestBetRow[] = useMemo(() => {
     if (!gameData || !propsData?.props?.length) return [];
@@ -50,8 +51,11 @@ const BestBets = () => {
     const nameCache = buildNameCache(apiNames, datasetNames);
 
     const results: BestBetRow[] = [];
+    const maxProps = isMobile ? 75 : 200;
+    const propsToProcess = propsData.props.slice(0, maxProps);
+    const simIterations = isMobile ? 5000 : 10000;
 
-    for (const prop of propsData.props) {
+    for (const prop of propsToProcess) {
       if (!prop.player_name || !prop.stat_type || prop.line == null) continue;
       const stat = prop.stat_type as StatType;
       if (!STAT_LABELS[stat]) continue;
@@ -74,7 +78,7 @@ const BestBets = () => {
       const playerSpread = prop.spread != null ? (playerIsAway ? -prop.spread : prop.spread) : undefined;
 
       try {
-        const simResult = runSimulation(gameData, matchedName, opponent, stat, prop.line, playerSpread, prop.total ?? undefined, injuries, seasonExclusions);
+        const simResult = runSimulation(gameData, matchedName, opponent, stat, prop.line, playerSpread, prop.total ?? undefined, injuries, seasonExclusions, simIterations);
         if (simResult.overProb >= 0.90 || simResult.underProb >= 0.90) continue;
         results.push({
           playerName: matchedName, apiName: prop.player_name, game: `${awayTeam} @ ${homeTeam}`,
@@ -96,7 +100,7 @@ const BestBets = () => {
       return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
     });
     return filtered;
-  }, [gameData, propsData, injuries, seasonExclusions, dailyExclusions]);
+  }, [gameData, propsData, injuries, seasonExclusions, dailyExclusions, isMobile]);
 
   const isLoading = dataLoading || propsLoading;
 
