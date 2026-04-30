@@ -340,18 +340,17 @@ export function BestBetsTable({ rows, statFilter, confidenceFilter, minEdge, tie
                         {row.confidence}
                       </Badge>
                     </TableCell>
-                    <TableCell className={isLocked ? 'blur-[5px] select-none' : ''}>
-                      <span className={`font-bold text-sm ${isOver ? "text-nba-green" : "text-nba-red"}`}>
-                        {row.direction}
-                      </span>
-                    </TableCell>
-                    {isLocked && (
-                      <td className="absolute inset-0 z-10 flex items-center justify-center bg-card/60 backdrop-blur-[1px]">
-                        <span className="flex items-center gap-1.5 text-xs font-medium text-text3">
-                          <Lock size={12} /> Upgrade to unlock
+                    <TableCell>
+                      {isLocked ? (
+                        <span className="flex items-center gap-1.5 text-xs font-medium text-text3 whitespace-nowrap">
+                          <Lock size={12} /> Locked
                         </span>
-                      </td>
-                    )}
+                      ) : (
+                        <span className={`font-bold text-sm ${isOver ? "text-nba-green" : "text-nba-red"}`}>
+                          {row.direction}
+                        </span>
+                      )}
+                    </TableCell>
                   </TableRow>
                 );
               })}
