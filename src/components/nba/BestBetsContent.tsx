@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useGameData } from "@/hooks/useGameData";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useDailyProps } from "@/hooks/useDailyProps";
 import { useInjuries } from "@/hooks/useInjuries";
 import { useSeasonExclusions } from "@/hooks/useSeasonExclusions";
