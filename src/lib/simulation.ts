@@ -207,7 +207,8 @@ export function runSimulation(
   spread?: number,
   total?: number,
   injuries?: InjuryReport[],
-  seasonExclusions?: { player_name: string }[]
+  seasonExclusions?: { player_name: string }[],
+  iterations: number = 10000
 ): SimulationResult {
   const player = data.players[playerName];
   if (!player) throw new Error(`Player "${playerName}" not found`);
@@ -331,7 +332,7 @@ export function runSimulation(
   }
 
   // Monte Carlo
-  const NUM_SIMS = 10000;
+  const NUM_SIMS = iterations;
   const results = new Float32Array(NUM_SIMS);
   let overCount = 0;
 
