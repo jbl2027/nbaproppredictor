@@ -179,6 +179,12 @@ const BestBetsContent = () => {
         {rows.length > 0 && <span className="text-text3 text-xs">{rows.filter((r) => r.confidence === "high").length} high confidence</span>}
       </div>
 
+      {isCapped && (
+        <div className="bg-card border border-amber-500/30 rounded-2xl p-3 mb-4 text-xs text-text2">
+          📱 Mobile mode: showing the top {MOBILE_PROP_CAP} of {totalAvailableProps} props for performance. Open on desktop for the full board.
+        </div>
+      )}
+
       {rows.length === 0 && !propsData?.props?.length && (
         <div className="bg-card border border-border rounded-2xl p-10 text-center mb-5">
           <p className="text-text2 mb-2">No upcoming games with prop lines available</p>
