@@ -1,6 +1,5 @@
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
@@ -10,7 +9,6 @@ import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateFor
 import { normalizeTeam, TEAM_ALIASES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
 import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";
 import { BATTER_STAT_LABELS, type BatterStatType } from "@/lib/mlb/batterTypes";
-import { useAuth } from "@/hooks/useAuth";
 
 function normalizeOddsTeamToAbbr(team: string): string {
   if (TEAM_ALIASES[team]) return TEAM_ALIASES[team];
@@ -119,7 +117,6 @@ function formatGameDate(dateStr: string): string {
 }
 
 export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: MLBBestBetRow) => void }) {
-  const { isAdmin } = useAuth();
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting, isLoading: tbLoading } = useMLBTeamBatting();
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
@@ -385,71 +382,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     });
     return results;
   }, [pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData]);
-
-  // Build insert payload from current rows
-  const buildPickRows = (today: string) => rows.map(r => ({
-    pick_date: today,
-    player_name: r.pitcherName,
-    player_team: r.pitcherTeam || null,
-    opp_team: r.oppTeam || null,
-    game: r.game,
-    prop_category: r.propCategory || "pitcher",
-    stat_type: r.stat,
-    line: r.line,
-    projected: r.projected,
-    edge: r.edge,
-    over_prob: r.overProb,
-    under_prob: r.underProb,
-    confidence: r.confidence,
-    direction: r.direction,
-    over_odds: r.overOdds ?? null,
-    under_odds: r.underOdds ?? null,
-  }));
-
-  // Cache today's pick rows so the admin re-log button (in the admin tab) can use them
-  useEffect(() => {
-    if (!rows.length) return;
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      sessionStorage.setItem(
-        "mlb_pick_rows_cache",
-        JSON.stringify({ date: today, rows: buildPickRows(today) }),
-      );
-    } catch { /* ignore */ }
-  }, [rows]);
-
-  // Fire-and-forget pick logging — admin only, once per day
-  const hasLoggedToday = useRef(false);
-  useEffect(() => {
-    if (!isAdmin) return;
-    if (hasLoggedToday.current || !rows.length) return;
-    const today = new Date().toISOString().slice(0, 10);
-    hasLoggedToday.current = true;
-    (async () => {
-      try {
-        const { data: existing } = await (supabase as any)
-          .from("mlb_pick_log")
-          .select("id")
-          .eq("pick_date", today)
-          .limit(1);
-        if (existing && existing.length > 0) return;
-
-        const cutoff = new Date();
-        cutoff.setDate(cutoff.getDate() - 30);
-        await (supabase as any)
-          .from("mlb_pick_log")
-          .delete()
-          .lt("pick_date", cutoff.toISOString().slice(0, 10));
-
-        const insertRows = buildPickRows(today);
-        if (insertRows.length) {
-          await (supabase as any).from("mlb_pick_log").insert(insertRows);
-        }
-      } catch {
-        /* fire-and-forget */
-      }
-    })();
-  }, [rows, isAdmin]);
 
   const filteredRows = useMemo(() => {
     let r = rows;
