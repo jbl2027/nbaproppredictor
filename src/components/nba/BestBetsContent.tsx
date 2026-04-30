@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useGameData } from "@/hooks/useGameData";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useDailyProps } from "@/hooks/useDailyProps";
 import { useInjuries } from "@/hooks/useInjuries";
 import { useSeasonExclusions } from "@/hooks/useSeasonExclusions";
@@ -29,10 +30,15 @@ const BestBetsContent = () => {
   const { exclusions: seasonExclusions } = useSeasonExclusions();
   const { exclusions: dailyExclusions } = useDailyExclusions();
   const { tier } = useSubscription();
+  const isMobile = useIsMobile();
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [minEdge, setMinEdge] = useState(0);
+
+  // Mobile devices (esp. iOS Safari) crash from running 200+ Monte Carlo sims at 10k iterations each.
+  // Cap to ~70 props on mobile — prioritize props that have both over/under odds (more actionable).
+  const MOBILE_PROP_CAP = 70;
 
   const rows: BestBetRow[] = useMemo(() => {
     if (!gameData || !propsData?.props?.length) return [];
@@ -43,7 +49,16 @@ const BestBetsContent = () => {
 
     const results: BestBetRow[] = [];
 
-    for (const prop of propsData.props) {
+    // On mobile, cap the number of props simulated to avoid Safari/Chrome tab crashes (OOM).
+    // Prioritize props with both over & under odds first.
+    let propList = propsData.props;
+    if (isMobile && propList.length > MOBILE_PROP_CAP) {
+      const withOdds = propList.filter(p => p.over_odds != null && p.under_odds != null);
+      const withoutOdds = propList.filter(p => !(p.over_odds != null && p.under_odds != null));
+      propList = [...withOdds, ...withoutOdds].slice(0, MOBILE_PROP_CAP);
+    }
+
+    for (const prop of propList) {
       if (!prop.player_name || !prop.stat_type || prop.line == null) continue;
       const stat = prop.stat_type as StatType;
       if (!STAT_LABELS[stat]) continue;
@@ -88,7 +103,10 @@ const BestBetsContent = () => {
       return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
     });
     return filtered;
-  }, [gameData, propsData, injuries, seasonExclusions, dailyExclusions]);
+  }, [gameData, propsData, injuries, seasonExclusions, dailyExclusions, isMobile]);
+
+  const totalAvailableProps = propsData?.props?.length ?? 0;
+  const isCapped = isMobile && totalAvailableProps > MOBILE_PROP_CAP;
 
   const isLoading = dataLoading || propsLoading;
 
@@ -160,6 +178,12 @@ const BestBetsContent = () => {
         </span>
         {rows.length > 0 && <span className="text-text3 text-xs">{rows.filter((r) => r.confidence === "high").length} high confidence</span>}
       </div>
+
+      {isCapped && (
+        <div className="bg-card border border-amber-500/30 rounded-2xl p-3 mb-4 text-xs text-text2">
+          📱 Mobile mode: showing the top {MOBILE_PROP_CAP} of {totalAvailableProps} props for performance. Open on desktop for the full board.
+        </div>
+      )}
 
       {rows.length === 0 && !propsData?.props?.length && (
         <div className="bg-card border border-border rounded-2xl p-10 text-center mb-5">
