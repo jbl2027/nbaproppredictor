@@ -103,7 +103,10 @@ const BestBetsContent = () => {
       return Math.max(b.overProb, b.underProb) - Math.max(a.overProb, a.underProb);
     });
     return filtered;
-  }, [gameData, propsData, injuries, seasonExclusions, dailyExclusions]);
+  }, [gameData, propsData, injuries, seasonExclusions, dailyExclusions, isMobile]);
+
+  const totalAvailableProps = propsData?.props?.length ?? 0;
+  const isCapped = isMobile && totalAvailableProps > MOBILE_PROP_CAP;
 
   const isLoading = dataLoading || propsLoading;
 
