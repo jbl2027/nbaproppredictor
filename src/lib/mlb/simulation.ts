@@ -289,6 +289,7 @@ export function buildPrediction(
   venue: string,
   pitcherData: Record<string, PitcherSeason[]>,
   teamKRates: Record<string, number> | null,
+  teamHRates: Record<string, number> | null,
   gameLogs: GameLog[] | null,
   lineupData?: {
     lineupKRate: number | null;
@@ -316,7 +317,8 @@ export function buildPrediction(
     teamKSource = "league";
   }
 
-  const parkFK = DEFAULT_PARK_FACTORS[pitcherTeam] || 100;
+  // K park factors are essentially neutral; use dedicated table instead of run-scoring factors
+  const parkFK = DEFAULT_K_PARK_FACTORS[pitcherTeam] || 100;
   const parkFH = DEFAULT_HIT_PARK_FACTORS[pitcherTeam] || 100;
   const estBF = estimateBF(seasons, gameLogs, pitcher);
   const strikePct = gameLogs ? getPitcherStrikePct(gameLogs, pitcher) : null;
@@ -331,7 +333,10 @@ export function buildPrediction(
     ? (pitcherHRateRaw * hitsBF + LEAGUE_AVG_H_RATE * H_REGRESSION_BF) / (hitsBF + H_REGRESSION_BF)
     : LEAGUE_AVG_H_RATE;
 
-  const teamHRate = LEAGUE_AVG_H_RATE + (LEAGUE_AVG_K_RATE - teamK) * 0.4;
+  // Prefer measured team H/PA when available; fall back to inferring from K rate
+  const teamHRate = teamHRates?.[oppTeam] != null
+    ? teamHRates[oppTeam]
+    : LEAGUE_AVG_H_RATE + (LEAGUE_AVG_K_RATE - teamK) * 0.4;
 
   // Platoon-adjusted pitcher K rate
   let pitcherKForMatchup = blend.blendedK;
