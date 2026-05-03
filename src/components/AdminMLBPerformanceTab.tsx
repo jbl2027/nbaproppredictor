@@ -408,20 +408,33 @@ function buildReportHTML(date: string, picks: PickRow[], stats: ReturnType<typeo
       <td class="${p.direction === "OVER" ? "over" : "under"}">${p.direction}</td>
       <td>${p.line}</td>
       <td>${p.projected?.toFixed(2) ?? "—"}</td>
+      <td>${p.win_prob != null ? (p.win_prob * 100).toFixed(1) + "%" : "—"}</td>
       <td>${p.actual_value ?? "—"}</td>
       <td class="${p.result === "WIN" ? "win" : p.result === "LOSS" ? "loss" : "push"}">${p.result || "—"}</td>
     </tr>
+  `).join("");
+  const bucketRows = (stats.buckets || []).map(b => `
+    <div class="stat"><div class="l">${b.label}</div>
+    <div class="v">${b.total > 0 ? b.wp.toFixed(1) + "%" : "—"}</div>
+    <div class="sm">${b.w}-${b.l}-${b.p} (${b.total})</div></div>
+  `).join("");
+  const statRows = (stats.byStat || []).map(s => `
+    <div class="stat"><div class="l">${s.label}</div>
+    <div class="v">${s.wp.toFixed(1)}%</div>
+    <div class="sm">${s.w}-${s.l}-${s.p} (${s.total})</div></div>
   `).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><title>MLB Results — ${date}</title>
   <style>
     body{font-family:-apple-system,system-ui,sans-serif;background:#0b1220;color:#e8eaed;margin:0;padding:24px;}
     h1{margin:0 0 4px 0;font-size:24px;}
+    h2{margin:24px 0 8px 0;font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:#9aa3b2;}
     .sub{color:#9aa3b2;margin-bottom:20px;font-size:13px;}
-    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px;}
+    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px;}
     .stat{background:#151c2c;border:1px solid #232d44;border-radius:10px;padding:12px;}
     .stat .l{font-size:11px;text-transform:uppercase;color:#9aa3b2;letter-spacing:.08em;}
     .stat .v{font-size:18px;font-weight:700;margin-top:4px;}
-    table{width:100%;border-collapse:collapse;font-size:13px;}
+    .stat .sm{font-size:11px;color:#9aa3b2;margin-top:2px;}
+    table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
     th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #232d44;}
     th{color:#9aa3b2;font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em;}
     .over{color:#22c55e;font-weight:600;}.under{color:#ef4444;font-weight:600;}
@@ -437,7 +450,10 @@ function buildReportHTML(date: string, picks: PickRow[], stats: ReturnType<typeo
     <div class="stat"><div class="l">ROI</div><div class="v ${stats.roi >= 0 ? "pos" : "neg"}">${stats.roi >= 0 ? "+" : ""}${stats.roi.toFixed(2)}%</div></div>
     <div class="stat"><div class="l">Total Picks</div><div class="v">${stats.total}</div></div>
   </div>
-  <table><thead><tr><th>Player</th><th>Stat</th><th>Pick</th><th>Line</th><th>Proj</th><th>Actual</th><th>Result</th></tr></thead>
+  ${bucketRows ? `<h2>Win Rate by Probability</h2><div class="stats">${bucketRows}</div>` : ""}
+  ${statRows ? `<h2>Win Rate by Stat</h2><div class="stats">${statRows}</div>` : ""}
+  <h2>Picks</h2>
+  <table><thead><tr><th>Player</th><th>Stat</th><th>Pick</th><th>Line</th><th>Proj</th><th>Prob</th><th>Actual</th><th>Result</th></tr></thead>
   <tbody>${rows}</tbody></table>
   </body></html>`;
 }
