@@ -350,6 +350,9 @@ export default function Admin() {
         {/* MLB Data tab */}
         {activeTab === "mlb" && <AdminMLBDataTab />}
 
+        {/* MLB Performance tab */}
+        {activeTab === "mlb-perf" && <AdminMLBPerformanceTab />}
+
         {/* Results tab */}
         {activeTab === "results" && <AdminResultsTab />}
       </div>
