@@ -121,7 +121,7 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
     }
 
     const parkFactor = useStat === "batter_strikeouts"
-      ? (DEFAULT_PARK_FACTORS[gameHomeTeam] || 100)
+      ? (DEFAULT_K_PARK_FACTORS[gameHomeTeam] || 100)
       : (DEFAULT_HIT_PARK_FACTORS[gameHomeTeam] || 100);
 
     try {
