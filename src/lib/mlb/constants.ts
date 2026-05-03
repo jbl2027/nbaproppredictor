@@ -27,6 +27,15 @@ export const DEFAULT_HIT_PARK_FACTORS: Record<string, number> = {
   SEA:97,STL:100,TBR:99,TEX:102,TOR:101,WSN:100,
 };
 
+// K park factors are essentially neutral across MLB.
+// Sourced from FanGraphs multi-year K park factors (all within ±2 of 100).
+export const DEFAULT_K_PARK_FACTORS: Record<string, number> = {
+  ARI:100,ATL:100,BAL:100,BOS:99, CHC:100,CHW:100,CIN:100,CLE:100,
+  COL:99, DET:100,HOU:100,KCR:100,LAA:100,LAD:101,MIA:101,MIL:100,
+  MIN:100,NYM:100,NYY:99, OAK:101,PHI:100,PIT:101,SDP:101,SFG:101,
+  SEA:101,STL:100,TBR:100,TEX:99, TOR:100,WSN:100,
+};
+
 export const TEAM_NAMES: Record<string, string> = {
   ARI:"D-backs",ATL:"Braves",BAL:"Orioles",BOS:"Red Sox",CHC:"Cubs",
   CHW:"White Sox",CIN:"Reds",CLE:"Guardians",COL:"Rockies",DET:"Tigers",
