@@ -274,6 +274,8 @@ export function simulateBatterProp(params: {
   const direction: "OVER" | "UNDER" = edge >= 0 ? "OVER" : "UNDER";
   const maxProb = Math.max(overProb, underProb);
 
+  // Confidence thresholds calibrated for batter prop scale (hits: 0–3, TB: 0–6, K's: 0–3).
+  // Lower edge thresholds than pitcher props because the stat magnitudes are smaller.
   let confidence: "high" | "medium" | "low" = "low";
   if (maxProb >= 0.62 && Math.abs(edge) >= 0.3) confidence = "high";
   else if (maxProb >= 0.55 && Math.abs(edge) >= 0.15) confidence = "medium";
