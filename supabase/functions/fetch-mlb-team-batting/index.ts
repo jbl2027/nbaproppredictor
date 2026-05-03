@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     if (!res.ok) throw new Error(`MLB API failed: ${res.status}`);
     const data = await res.json();
 
-    const teamKRates: Record<string, number> = {};
+    const teamRates: Record<string, { kRate: number; hRate: number }> = {};
     const splits = data?.stats?.[0]?.splits || [];
 
     for (const split of splits) {
@@ -47,17 +47,20 @@ Deno.serve(async (req) => {
       const stats = split?.stat;
       if (!stats) continue;
 
-      // K rate = strikeOuts / plateAppearances
       const so = parseInt(stats.strikeOuts || "0");
+      const hits = parseInt(stats.hits || "0");
       const pa = parseInt(stats.plateAppearances || "0");
 
       if (pa > 0) {
-        teamKRates[abbrev] = parseFloat((so / pa).toFixed(4));
+        teamRates[abbrev] = {
+          kRate: parseFloat((so / pa).toFixed(4)),
+          hRate: parseFloat((hits / pa).toFixed(4)),
+        };
       }
     }
 
-    const teamCount = Object.keys(teamKRates).length;
-    console.log(`Parsed K rates for ${teamCount} teams`);
+    const teamCount = Object.keys(teamRates).length;
+    console.log(`Parsed K+H rates for ${teamCount} teams`);
 
     if (teamCount === 0) {
       return new Response(
@@ -69,12 +72,12 @@ Deno.serve(async (req) => {
     // Insert new row with latest data
     const { error: insertErr } = await supabase
       .from("mlb_team_batting")
-      .insert({ data: teamKRates });
+      .insert({ data: teamRates });
 
     if (insertErr) throw insertErr;
 
     return new Response(
-      JSON.stringify({ success: true, teams: teamCount, data: teamKRates }),
+      JSON.stringify({ success: true, teams: teamCount, data: teamRates }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
