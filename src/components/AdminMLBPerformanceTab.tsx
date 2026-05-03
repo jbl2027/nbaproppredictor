@@ -205,7 +205,36 @@ export function AdminMLBPerformanceTab() {
       profit += payout;
     }
     const roi = graded.length > 0 ? profit / (graded.length * 100) * 100 : 0;
-    return { total: picks.length, graded: graded.length, wins, losses, pushes, wp, profit, roi };
+
+    // Buckets by win probability
+    const bucketDefs: { label: string; min: number; max: number }[] = [
+      { label: "50-60%", min: 0.5, max: 0.6 },
+      { label: "60-70%", min: 0.6, max: 0.7 },
+      { label: "70-80%", min: 0.7, max: 0.8 },
+      { label: "80-90%", min: 0.8, max: 0.9 },
+      { label: "90%+",   min: 0.9, max: 1.01 },
+    ];
+    const buckets = bucketDefs.map(b => {
+      const inB = graded.filter(p => p.win_prob != null && p.win_prob >= b.min && p.win_prob < b.max);
+      const w = inB.filter(p => p.result === "WIN").length;
+      const l = inB.filter(p => p.result === "LOSS").length;
+      const pu = inB.filter(p => p.result === "PUSH").length;
+      const wp = w + l > 0 ? (w / (w + l)) * 100 : 0;
+      return { label: b.label, total: inB.length, w, l, p: pu, wp };
+    });
+
+    // By stat
+    const statKeys = Array.from(new Set(graded.map(p => p.stat_type)));
+    const byStat = statKeys.map(s => {
+      const inS = graded.filter(p => p.stat_type === s);
+      const w = inS.filter(p => p.result === "WIN").length;
+      const l = inS.filter(p => p.result === "LOSS").length;
+      const pu = inS.filter(p => p.result === "PUSH").length;
+      const wp = w + l > 0 ? (w / (w + l)) * 100 : 0;
+      return { stat: s, label: STAT_LABELS[s] || s, total: inS.length, w, l, p: pu, wp };
+    }).sort((a, b) => b.total - a.total);
+
+    return { total: picks.length, graded: graded.length, wins, losses, pushes, wp, profit, roi, buckets, byStat };
   }, [picks]);
 
   const handleExportHTML = () => {
@@ -283,43 +312,79 @@ export function AdminMLBPerformanceTab() {
       ) : picks.length === 0 ? (
         <p className="text-sm text-text3 text-center py-6">No picks logged for {pickDate}.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border text-text3">
-                <th className="text-left py-2 pr-3 font-medium">Player</th>
-                <th className="text-left py-2 pr-3 font-medium">Stat</th>
-                <th className="text-left py-2 pr-3 font-medium">Pick</th>
-                <th className="text-right py-2 pr-3 font-medium">Line</th>
-                <th className="text-right py-2 pr-3 font-medium">Proj</th>
-                <th className="text-right py-2 pr-3 font-medium">Actual</th>
-                <th className="text-center py-2 pr-3 font-medium">Result</th>
-                <th className="py-2 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {picks.map(p => (
-                <tr key={p.id} className="border-b border-border/40 last:border-0">
-                  <td className="py-2 pr-3 text-foreground font-medium">{p.player_name}</td>
-                  <td className="py-2 pr-3 text-text2">{STAT_LABELS[p.stat_type] || p.stat_type}</td>
-                  <td className={`py-2 pr-3 font-semibold ${p.direction === "OVER" ? "text-nba-green" : "text-nba-red"}`}>{p.direction}</td>
-                  <td className="py-2 pr-3 text-right text-text2">{p.line}</td>
-                  <td className="py-2 pr-3 text-right text-text2">{p.projected?.toFixed(1) ?? "—"}</td>
-                  <td className="py-2 pr-3 text-right text-foreground">{p.actual_value ?? "—"}</td>
-                  <td className="py-2 pr-3 text-center">
-                    {p.result === "WIN" && <span className="text-nba-green font-bold">W</span>}
-                    {p.result === "LOSS" && <span className="text-nba-red font-bold">L</span>}
-                    {p.result === "PUSH" && <span className="text-text3 font-bold">P</span>}
-                    {!p.result && <span className="text-text3">—</span>}
-                  </td>
-                  <td className="py-2 text-right">
-                    <button onClick={() => handleDeleteOne(p.id)} className="text-text3 hover:text-nba-red bg-transparent border-none cursor-pointer text-xs">×</button>
-                  </td>
+        <>
+          {/* Breakdown by probability bucket */}
+          {stats.graded > 0 && (
+            <div className="mb-5">
+              <div className="text-[0.7rem] font-bold uppercase tracking-[0.1em] text-text3 mb-2">Win Rate by Probability</div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {stats.buckets.map(b => (
+                  <div key={b.label} className="bg-surface2 rounded-lg px-3 py-2 border border-border">
+                    <div className="text-[0.65rem] uppercase tracking-wider text-text3 font-medium">{b.label}</div>
+                    <div className="text-sm font-bold text-foreground">{b.total > 0 ? `${b.wp.toFixed(1)}%` : "—"}</div>
+                    <div className="text-[0.65rem] text-text3">{b.w}-{b.l}-{b.p} ({b.total})</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Breakdown by stat */}
+          {stats.byStat.length > 0 && (
+            <div className="mb-5">
+              <div className="text-[0.7rem] font-bold uppercase tracking-[0.1em] text-text3 mb-2">Win Rate by Stat</div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {stats.byStat.map(s => (
+                  <div key={s.stat} className="bg-surface2 rounded-lg px-3 py-2 border border-border">
+                    <div className="text-[0.65rem] uppercase tracking-wider text-text3 font-medium">{s.label}</div>
+                    <div className="text-sm font-bold text-foreground">{s.wp.toFixed(1)}%</div>
+                    <div className="text-[0.65rem] text-text3">{s.w}-{s.l}-{s.p} ({s.total})</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-border text-text3">
+                  <th className="text-left py-2 pr-3 font-medium">Player</th>
+                  <th className="text-left py-2 pr-3 font-medium">Stat</th>
+                  <th className="text-left py-2 pr-3 font-medium">Pick</th>
+                  <th className="text-right py-2 pr-3 font-medium">Line</th>
+                  <th className="text-right py-2 pr-3 font-medium">Proj</th>
+                  <th className="text-right py-2 pr-3 font-medium">Prob</th>
+                  <th className="text-right py-2 pr-3 font-medium">Actual</th>
+                  <th className="text-center py-2 pr-3 font-medium">Result</th>
+                  <th className="py-2 font-medium"></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {picks.map(p => (
+                  <tr key={p.id} className="border-b border-border/40 last:border-0">
+                    <td className="py-2 pr-3 text-foreground font-medium">{p.player_name}</td>
+                    <td className="py-2 pr-3 text-text2">{STAT_LABELS[p.stat_type] || p.stat_type}</td>
+                    <td className={`py-2 pr-3 font-semibold ${p.direction === "OVER" ? "text-nba-green" : "text-nba-red"}`}>{p.direction}</td>
+                    <td className="py-2 pr-3 text-right text-text2">{p.line}</td>
+                    <td className="py-2 pr-3 text-right text-text2">{p.projected?.toFixed(1) ?? "—"}</td>
+                    <td className="py-2 pr-3 text-right text-text2">{p.win_prob != null ? `${(p.win_prob * 100).toFixed(1)}%` : "—"}</td>
+                    <td className="py-2 pr-3 text-right text-foreground">{p.actual_value ?? "—"}</td>
+                    <td className="py-2 pr-3 text-center">
+                      {p.result === "WIN" && <span className="text-nba-green font-bold">W</span>}
+                      {p.result === "LOSS" && <span className="text-nba-red font-bold">L</span>}
+                      {p.result === "PUSH" && <span className="text-text3 font-bold">P</span>}
+                      {!p.result && <span className="text-text3">—</span>}
+                    </td>
+                    <td className="py-2 text-right">
+                      <button onClick={() => handleDeleteOne(p.id)} className="text-text3 hover:text-nba-red bg-transparent border-none cursor-pointer text-xs">×</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
@@ -335,7 +400,7 @@ function Stat({ label, value, accent }: { label: string; value: string | number;
   );
 }
 
-function buildReportHTML(date: string, picks: PickRow[], stats: ReturnType<typeof emptyStats>): string {
+function buildReportHTML(date: string, picks: PickRow[], stats: any): string {
   const rows = picks.map(p => `
     <tr>
       <td>${escapeHtml(p.player_name)}</td>
@@ -343,20 +408,33 @@ function buildReportHTML(date: string, picks: PickRow[], stats: ReturnType<typeo
       <td class="${p.direction === "OVER" ? "over" : "under"}">${p.direction}</td>
       <td>${p.line}</td>
       <td>${p.projected?.toFixed(2) ?? "—"}</td>
+      <td>${p.win_prob != null ? (p.win_prob * 100).toFixed(1) + "%" : "—"}</td>
       <td>${p.actual_value ?? "—"}</td>
       <td class="${p.result === "WIN" ? "win" : p.result === "LOSS" ? "loss" : "push"}">${p.result || "—"}</td>
     </tr>
+  `).join("");
+  const bucketRows = (stats.buckets || []).map(b => `
+    <div class="stat"><div class="l">${b.label}</div>
+    <div class="v">${b.total > 0 ? b.wp.toFixed(1) + "%" : "—"}</div>
+    <div class="sm">${b.w}-${b.l}-${b.p} (${b.total})</div></div>
+  `).join("");
+  const statRows = (stats.byStat || []).map(s => `
+    <div class="stat"><div class="l">${s.label}</div>
+    <div class="v">${s.wp.toFixed(1)}%</div>
+    <div class="sm">${s.w}-${s.l}-${s.p} (${s.total})</div></div>
   `).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><title>MLB Results — ${date}</title>
   <style>
     body{font-family:-apple-system,system-ui,sans-serif;background:#0b1220;color:#e8eaed;margin:0;padding:24px;}
     h1{margin:0 0 4px 0;font-size:24px;}
+    h2{margin:24px 0 8px 0;font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:#9aa3b2;}
     .sub{color:#9aa3b2;margin-bottom:20px;font-size:13px;}
-    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px;}
+    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px;}
     .stat{background:#151c2c;border:1px solid #232d44;border-radius:10px;padding:12px;}
     .stat .l{font-size:11px;text-transform:uppercase;color:#9aa3b2;letter-spacing:.08em;}
     .stat .v{font-size:18px;font-weight:700;margin-top:4px;}
-    table{width:100%;border-collapse:collapse;font-size:13px;}
+    .stat .sm{font-size:11px;color:#9aa3b2;margin-top:2px;}
+    table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
     th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #232d44;}
     th{color:#9aa3b2;font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em;}
     .over{color:#22c55e;font-weight:600;}.under{color:#ef4444;font-weight:600;}
@@ -372,7 +450,10 @@ function buildReportHTML(date: string, picks: PickRow[], stats: ReturnType<typeo
     <div class="stat"><div class="l">ROI</div><div class="v ${stats.roi >= 0 ? "pos" : "neg"}">${stats.roi >= 0 ? "+" : ""}${stats.roi.toFixed(2)}%</div></div>
     <div class="stat"><div class="l">Total Picks</div><div class="v">${stats.total}</div></div>
   </div>
-  <table><thead><tr><th>Player</th><th>Stat</th><th>Pick</th><th>Line</th><th>Proj</th><th>Actual</th><th>Result</th></tr></thead>
+  ${bucketRows ? `<h2>Win Rate by Probability</h2><div class="stats">${bucketRows}</div>` : ""}
+  ${statRows ? `<h2>Win Rate by Stat</h2><div class="stats">${statRows}</div>` : ""}
+  <h2>Picks</h2>
+  <table><thead><tr><th>Player</th><th>Stat</th><th>Pick</th><th>Line</th><th>Proj</th><th>Prob</th><th>Actual</th><th>Result</th></tr></thead>
   <tbody>${rows}</tbody></table>
   </body></html>`;
 }
