@@ -8,15 +8,15 @@ import type {
 
 // ── Constants ──
 
-// League average rates (2025 MLB)
+// League average rates (2025 MLB) — must align with src/lib/mlb/constants.ts
 export const LEAGUE_AVG = {
-  hPerPA: 0.229,
+  hPerPA: 0.220,
   kPerPA: 0.224,
-  singlePerPA: 0.152,
-  doublePerPA: 0.044,
+  singlePerPA: 0.146,
+  doublePerPA: 0.043,
   triplePerPA: 0.004,
-  hrPerPA: 0.030,
-  tbPerPA: 0.356,
+  hrPerPA: 0.027,
+  tbPerPA: 0.352, // = 0.146 + 2*0.043 + 3*0.004 + 4*0.027
 };
 
 // PA needed for ~50% signal (FanGraphs research)
