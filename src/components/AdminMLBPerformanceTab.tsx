@@ -314,7 +314,7 @@ export function AdminMLBPerformanceTab() {
       ) : (
         <>
           {/* Breakdown by probability bucket */}
-          {stats.graded > 0 && (
+          {picks.length > 0 && (
             <div className="mb-5">
               <div className="text-[0.7rem] font-bold uppercase tracking-[0.1em] text-text3 mb-2">Win Rate by Probability</div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
