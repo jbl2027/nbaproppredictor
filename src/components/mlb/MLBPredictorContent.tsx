@@ -245,7 +245,7 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
       setPitcherTeam(initial.pitcherTeam);
       setOppTeam(initial.oppTeam);
       const lineupInput = getLineupInputForMatchup(lineupData, initial.pitcherTeam, initial.oppTeam);
-      const pred = buildPrediction(initial.pitcher, initial.pitcherTeam, initial.oppTeam, "", pitcherData, teamBatting, gameLogs, lineupInput);
+      const pred = buildPrediction(initial.pitcher, initial.pitcherTeam, initial.oppTeam, "", pitcherData, teamBatting?.kRates ?? null, teamBatting?.hRates ?? null, gameLogs, lineupInput);
       if (pred) {
         setPredictions([pred]);
         setAutoRan(true);
