@@ -326,7 +326,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
 
         // Park factor (game is at home team's park)
         const parkFactor = stat === "batter_strikeouts"
-          ? (DEFAULT_PARK_FACTORS[homeAbbr] || 100)
+          ? (DEFAULT_K_PARK_FACTORS[homeAbbr] || 100)
           : (DEFAULT_HIT_PARK_FACTORS[homeAbbr] || 100);
 
         try {
