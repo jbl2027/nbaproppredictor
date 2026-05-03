@@ -4,7 +4,7 @@ import { useMLBPitcherData, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBBatterGameLogs } from "@/hooks/useMLBBatterGameLogs";
 import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateForBatterProp } from "@/lib/mlb/batterSimulation";
-import { TEAMS, TEAM_NAMES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
+import { TEAMS, TEAM_NAMES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS, DEFAULT_K_PARK_FACTORS } from "@/lib/mlb/constants";
 import { BATTER_STAT_LABELS, type BatterStatType, type BatterSimulationResult } from "@/lib/mlb/batterTypes";
 import { BatterPredictionCard } from "./BatterPredictionCard";
 
