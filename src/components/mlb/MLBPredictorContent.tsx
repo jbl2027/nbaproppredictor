@@ -233,7 +233,7 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
     setError("");
     if (!pitcher || !pitcherData) return setError("Enter a pitcher name and upload data first.");
     const lineupInput = getLineupInputForMatchup(lineupData, pitcherTeam, oppTeam);
-    const pred = buildPrediction(pitcher, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs, lineupInput);
+    const pred = buildPrediction(pitcher, pitcherTeam, oppTeam, "", pitcherData, teamBatting?.kRates ?? null, teamBatting?.hRates ?? null, gameLogs, lineupInput);
     if (!pred) return setError(`"${pitcher}" not found in data.`);
     setPredictions(prev => [pred, ...prev]);
   };
