@@ -312,43 +312,79 @@ export function AdminMLBPerformanceTab() {
       ) : picks.length === 0 ? (
         <p className="text-sm text-text3 text-center py-6">No picks logged for {pickDate}.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border text-text3">
-                <th className="text-left py-2 pr-3 font-medium">Player</th>
-                <th className="text-left py-2 pr-3 font-medium">Stat</th>
-                <th className="text-left py-2 pr-3 font-medium">Pick</th>
-                <th className="text-right py-2 pr-3 font-medium">Line</th>
-                <th className="text-right py-2 pr-3 font-medium">Proj</th>
-                <th className="text-right py-2 pr-3 font-medium">Actual</th>
-                <th className="text-center py-2 pr-3 font-medium">Result</th>
-                <th className="py-2 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {picks.map(p => (
-                <tr key={p.id} className="border-b border-border/40 last:border-0">
-                  <td className="py-2 pr-3 text-foreground font-medium">{p.player_name}</td>
-                  <td className="py-2 pr-3 text-text2">{STAT_LABELS[p.stat_type] || p.stat_type}</td>
-                  <td className={`py-2 pr-3 font-semibold ${p.direction === "OVER" ? "text-nba-green" : "text-nba-red"}`}>{p.direction}</td>
-                  <td className="py-2 pr-3 text-right text-text2">{p.line}</td>
-                  <td className="py-2 pr-3 text-right text-text2">{p.projected?.toFixed(1) ?? "—"}</td>
-                  <td className="py-2 pr-3 text-right text-foreground">{p.actual_value ?? "—"}</td>
-                  <td className="py-2 pr-3 text-center">
-                    {p.result === "WIN" && <span className="text-nba-green font-bold">W</span>}
-                    {p.result === "LOSS" && <span className="text-nba-red font-bold">L</span>}
-                    {p.result === "PUSH" && <span className="text-text3 font-bold">P</span>}
-                    {!p.result && <span className="text-text3">—</span>}
-                  </td>
-                  <td className="py-2 text-right">
-                    <button onClick={() => handleDeleteOne(p.id)} className="text-text3 hover:text-nba-red bg-transparent border-none cursor-pointer text-xs">×</button>
-                  </td>
+        <>
+          {/* Breakdown by probability bucket */}
+          {stats.graded > 0 && (
+            <div className="mb-5">
+              <div className="text-[0.7rem] font-bold uppercase tracking-[0.1em] text-text3 mb-2">Win Rate by Probability</div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {stats.buckets.map(b => (
+                  <div key={b.label} className="bg-surface2 rounded-lg px-3 py-2 border border-border">
+                    <div className="text-[0.65rem] uppercase tracking-wider text-text3 font-medium">{b.label}</div>
+                    <div className="text-sm font-bold text-foreground">{b.total > 0 ? `${b.wp.toFixed(1)}%` : "—"}</div>
+                    <div className="text-[0.65rem] text-text3">{b.w}-{b.l}-{b.p} ({b.total})</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Breakdown by stat */}
+          {stats.byStat.length > 0 && (
+            <div className="mb-5">
+              <div className="text-[0.7rem] font-bold uppercase tracking-[0.1em] text-text3 mb-2">Win Rate by Stat</div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {stats.byStat.map(s => (
+                  <div key={s.stat} className="bg-surface2 rounded-lg px-3 py-2 border border-border">
+                    <div className="text-[0.65rem] uppercase tracking-wider text-text3 font-medium">{s.label}</div>
+                    <div className="text-sm font-bold text-foreground">{s.wp.toFixed(1)}%</div>
+                    <div className="text-[0.65rem] text-text3">{s.w}-{s.l}-{s.p} ({s.total})</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-border text-text3">
+                  <th className="text-left py-2 pr-3 font-medium">Player</th>
+                  <th className="text-left py-2 pr-3 font-medium">Stat</th>
+                  <th className="text-left py-2 pr-3 font-medium">Pick</th>
+                  <th className="text-right py-2 pr-3 font-medium">Line</th>
+                  <th className="text-right py-2 pr-3 font-medium">Proj</th>
+                  <th className="text-right py-2 pr-3 font-medium">Prob</th>
+                  <th className="text-right py-2 pr-3 font-medium">Actual</th>
+                  <th className="text-center py-2 pr-3 font-medium">Result</th>
+                  <th className="py-2 font-medium"></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {picks.map(p => (
+                  <tr key={p.id} className="border-b border-border/40 last:border-0">
+                    <td className="py-2 pr-3 text-foreground font-medium">{p.player_name}</td>
+                    <td className="py-2 pr-3 text-text2">{STAT_LABELS[p.stat_type] || p.stat_type}</td>
+                    <td className={`py-2 pr-3 font-semibold ${p.direction === "OVER" ? "text-nba-green" : "text-nba-red"}`}>{p.direction}</td>
+                    <td className="py-2 pr-3 text-right text-text2">{p.line}</td>
+                    <td className="py-2 pr-3 text-right text-text2">{p.projected?.toFixed(1) ?? "—"}</td>
+                    <td className="py-2 pr-3 text-right text-text2">{p.win_prob != null ? `${(p.win_prob * 100).toFixed(1)}%` : "—"}</td>
+                    <td className="py-2 pr-3 text-right text-foreground">{p.actual_value ?? "—"}</td>
+                    <td className="py-2 pr-3 text-center">
+                      {p.result === "WIN" && <span className="text-nba-green font-bold">W</span>}
+                      {p.result === "LOSS" && <span className="text-nba-red font-bold">L</span>}
+                      {p.result === "PUSH" && <span className="text-text3 font-bold">P</span>}
+                      {!p.result && <span className="text-text3">—</span>}
+                    </td>
+                    <td className="py-2 text-right">
+                      <button onClick={() => handleDeleteOne(p.id)} className="text-text3 hover:text-nba-red bg-transparent border-none cursor-pointer text-xs">×</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
