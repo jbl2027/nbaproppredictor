@@ -6,7 +6,7 @@ import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { buildPrediction } from "@/lib/mlb/simulation";
 import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateForBatterProp } from "@/lib/mlb/batterSimulation";
-import { normalizeTeam, TEAM_ALIASES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
+import { normalizeTeam, TEAM_ALIASES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS, DEFAULT_K_PARK_FACTORS } from "@/lib/mlb/constants";
 import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";
 import { BATTER_STAT_LABELS, type BatterStatType } from "@/lib/mlb/batterTypes";
 
@@ -178,7 +178,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
           }
         }
 
-        const pred = buildPrediction(matchedName, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs, lineupInput);
+        const pred = buildPrediction(matchedName, pitcherTeam, oppTeam, "", pitcherData, teamBatting?.kRates ?? null, teamBatting?.hRates ?? null, gameLogs, lineupInput);
         if (!pred) continue;
 
         const isKProp = prop.stat_type === "pitcher_strikeouts";
@@ -192,6 +192,8 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         const direction: "OVER" | "UNDER" = edge >= 0 ? "OVER" : "UNDER";
         const prob = direction === "OVER" ? overProb : underProb;
 
+        // Confidence thresholds calibrated for pitcher prop scale (K's: 0–10, hits: 0–9).
+        // Edge thresholds are absolute, not normalized — adjust if changing prop types.
         let confidence: "high" | "medium" | "low" = "low";
         if (prob >= 0.65 && Math.abs(edge) >= 1.0) confidence = "high";
         else if (prob >= 0.55 && Math.abs(edge) >= 0.5) confidence = "medium";
@@ -326,7 +328,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
 
         // Park factor (game is at home team's park)
         const parkFactor = stat === "batter_strikeouts"
-          ? (DEFAULT_PARK_FACTORS[homeAbbr] || 100)
+          ? (DEFAULT_K_PARK_FACTORS[homeAbbr] || 100)
           : (DEFAULT_HIT_PARK_FACTORS[homeAbbr] || 100);
 
         try {

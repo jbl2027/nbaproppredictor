@@ -8,15 +8,15 @@ import type {
 
 // ── Constants ──
 
-// League average rates (2025 MLB)
+// League average rates (2025 MLB) — must align with src/lib/mlb/constants.ts
 export const LEAGUE_AVG = {
-  hPerPA: 0.229,
+  hPerPA: 0.220,
   kPerPA: 0.224,
-  singlePerPA: 0.152,
-  doublePerPA: 0.044,
+  singlePerPA: 0.146,
+  doublePerPA: 0.043,
   triplePerPA: 0.004,
-  hrPerPA: 0.030,
-  tbPerPA: 0.356,
+  hrPerPA: 0.027,
+  tbPerPA: 0.352, // = 0.146 + 2*0.043 + 3*0.004 + 4*0.027
 };
 
 // PA needed for ~50% signal (FanGraphs research)
@@ -211,6 +211,17 @@ export function simulateBatterProp(params: {
     p2B = Math.max((cs.doublePerPA || LEAGUE_AVG.doublePerPA) * scale, 0);
     p3B = Math.max((cs.triplePerPA || LEAGUE_AVG.triplePerPA) * scale, 0);
     pHR = Math.max((cs.hrPerPA || LEAGUE_AVG.hrPerPA) * scale, 0);
+
+    // Cap total event probability at 0.95 so non-hit outcomes (outs, walks, HBP)
+    // remain possible even in extreme matchups (elite slugger vs bad pitcher at Coors).
+    const totalEventProb = p1B + p2B + p3B + pHR;
+    if (totalEventProb > 0.95) {
+      const renorm = 0.95 / totalEventProb;
+      p1B *= renorm;
+      p2B *= renorm;
+      p3B *= renorm;
+      pHR *= renorm;
+    }
   }
 
   for (let i = 0; i < NUM_SIMS; i++) {
@@ -234,6 +245,10 @@ export function simulateBatterProp(params: {
       }
     } else {
       // Beta-Binomial
+      // Beta-Binomial concentration: higher = tighter distribution, lower = more game-to-game variance.
+      // 40 for K's: K rate is a relatively stable trait, less day-to-day noise.
+      // 25 for hits: hit rate has more BABIP-driven variance, so wider distribution.
+      // Calibrated to roughly match observed empirical std dev of game-level outcomes.
       const concentration = stat === "batter_strikeouts" ? 40 : 25;
       const alpha = matchupRate * concentration;
       const beta = (1 - matchupRate) * concentration;
@@ -259,6 +274,8 @@ export function simulateBatterProp(params: {
   const direction: "OVER" | "UNDER" = edge >= 0 ? "OVER" : "UNDER";
   const maxProb = Math.max(overProb, underProb);
 
+  // Confidence thresholds calibrated for batter prop scale (hits: 0–3, TB: 0–6, K's: 0–3).
+  // Lower edge thresholds than pitcher props because the stat magnitudes are smaller.
   let confidence: "high" | "medium" | "low" = "low";
   if (maxProb >= 0.62 && Math.abs(edge) >= 0.3) confidence = "high";
   else if (maxProb >= 0.55 && Math.abs(edge) >= 0.15) confidence = "medium";

@@ -1,7 +1,7 @@
 import {
   LEAGUE_AVG_K_RATE, LEAGUE_AVG_H_RATE, LEAGUE_AVG_STRIKE_PCT,
   K_REGRESSION_BF, H_REGRESSION_BF, PARK_FACTOR_NEUTRAL, RECENT_FORM_WEIGHT,
-  SEASON_WEIGHTS, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS,
+  SEASON_WEIGHTS, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS, DEFAULT_K_PARK_FACTORS,
   normalizeTeam,
 } from "./constants";
 import type {
@@ -196,23 +196,40 @@ function runKPrediction(params: {
   let adjustedK = log5(params.pitcherKRate, params.teamKRate, LEAGUE_AVG_K_RATE) * (params.parkFactor / PARK_FACTOR_NEUTRAL);
   const strikeAdj = strikeRateAdjustment(params.strikePct);
   adjustedK *= strikeAdj;
-  let expectedK = adjustedK * params.estBF;
+  const baselineExpectedK = adjustedK * params.estBF;
 
+  let recentExpectedK: number | null = null;
   let recentFormInfo: KPredictionResult["recentFormInfo"] = null;
   if (params.recentForm && params.recentForm.kPerBF != null) {
-    const recentExpectedK = params.recentForm.kPerBF * params.estBF;
+    recentExpectedK = params.recentForm.kPerBF * params.estBF;
     recentFormInfo = { recentExpectedK, recentKPerBF: params.recentForm.kPerBF, games: params.recentForm.games };
-    expectedK = expectedK * (1 - RECENT_FORM_WEIGHT) + recentExpectedK * RECENT_FORM_WEIGHT;
   }
 
+  let histK: number | null = null;
   let matchupBlend: KPredictionResult["matchupBlend"] = null;
+  let rawHistWeight = 0;
   if (params.matchupHistory && params.matchupHistory.games >= 2) {
-    const histK = params.matchupHistory.avgK;
-    const w = Math.min(params.matchupHistory.games * 0.05, 0.20);
-    matchupBlend = { historyK: histK, weight: w, games: params.matchupHistory.games, beforeBlend: expectedK };
-    expectedK = expectedK * (1 - w) + histK * w;
+    histK = params.matchupHistory.avgK;
+    rawHistWeight = Math.min(params.matchupHistory.games * 0.05, 0.20);
   }
 
+  // Cap combined alt-signal weight at 0.25 to limit small-sample noise
+  const rawRecentWeight = recentExpectedK != null ? RECENT_FORM_WEIGHT : 0;
+  const totalAltWeight = rawRecentWeight + rawHistWeight;
+  const scale = totalAltWeight > 0.25 ? 0.25 / totalAltWeight : 1;
+  const recentWeight = rawRecentWeight * scale;
+  const histWeight = rawHistWeight * scale;
+  const baseWeight = 1 - recentWeight - histWeight;
+
+  let expectedK = baselineExpectedK * baseWeight;
+  if (recentExpectedK != null) expectedK += recentExpectedK * recentWeight;
+  if (histK != null) {
+    expectedK += histK * histWeight;
+    matchupBlend = { historyK: histK, weight: histWeight, games: params.matchupHistory!.games, beforeBlend: baselineExpectedK };
+  }
+
+  // Confidence thresholds calibrated for pitcher prop scale (K's: 0–10, hits: 0–9).
+  // Edge thresholds are absolute, not normalized — adjust if changing prop types.
   return {
     adjustedK, expectedK, strikeAdj, recentFormInfo, matchupBlend,
     dist: generateDistribution(expectedK, 18, K_OVERDISPERSION),
@@ -224,22 +241,36 @@ function runHitsPrediction(params: {
   pitcherHRate: number; teamHRate: number; parkFactor: number; estBF: number;
   recentForm: RecentFormRates | null; matchupHistory: MatchupHistory | null;
 }): HPredictionResult {
-  let adjustedH = log5(params.pitcherHRate, params.teamHRate, LEAGUE_AVG_H_RATE) * (params.parkFactor / PARK_FACTOR_NEUTRAL);
-  let expectedH = adjustedH * params.estBF;
+  const adjustedH = log5(params.pitcherHRate, params.teamHRate, LEAGUE_AVG_H_RATE) * (params.parkFactor / PARK_FACTOR_NEUTRAL);
+  const baselineExpectedH = adjustedH * params.estBF;
 
+  let recentExpectedH: number | null = null;
   let recentFormInfo: HPredictionResult["recentFormInfo"] = null;
   if (params.recentForm && params.recentForm.hPerBF != null) {
-    const recentExpectedH = params.recentForm.hPerBF * params.estBF;
+    recentExpectedH = params.recentForm.hPerBF * params.estBF;
     recentFormInfo = { recentExpectedH, recentHPerBF: params.recentForm.hPerBF, games: params.recentForm.games };
-    expectedH = expectedH * (1 - RECENT_FORM_WEIGHT) + recentExpectedH * RECENT_FORM_WEIGHT;
   }
 
+  let histH: number | null = null;
   let matchupBlend: HPredictionResult["matchupBlend"] = null;
+  let rawHistWeight = 0;
   if (params.matchupHistory && params.matchupHistory.games >= 2) {
-    const histH = params.matchupHistory.avgH;
-    const w = Math.min(params.matchupHistory.games * 0.05, 0.20);
-    matchupBlend = { historyH: histH, weight: w, games: params.matchupHistory.games };
-    expectedH = expectedH * (1 - w) + histH * w;
+    histH = params.matchupHistory.avgH;
+    rawHistWeight = Math.min(params.matchupHistory.games * 0.05, 0.20);
+  }
+
+  const rawRecentWeight = recentExpectedH != null ? RECENT_FORM_WEIGHT : 0;
+  const totalAltWeight = rawRecentWeight + rawHistWeight;
+  const scale = totalAltWeight > 0.25 ? 0.25 / totalAltWeight : 1;
+  const recentWeight = rawRecentWeight * scale;
+  const histWeight = rawHistWeight * scale;
+  const baseWeight = 1 - recentWeight - histWeight;
+
+  let expectedH = baselineExpectedH * baseWeight;
+  if (recentExpectedH != null) expectedH += recentExpectedH * recentWeight;
+  if (histH != null) {
+    expectedH += histH * histWeight;
+    matchupBlend = { historyH: histH, weight: histWeight, games: params.matchupHistory!.games };
   }
 
   return {
@@ -258,6 +289,7 @@ export function buildPrediction(
   venue: string,
   pitcherData: Record<string, PitcherSeason[]>,
   teamKRates: Record<string, number> | null,
+  teamHRates: Record<string, number> | null,
   gameLogs: GameLog[] | null,
   lineupData?: {
     lineupKRate: number | null;
@@ -285,7 +317,8 @@ export function buildPrediction(
     teamKSource = "league";
   }
 
-  const parkFK = DEFAULT_PARK_FACTORS[pitcherTeam] || 100;
+  // K park factors are essentially neutral; use dedicated table instead of run-scoring factors
+  const parkFK = DEFAULT_K_PARK_FACTORS[pitcherTeam] || 100;
   const parkFH = DEFAULT_HIT_PARK_FACTORS[pitcherTeam] || 100;
   const estBF = estimateBF(seasons, gameLogs, pitcher);
   const strikePct = gameLogs ? getPitcherStrikePct(gameLogs, pitcher) : null;
@@ -300,7 +333,10 @@ export function buildPrediction(
     ? (pitcherHRateRaw * hitsBF + LEAGUE_AVG_H_RATE * H_REGRESSION_BF) / (hitsBF + H_REGRESSION_BF)
     : LEAGUE_AVG_H_RATE;
 
-  const teamHRate = LEAGUE_AVG_H_RATE + (LEAGUE_AVG_K_RATE - teamK) * 0.4;
+  // Prefer measured team H/PA when available; fall back to inferring from K rate
+  const teamHRate = teamHRates?.[oppTeam] != null
+    ? teamHRates[oppTeam]
+    : LEAGUE_AVG_H_RATE + (LEAGUE_AVG_K_RATE - teamK) * 0.4;
 
   // Platoon-adjusted pitcher K rate
   let pitcherKForMatchup = blend.blendedK;
