@@ -178,7 +178,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
           }
         }
 
-        const pred = buildPrediction(matchedName, pitcherTeam, oppTeam, "", pitcherData, teamBatting, gameLogs, lineupInput);
+        const pred = buildPrediction(matchedName, pitcherTeam, oppTeam, "", pitcherData, teamBatting?.kRates ?? null, teamBatting?.hRates ?? null, gameLogs, lineupInput);
         if (!pred) continue;
 
         const isKProp = prop.stat_type === "pitcher_strikeouts";
