@@ -8,24 +8,38 @@ import {
 const faqs = [
   {
     q: "What is Prop Predictor?",
-    a: "Prop Predictor is a simulation-based sports analytics platform that projects player prop and game outcomes using advanced statistical modeling. The system analyzes game and player performance, minutes, pace, matchup data, injuries, and betting lines to generate projections and probabilities for props like points, rebounds, assists, PRA, and more.",
+    a: "Prop Predictor is a simulation-based sports analytics platform that projects player props and game outcomes using Monte Carlo simulations and Bayesian statistical models. We currently cover NBA, MLB, and NCAAB — generating probabilities, projections, and edges so you can see exactly where the model thinks sportsbooks have mispriced lines.",
   },
   {
     q: "How are the projections calculated?",
     a: (
       <>
-        Prop Predictor uses a weighted statistical model combined with Monte Carlo simulations to estimate the probability distribution of player outcomes.
-        <br /><br />The model factors in:
+        Every projection runs through thousands of Monte Carlo simulations on top of a Bayesian-weighted statistical model. Different sports use different inputs, but the framework is the same.
+        <br /><br /><strong>NBA model factors:</strong>
         <ul className="list-disc pl-5 mt-2 space-y-1">
-          <li>Season averages</li>
-          <li>Recent form (last 5 games)</li>
-          <li>Projected minutes</li>
-          <li>Pace adjustments</li>
-          <li>Opponent matchup modifiers</li>
-          <li>Injury-based minute adjustments</li>
-          <li>Vegas betting lines</li>
+          <li>Season averages and recent form (last 5 games)</li>
+          <li>Projected minutes and pace adjustments</li>
+          <li>Opponent matchup modifiers (defense vs position, etc.)</li>
+          <li>Real-time injury-based minute redistribution</li>
+          <li>Vegas spread and total context</li>
         </ul>
-        <p className="mt-2">These inputs are simulated thousands of times to estimate probabilities and identify potential value against sportsbook lines.</p>
+        <br /><strong>MLB model factors:</strong>
+        <ul className="list-disc pl-5 mt-2 space-y-1">
+          <li>Bayesian regression of pitcher and batter rates (with stabilization weights from FanGraphs research)</li>
+          <li>Multi-season blending — current year is weighted against prior years based on sample size</li>
+          <li>Confirmed lineup data with platoon splits (L/R)</li>
+          <li>Park factors for K's and hits</li>
+          <li>Recent-form weighting (last 5 starts for pitchers)</li>
+          <li>Pitcher-vs-team matchup history</li>
+          <li>log5 method to combine batter and pitcher rates</li>
+        </ul>
+        <br /><strong>NCAAB model factors:</strong>
+        <ul className="list-disc pl-5 mt-2 space-y-1">
+          <li>Adjusted offensive and defensive efficiency</li>
+          <li>Four Factors (eFG%, TOV%, ORB%, FT rate)</li>
+          <li>Tempo and possession-level matchup simulation</li>
+        </ul>
+        <p className="mt-3">All inputs feed into thousands of simulated games to produce a probability distribution — not a single point estimate. That's how we generate confidence tiers and identify mispriced lines.</p>
       </>
     ),
   },
@@ -33,70 +47,131 @@ const faqs = [
     q: 'What does "edge" mean?',
     a: (
       <>
-        Edge represents the difference between the model's projected statistic and the sportsbook line.
-        <br /><br />For example:
+        Edge is the difference between the model's projected statistic and the sportsbook line.
+        <br /><br />Example:
         <ul className="list-none pl-0 mt-2 space-y-0.5 text-text2">
-          <li>Sportsbook Line: 14.5</li>
-          <li>Model Projection: 16.5</li>
-          <li>Edge: +2.5</li>
+          <li>Sportsbook Line: 14.5 points</li>
+          <li>Model Projection: 16.5 points</li>
+          <li>Edge: +2.0</li>
         </ul>
-        <p className="mt-2">Higher edge opportunities indicate bets where the model believes the line may be mispriced.</p>
+        <p className="mt-2">Bigger edges suggest the line may be mispriced. Edge is one of two key signals — the other is probability, which tells you how often the model expects the projection to clear the line. Both matter: a +3.0 edge with a 53% probability is very different from a +1.0 edge with a 68% probability.</p>
+      </>
+    ),
+  },
+  {
+    q: "What is +EV Mode?",
+    a: (
+      <>
+        +EV Mode is a toggle on the Best Bets page that adds true expected-value math on top of every projection.
+        <br /><br />When enabled, you'll see four extra columns:
+        <ul className="list-disc pl-5 mt-2 space-y-1">
+          <li><strong>Fair Odds</strong> — what the sportsbook line "should" be priced at, based on our model</li>
+          <li><strong>Book Odds</strong> — the actual sportsbook price</li>
+          <li><strong>No-Vig Implied</strong> — the sportsbook's true probability after we strip out the vig</li>
+          <li><strong>EV%</strong> — your expected return per dollar wagered</li>
+        </ul>
+        <p className="mt-2">Toggle between American and Decimal odds, sort by EV%, and surface the bets where our model and the book disagree most. This is how serious bettors think — beyond just edge, you want positive expected value.</p>
       </>
     ),
   },
   {
     q: "What sports are supported?",
-    a: "Currently Prop Predictor focuses on NBA player props, but additional sports are being added. A March Madness model for college basketball is currently in development and will be available soon. MLB Props will also become available shortly after the season begins.",
-  },
-  {
-    q: "What is included in the free plan?",
-    a: "The free version allows users to explore the platform and see select top projections each day. It is designed to give bettors a look at how the model works before upgrading.",
-  },
-  {
-    q: "What is included in Pro?",
     a: (
       <>
-        The Pro tier includes:
+        We currently cover three sports with full models live:
         <ul className="list-disc pl-5 mt-2 space-y-1">
-          <li>Medium confidence model edges</li>
-          <li>Low confidence model edges</li>
-          <li>Full projection data for player props</li>
-          <li>Unlimited Simulations</li>
+          <li><strong>NBA</strong> — points, rebounds, assists, PRA, threes, and more</li>
+          <li><strong>MLB</strong> — pitcher strikeouts, hits allowed, batter hits, total bases, and batter strikeouts</li>
+          <li><strong>NCAAB</strong> — game outcomes, spreads, totals, plus full conference tournament and March Madness bracket simulators</li>
         </ul>
-        <p className="mt-2">This tier is ideal for users who want regular betting opportunities generated by the model.</p>
+        <p className="mt-2">Additional sports and prop types are added regularly.</p>
       </>
     ),
   },
   {
-    q: "What is included in Premium?",
+    q: "Are MLB props really free right now?",
+    a: "Yes. While our MLB models calibrate for the 2026 season, all MLB projections — pitcher props and batter props — are free for every user, regardless of plan. This is the easiest way to see how the model performs before subscribing.",
+  },
+  {
+    q: "Do you track results?",
+    a: "Yes. Our Recent Results page shows daily performance from the model's picks, including win rate, ROI, and breakdowns by confidence tier and stat type. We're transparent about hits and misses — long-term profitability comes from beating the breakeven win rate (52.4% at standard -110 odds), and the page shows exactly how the model is tracking against that.",
+  },
+  {
+    q: "What is included in the Free plan?",
     a: (
       <>
-        Premium includes everything in Pro, plus:
+        The Free plan lets you try the platform with no credit card required:
         <ul className="list-disc pl-5 mt-2 space-y-1">
-          <li>High confidence model edges</li>
-          <li>Access to all projections</li>
-          <li>Future multi-sport models</li>
-          <li>Early access to new tools (including the March Madness model)</li>
+          <li>5 NBA simulations per day</li>
+          <li>3 NCAAB simulations per day</li>
+          <li>Top-ranked Best Bet visible</li>
+          <li>Full access to MLB props during the calibration beta</li>
+          <li>Option to buy extra simulations one-time (25 for $4.99 or 50 for $9.99)</li>
         </ul>
-        <p className="mt-2">This is the full version of Prop Predictor, and our most popular tier.</p>
       </>
     ),
   },
   {
-    q: "Is this guaranteed to win?",
-    a: "No betting model can guarantee wins. Prop Predictor is designed to identify positive expected value opportunities based on statistical probabilities. Even strong edges can lose in the short term, which is why proper bankroll management and research are important.",
+    q: "What is included in Pro ($9.99/mo)?",
+    a: (
+      <>
+        Pro is for users who want regular betting volume from the model:
+        <ul className="list-disc pl-5 mt-2 space-y-1">
+          <li>Unlimited simulations across all sports</li>
+          <li>Medium and Low confidence Best Bets unlocked</li>
+          <li>One High confidence Best Bet visible per day</li>
+          <li>Full projection breakdowns for every player prop</li>
+          <li>+EV Mode with fair odds and EV% calculations</li>
+        </ul>
+        <p className="mt-2">If you bet a few props a day, this is the right tier.</p>
+      </>
+    ),
   },
   {
-    q: "Do I need betting experience to use it?",
-    a: "Not at all. Prop Predictor displays projections, probabilities, and edges in a simple format so both experienced bettors and beginners can easily identify potential value.",
+    q: "What is included in Premium ($19.99/mo)?",
+    a: (
+      <>
+        Premium is the full version — everything we build, unlocked:
+        <ul className="list-disc pl-5 mt-2 space-y-1">
+          <li>Everything in Pro</li>
+          <li>All High confidence Best Bets (Pro only shows one)</li>
+          <li>Complete Best Bets table — every prop, every confidence tier, every filter</li>
+          <li>Full NCAAB suite including March Madness bracket and conference tournament simulators</li>
+          <li>Early access to new sports, models, and tools as they launch</li>
+        </ul>
+        <p className="mt-2">This is our most popular tier — bettors who want every edge the model finds choose Premium.</p>
+      </>
+    ),
+  },
+  {
+    q: "Can I earn free Premium access?",
+    a: (
+      <>
+        Yes — through our affiliate program. If you have at least 5,000 followers on X, Instagram, TikTok, or YouTube and post sports betting or sports analytics content, you can apply to receive:
+        <ul className="list-disc pl-5 mt-2 space-y-1">
+          <li>Free Premium subscription</li>
+          <li>A personal discount code to share with your audience (with commissions on every signup)</li>
+          <li>Access to the full model for your own content</li>
+        </ul>
+        <p className="mt-2">Apply via the "Earn Free Premium" button on the pricing page, or email jake@theproppredictor.com directly.</p>
+      </>
+    ),
   },
   {
     q: "Why are some projections different from sportsbook lines?",
-    a: "Sportsbooks set lines based on market behavior, risk management, and betting action — not purely statistical projections. Prop Predictor focuses on data-driven projections, which can sometimes differ significantly from sportsbook numbers.",
+    a: "Sportsbooks set lines to balance betting action and manage risk — not to publish a pure statistical projection. They build in vig (typically 4–10% per market) and shade lines toward public sentiment. Our model ignores all of that and focuses purely on the data: player rates, matchup context, lineups, parks, recent form. That's why disagreements show up — and that's exactly where edge comes from.",
+  },
+  {
+    q: "Is this guaranteed to win?",
+    a: "No model can guarantee wins, and anyone who tells you otherwise is selling something dangerous. Prop Predictor identifies positive expected-value opportunities based on probabilities — but variance is real, and even strong edges lose in the short term. Long-term profit comes from disciplined bankroll management, betting at consistent stakes, and trusting the math over enough volume for the edge to play out. We provide the projections; how you bet them is up to you.",
+  },
+  {
+    q: "Do I need betting experience to use it?",
+    a: "Not at all. The Best Bets page is sortable, filterable, and ranks every prop by edge and confidence — beginners can simply look at the top of the list. More experienced bettors can dig into individual projections, distributions, recent form data, platoon splits, and EV calculations. The depth is there if you want it; the simplicity is there if you don't.",
   },
   {
     q: "Can I cancel anytime?",
-    a: "Yes. Subscriptions can be canceled anytime, and your access will continue through the end of the billing period.",
+    a: "Yes. Subscriptions can be canceled at any time directly from your account, and you'll keep full access through the end of your billing period. No retention emails, no friction.",
   },
 ];
 
