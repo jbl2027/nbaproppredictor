@@ -215,23 +215,23 @@ export function AdminMLBPerformanceTab() {
       { label: "90%+",   min: 0.9, max: 1.01 },
     ];
     const buckets = bucketDefs.map(b => {
-      const inB = graded.filter(p => p.win_prob != null && p.win_prob >= b.min && p.win_prob < b.max);
+      const inB = picks.filter(p => p.win_prob != null && p.win_prob >= b.min && p.win_prob < b.max);
       const w = inB.filter(p => p.result === "WIN").length;
       const l = inB.filter(p => p.result === "LOSS").length;
       const pu = inB.filter(p => p.result === "PUSH").length;
       const wp = w + l > 0 ? (w / (w + l)) * 100 : 0;
-      return { label: b.label, total: inB.length, w, l, p: pu, wp };
+      return { label: b.label, total: inB.length, graded: w + l + pu, w, l, p: pu, wp };
     });
 
     // By stat
-    const statKeys = Array.from(new Set(graded.map(p => p.stat_type)));
+    const statKeys = Array.from(new Set(picks.map(p => p.stat_type)));
     const byStat = statKeys.map(s => {
-      const inS = graded.filter(p => p.stat_type === s);
+      const inS = picks.filter(p => p.stat_type === s);
       const w = inS.filter(p => p.result === "WIN").length;
       const l = inS.filter(p => p.result === "LOSS").length;
       const pu = inS.filter(p => p.result === "PUSH").length;
       const wp = w + l > 0 ? (w / (w + l)) * 100 : 0;
-      return { stat: s, label: STAT_LABELS[s] || s, total: inS.length, w, l, p: pu, wp };
+      return { stat: s, label: STAT_LABELS[s] || s, total: inS.length, graded: w + l + pu, w, l, p: pu, wp };
     }).sort((a, b) => b.total - a.total);
 
     return { total: picks.length, graded: graded.length, wins, losses, pushes, wp, profit, roi, buckets, byStat };
@@ -314,15 +314,15 @@ export function AdminMLBPerformanceTab() {
       ) : (
         <>
           {/* Breakdown by probability bucket */}
-          {stats.graded > 0 && (
+          {picks.length > 0 && (
             <div className="mb-5">
               <div className="text-[0.7rem] font-bold uppercase tracking-[0.1em] text-text3 mb-2">Win Rate by Probability</div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {stats.buckets.map(b => (
                   <div key={b.label} className="bg-surface2 rounded-lg px-3 py-2 border border-border">
                     <div className="text-[0.65rem] uppercase tracking-wider text-text3 font-medium">{b.label}</div>
-                    <div className="text-sm font-bold text-foreground">{b.total > 0 ? `${b.wp.toFixed(1)}%` : "—"}</div>
-                    <div className="text-[0.65rem] text-text3">{b.w}-{b.l}-{b.p} ({b.total})</div>
+                    <div className="text-sm font-bold text-foreground">{b.graded > 0 ? `${b.wp.toFixed(1)}%` : "—"}</div>
+                    <div className="text-[0.65rem] text-text3">{b.w}-{b.l}-{b.p} / {b.total}</div>
                   </div>
                 ))}
               </div>
@@ -337,8 +337,8 @@ export function AdminMLBPerformanceTab() {
                 {stats.byStat.map(s => (
                   <div key={s.stat} className="bg-surface2 rounded-lg px-3 py-2 border border-border">
                     <div className="text-[0.65rem] uppercase tracking-wider text-text3 font-medium">{s.label}</div>
-                    <div className="text-sm font-bold text-foreground">{s.wp.toFixed(1)}%</div>
-                    <div className="text-[0.65rem] text-text3">{s.w}-{s.l}-{s.p} ({s.total})</div>
+                    <div className="text-sm font-bold text-foreground">{s.graded > 0 ? `${s.wp.toFixed(1)}%` : "—"}</div>
+                    <div className="text-[0.65rem] text-text3">{s.w}-{s.l}-{s.p} / {s.total}</div>
                   </div>
                 ))}
               </div>
