@@ -192,6 +192,8 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         const direction: "OVER" | "UNDER" = edge >= 0 ? "OVER" : "UNDER";
         const prob = direction === "OVER" ? overProb : underProb;
 
+        // Confidence thresholds calibrated for pitcher prop scale (K's: 0–10, hits: 0–9).
+        // Edge thresholds are absolute, not normalized — adjust if changing prop types.
         let confidence: "high" | "medium" | "low" = "low";
         if (prob >= 0.65 && Math.abs(edge) >= 1.0) confidence = "high";
         else if (prob >= 0.55 && Math.abs(edge) >= 0.5) confidence = "medium";
