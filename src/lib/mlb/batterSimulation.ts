@@ -211,6 +211,17 @@ export function simulateBatterProp(params: {
     p2B = Math.max((cs.doublePerPA || LEAGUE_AVG.doublePerPA) * scale, 0);
     p3B = Math.max((cs.triplePerPA || LEAGUE_AVG.triplePerPA) * scale, 0);
     pHR = Math.max((cs.hrPerPA || LEAGUE_AVG.hrPerPA) * scale, 0);
+
+    // Cap total event probability at 0.95 so non-hit outcomes (outs, walks, HBP)
+    // remain possible even in extreme matchups (elite slugger vs bad pitcher at Coors).
+    const totalEventProb = p1B + p2B + p3B + pHR;
+    if (totalEventProb > 0.95) {
+      const renorm = 0.95 / totalEventProb;
+      p1B *= renorm;
+      p2B *= renorm;
+      p3B *= renorm;
+      pHR *= renorm;
+    }
   }
 
   for (let i = 0; i < NUM_SIMS; i++) {
