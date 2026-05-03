@@ -400,7 +400,7 @@ function Stat({ label, value, accent }: { label: string; value: string | number;
   );
 }
 
-function buildReportHTML(date: string, picks: PickRow[], stats: ReturnType<typeof emptyStats>): string {
+function buildReportHTML(date: string, picks: PickRow[], stats: any): string {
   const rows = picks.map(p => `
     <tr>
       <td>${escapeHtml(p.player_name)}</td>
