@@ -11,6 +11,7 @@ import { AdminReferralsTab } from "@/components/AdminReferralsTab";
 import { AdminNCAABDataTab } from "@/components/AdminNCAABDataTab";
 import { AdminResultsTab } from "@/components/AdminResultsTab";
 import { AdminMLBDataTab } from "@/components/AdminMLBDataTab";
+import { AdminMLBPerformanceTab } from "@/components/AdminMLBPerformanceTab";
 
 
 type AppUser = { id: string; email?: string; created_at: string; last_sign_in_at?: string };
@@ -24,7 +25,7 @@ export default function Admin() {
   const [uploading, setUploading] = useState(false);
   const [fileName, setFileName] = useState("");
   const [preview, setPreview] = useState<{ players: number; teams: number } | null>(null);
-  const [activeTab, setActiveTab] = useState<"upload" | "users" | "injuries" | "exclusions" | "referrals" | "ncaab" | "results" | "mlb">("upload");
+  const [activeTab, setActiveTab] = useState<"upload" | "users" | "injuries" | "exclusions" | "referrals" | "ncaab" | "results" | "mlb" | "mlb-perf">("upload");
   const [users, setUsers] = useState<AppUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [passwordUnlocked, setPasswordUnlocked] = useState(false);
@@ -196,7 +197,7 @@ export default function Admin() {
 
         {/* Tab switcher */}
         <div className="flex gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit flex-wrap">
-          {(["upload", "injuries", "exclusions", "users", "referrals", "ncaab", "mlb", "results"] as const).map((tab) => (
+          {(["upload", "injuries", "exclusions", "users", "referrals", "ncaab", "mlb", "mlb-perf", "results"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -206,7 +207,7 @@ export default function Admin() {
                   : "text-text2 hover:text-foreground bg-transparent"
               }`}
             >
-              {tab === "upload" ? "Upload Data" : tab === "injuries" ? "Injuries" : tab === "exclusions" ? "Exclusions" : tab === "referrals" ? "Referrals" : tab === "ncaab" ? "NCAAB Data" : tab === "mlb" ? "MLB Data" : tab === "results" ? "Results" : "Users"}
+              {tab === "upload" ? "Upload Data" : tab === "injuries" ? "Injuries" : tab === "exclusions" ? "Exclusions" : tab === "referrals" ? "Referrals" : tab === "ncaab" ? "NCAAB Data" : tab === "mlb" ? "MLB Data" : tab === "mlb-perf" ? "MLB Performance" : tab === "results" ? "Results" : "Users"}
             </button>
           ))}
         </div>
@@ -348,6 +349,9 @@ export default function Admin() {
 
         {/* MLB Data tab */}
         {activeTab === "mlb" && <AdminMLBDataTab />}
+
+        {/* MLB Performance tab */}
+        {activeTab === "mlb-perf" && <AdminMLBPerformanceTab />}
 
         {/* Results tab */}
         {activeTab === "results" && <AdminResultsTab />}

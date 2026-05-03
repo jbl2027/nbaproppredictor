@@ -311,6 +311,78 @@ export type Database = {
         }
         Relationships: []
       }
+      mlb_pick_log: {
+        Row: {
+          actual_value: number | null
+          confidence: string | null
+          created_at: string
+          created_by: string | null
+          direction: string
+          edge: number | null
+          game_label: string | null
+          graded_at: string | null
+          id: string
+          line: number
+          opponent: string | null
+          over_odds: number | null
+          pick_date: string
+          player_name: string
+          player_type: string
+          projected: number | null
+          result: string | null
+          stat_type: string
+          team: string | null
+          under_odds: number | null
+          win_prob: number | null
+        }
+        Insert: {
+          actual_value?: number | null
+          confidence?: string | null
+          created_at?: string
+          created_by?: string | null
+          direction: string
+          edge?: number | null
+          game_label?: string | null
+          graded_at?: string | null
+          id?: string
+          line: number
+          opponent?: string | null
+          over_odds?: number | null
+          pick_date?: string
+          player_name: string
+          player_type: string
+          projected?: number | null
+          result?: string | null
+          stat_type: string
+          team?: string | null
+          under_odds?: number | null
+          win_prob?: number | null
+        }
+        Update: {
+          actual_value?: number | null
+          confidence?: string | null
+          created_at?: string
+          created_by?: string | null
+          direction?: string
+          edge?: number | null
+          game_label?: string | null
+          graded_at?: string | null
+          id?: string
+          line?: number
+          opponent?: string | null
+          over_odds?: number | null
+          pick_date?: string
+          player_name?: string
+          player_type?: string
+          projected?: number | null
+          result?: string | null
+          stat_type?: string
+          team?: string | null
+          under_odds?: number | null
+          win_prob?: number | null
+        }
+        Relationships: []
+      }
       mlb_pitcher_data: {
         Row: {
           created_at: string
