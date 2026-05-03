@@ -337,8 +337,8 @@ export function AdminMLBPerformanceTab() {
                 {stats.byStat.map(s => (
                   <div key={s.stat} className="bg-surface2 rounded-lg px-3 py-2 border border-border">
                     <div className="text-[0.65rem] uppercase tracking-wider text-text3 font-medium">{s.label}</div>
-                    <div className="text-sm font-bold text-foreground">{s.wp.toFixed(1)}%</div>
-                    <div className="text-[0.65rem] text-text3">{s.w}-{s.l}-{s.p} ({s.total})</div>
+                    <div className="text-sm font-bold text-foreground">{s.graded > 0 ? `${s.wp.toFixed(1)}%` : "—"}</div>
+                    <div className="text-[0.65rem] text-text3">{s.w}-{s.l}-{s.p} / {s.total}</div>
                   </div>
                 ))}
               </div>
