@@ -205,7 +205,36 @@ export function AdminMLBPerformanceTab() {
       profit += payout;
     }
     const roi = graded.length > 0 ? profit / (graded.length * 100) * 100 : 0;
-    return { total: picks.length, graded: graded.length, wins, losses, pushes, wp, profit, roi };
+
+    // Buckets by win probability
+    const bucketDefs: { label: string; min: number; max: number }[] = [
+      { label: "50-60%", min: 0.5, max: 0.6 },
+      { label: "60-70%", min: 0.6, max: 0.7 },
+      { label: "70-80%", min: 0.7, max: 0.8 },
+      { label: "80-90%", min: 0.8, max: 0.9 },
+      { label: "90%+",   min: 0.9, max: 1.01 },
+    ];
+    const buckets = bucketDefs.map(b => {
+      const inB = graded.filter(p => p.win_prob != null && p.win_prob >= b.min && p.win_prob < b.max);
+      const w = inB.filter(p => p.result === "WIN").length;
+      const l = inB.filter(p => p.result === "LOSS").length;
+      const pu = inB.filter(p => p.result === "PUSH").length;
+      const wp = w + l > 0 ? (w / (w + l)) * 100 : 0;
+      return { label: b.label, total: inB.length, w, l, p: pu, wp };
+    });
+
+    // By stat
+    const statKeys = Array.from(new Set(graded.map(p => p.stat_type)));
+    const byStat = statKeys.map(s => {
+      const inS = graded.filter(p => p.stat_type === s);
+      const w = inS.filter(p => p.result === "WIN").length;
+      const l = inS.filter(p => p.result === "LOSS").length;
+      const pu = inS.filter(p => p.result === "PUSH").length;
+      const wp = w + l > 0 ? (w / (w + l)) * 100 : 0;
+      return { stat: s, label: STAT_LABELS[s] || s, total: inS.length, w, l, p: pu, wp };
+    }).sort((a, b) => b.total - a.total);
+
+    return { total: picks.length, graded: graded.length, wins, losses, pushes, wp, profit, roi, buckets, byStat };
   }, [picks]);
 
   const handleExportHTML = () => {
