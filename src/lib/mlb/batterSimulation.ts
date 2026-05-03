@@ -245,6 +245,10 @@ export function simulateBatterProp(params: {
       }
     } else {
       // Beta-Binomial
+      // Beta-Binomial concentration: higher = tighter distribution, lower = more game-to-game variance.
+      // 40 for K's: K rate is a relatively stable trait, less day-to-day noise.
+      // 25 for hits: hit rate has more BABIP-driven variance, so wider distribution.
+      // Calibrated to roughly match observed empirical std dev of game-level outcomes.
       const concentration = stat === "batter_strikeouts" ? 40 : 25;
       const alpha = matchupRate * concentration;
       const beta = (1 - matchupRate) * concentration;
