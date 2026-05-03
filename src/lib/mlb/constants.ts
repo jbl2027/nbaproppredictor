@@ -1,5 +1,6 @@
-export const LEAGUE_AVG_K_RATE = 0.224;
-export const LEAGUE_AVG_H_RATE = 0.224;
+// 2025 MLB league averages (per PA / per BF)
+export const LEAGUE_AVG_K_RATE = 0.224;   // K / PA
+export const LEAGUE_AVG_H_RATE = 0.220;   // H / PA
 export const LEAGUE_AVG_STRIKE_PCT = 0.643;
 export const K_REGRESSION_BF = 150;
 export const H_REGRESSION_BF = 350;
