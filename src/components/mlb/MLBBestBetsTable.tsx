@@ -176,6 +176,12 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                           <span title="Platoon splits applied" className="text-[9px] font-bold text-primary uppercase tracking-wider">L/R</span>
                         )}
                       </div>
+                      {row.propCategory === "batter" && row.batterSim?.oppPitcher && (
+                        <div className="text-[10px] text-text3 mt-0.5">
+                          vs {row.batterSim.oppPitcher}
+                          {row.batterSim.oppPitcherHand && ` (${row.batterSim.oppPitcherHand}HP)`}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="text-text3 text-xs whitespace-nowrap">
                       {row.game}<br /><span className="text-text3/60">{row.gameDate}</span>
