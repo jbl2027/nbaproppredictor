@@ -81,24 +81,32 @@ export function AdminMLBPerformanceTab() {
     if (!bestBets.length) return toast.error("No props to add yet — let the Best Bets board load first.");
     setAdding(true);
     try {
-      const inserts = bestBets.map(r => ({
-        pick_date: pickDate,
-        player_name: r.pitcherName,
-        player_type: r.propCategory || "pitcher",
-        team: r.pitcherTeam,
-        opponent: r.oppTeam,
-        game_label: r.game,
-        stat_type: r.stat,
-        line: r.line,
-        direction: r.direction,
-        projected: r.projected,
-        edge: r.edge,
-        win_prob: r.direction === "OVER" ? r.overProb : r.underProb,
-        confidence: r.confidence,
-        over_odds: r.overOdds,
-        under_odds: r.underOdds,
-        created_by: user.id,
-      }));
+      const inserts = bestBets.map(r => {
+        // Best Bets UI displays Math.max(overProb, underProb) and the bet should
+        // always be on the higher-prob side. r.direction can disagree with that
+        // for skewed distributions (set from mean edge), so re-derive both here
+        // so what gets stored matches exactly what the user sees on Best Bets.
+        const storedDirection: "OVER" | "UNDER" = r.overProb >= r.underProb ? "OVER" : "UNDER";
+        const storedWinProb = storedDirection === "OVER" ? r.overProb : r.underProb;
+        return {
+          pick_date: pickDate,
+          player_name: r.pitcherName,
+          player_type: r.propCategory || "pitcher",
+          team: r.pitcherTeam,
+          opponent: r.oppTeam,
+          game_label: r.game,
+          stat_type: r.stat,
+          line: r.line,
+          direction: storedDirection,
+          projected: r.projected,
+          edge: r.edge,
+          win_prob: storedWinProb,
+          confidence: r.confidence,
+          over_odds: r.overOdds,
+          under_odds: r.underOdds,
+          created_by: user.id,
+        };
+      });
       const { error } = await (supabase as any).from("mlb_pick_log").insert(inserts);
       if (error) throw error;
       toast.success(`Added ${inserts.length} picks for ${pickDate}`);
