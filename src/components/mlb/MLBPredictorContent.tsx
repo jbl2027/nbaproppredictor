@@ -220,6 +220,7 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
   const [pitcherTeam, setPitcherTeam] = useState(initial?.pitcherTeam || "BOS");
   const [oppTeam, setOppTeam] = useState(initial?.oppTeam || "NYY");
   const [predictions, setPredictions] = useState<MLBPrediction[]>([]);
+  const [statView, setStatView] = useState<StatView>("both");
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSugg, setShowSugg] = useState(false);
