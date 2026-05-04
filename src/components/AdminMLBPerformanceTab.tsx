@@ -125,6 +125,19 @@ export function AdminMLBPerformanceTab() {
   };
 
   // ── Grading helpers ──
+  // Normalizes a date string to "yyyy-MM-dd". Handles "M/D/YYYY", "MM/DD/YYYY",
+  // ISO, and "yyyy-MM-dd" inputs.
+  function normalizeDate(s: string | undefined | null): string {
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) {
+      const [, mo, d, y] = m;
+      return `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+    }
+    return s;
+  }
+
   function getActualForPick(p: PickRow): number | null {
     const playerLower = p.player_name.toLowerCase();
     const lastName = p.player_name.split(" ").pop()?.toLowerCase() || "";
@@ -134,7 +147,7 @@ export function AdminMLBPerformanceTab() {
       if (!pitcherLogs) return null;
       const log = pitcherLogs.find(g => {
         const n = (g.name || "").toLowerCase();
-        const dateMatch = g.date?.slice(0, 10) === p.pick_date;
+        const dateMatch = normalizeDate(g.date) === p.pick_date;
         const oppMatch = !oppAbbr || normalizeTeam(g.opponent || "") === oppAbbr;
         return dateMatch && oppMatch && (n === playerLower || n.split(" ").pop() === lastName);
       });
@@ -146,7 +159,7 @@ export function AdminMLBPerformanceTab() {
       if (!batterLogs) return null;
       const log = batterLogs.find(g => {
         const n = (g.name || "").toLowerCase();
-        const dateMatch = g.date?.slice(0, 10) === p.pick_date;
+        const dateMatch = normalizeDate(g.date) === p.pick_date;
         const oppMatch = !oppAbbr || normalizeTeam(g.opponent || "") === oppAbbr;
         return dateMatch && oppMatch && (n === playerLower || n.split(" ").pop() === lastName);
       });
