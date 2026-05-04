@@ -121,7 +121,7 @@ export function BatterPredictionCard({ sim, batterGameLogs }: { sim: BatterSimul
 
       {/* Distribution */}
       <div className="border-b border-border p-4">
-        <div className="text-xs font-bold text-accent uppercase tracking-wider font-mono mb-2">
+        <div className="text-xs font-bold text-accent uppercase tracking-wider font-mono mb-4">
           {statLabel} Distribution · Line {sim.line}
         </div>
         <DistChart dist={sim.distribution} line={sim.line} />
