@@ -216,11 +216,24 @@ Deno.serve(async (req) => {
     const now = new Date();
     const etOffset = -4;
     const etNow = new Date(now.getTime() + etOffset * 60 * 60 * 1000);
+    const today = new Date(etNow);
     const yesterday = new Date(etNow);
     yesterday.setDate(yesterday.getDate() - 1);
-    const dateStr = yesterday.toISOString().slice(0, 10);
+    const todayStr = today.toISOString().slice(0, 10);
+    const yesterdayStr = yesterday.toISOString().slice(0, 10);
 
-    const { pitcherLogs: newLogs, batterLogs } = await fetchGameLogs(dateStr);
+    const newLogs: GameLog[] = [];
+    const batterLogs: BatterGameLog[] = [];
+    for (const dateStr of [yesterdayStr, todayStr]) {
+      try {
+        const { pitcherLogs: pl, batterLogs: bl } = await fetchGameLogs(dateStr);
+        newLogs.push(...pl);
+        batterLogs.push(...bl);
+      } catch (e) {
+        console.error(`Error fetching ${dateStr}:`, e);
+      }
+    }
+    const dateStr = `${yesterdayStr} + ${todayStr}`;
 
     let pitcherAdded = 0;
     let batterAdded = 0;
