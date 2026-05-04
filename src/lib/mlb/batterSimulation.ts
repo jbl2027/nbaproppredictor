@@ -271,7 +271,11 @@ export function simulateBatterProp(params: {
   const median = sorted[Math.floor(NUM_SIMS / 2)];
   const edge = projected - line;
 
-  const direction: "OVER" | "UNDER" = edge >= 0 ? "OVER" : "UNDER";
+  // Pick direction by which side has the higher win probability — not by mean edge.
+  // For discrete/skewed batter distributions (hits, TB), the mean can sit slightly above
+  // the line while >50% of sims still land at/under it (and vice versa). Using prob keeps
+  // the displayed win_prob always >= 50%.
+  const direction: "OVER" | "UNDER" = overProb >= underProb ? "OVER" : "UNDER";
   const maxProb = Math.max(overProb, underProb);
 
   // Confidence thresholds calibrated for batter prop scale (hits: 0–3, TB: 0–6, K's: 0–3).
