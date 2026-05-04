@@ -20,6 +20,20 @@ export function AdminMLBDataTab() {
   const [autoFetching, setAutoFetching] = useState(false);
   const [fetchingBatters, setFetchingBatters] = useState(false);
   const [refreshingLineups, setRefreshingLineups] = useState(false);
+  const [fetchingLogs, setFetchingLogs] = useState(false);
+
+  const handleFetchGameLogs = async () => {
+    setFetchingLogs(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("fetch-mlb-game-logs");
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Game logs synced — ${data?.pitcherLogsAdded ?? 0} pitcher / ${data?.batterLogsAdded ?? 0} batter logs added`);
+    } catch (err: any) {
+      toast.error("Game log fetch failed: " + err.message);
+    }
+    setFetchingLogs(false);
+  };
 
   const handleFetchBatters = async () => {
     setFetchingBatters(true);
