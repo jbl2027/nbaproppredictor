@@ -160,7 +160,8 @@ export function useMLBBestBetRows(enabled: boolean = true): MLBBestBetsState {
         const overProb = closestLine != null ? overProbs[closestLine] : 0.5;
         const underProb = 1 - overProb;
         const edge = expected - lineVal;
-        const direction: "OVER" | "UNDER" = edge >= 0 ? "OVER" : "UNDER";
+        // Pick direction by higher probability so stored win_prob is always >= 50%.
+        const direction: "OVER" | "UNDER" = overProb >= underProb ? "OVER" : "UNDER";
         const prob = direction === "OVER" ? overProb : underProb;
 
         let confidence: "high" | "medium" | "low" = "low";
