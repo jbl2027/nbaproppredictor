@@ -200,6 +200,9 @@ function PredictionCard({ pred, gameLogs, statView }: { pred: MLBPrediction; gam
           </div>
         </div>
       )}
+    </div>
+  );
+}
 
 export interface MLBPredictorInitial {
   pitcher: string;
