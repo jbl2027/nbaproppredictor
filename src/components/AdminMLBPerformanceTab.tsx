@@ -83,9 +83,9 @@ export function AdminMLBPerformanceTab() {
     try {
       const inserts = bestBets.map(r => {
         // Direction follows projected vs line: projected > line => OVER, else UNDER.
-        // Store the win_prob for that same side so direction and prob always agree.
+        // Win prob mirrors the Best Bets table display, which shows the stronger side's probability.
         const storedDirection: "OVER" | "UNDER" = r.projected > r.line ? "OVER" : "UNDER";
-        const storedWinProb = storedDirection === "OVER" ? r.overProb : r.underProb;
+        const storedWinProb = Math.max(r.overProb, r.underProb);
         return {
           pick_date: pickDate,
           player_name: r.pitcherName,
