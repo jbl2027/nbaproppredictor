@@ -168,37 +168,38 @@ function PredictionCard({ pred, gameLogs, statView }: { pred: MLBPrediction; gam
       )}
 
       {/* K Distribution */}
-      <div className="border-b border-border p-4">
-        <div className="text-xs font-bold text-primary uppercase tracking-wider font-mono mb-2">
-          Strikeouts: {pred.expectedK.toFixed(1)}
+      {(statView === "both" || statView === "k") && (
+        <div className="border-b border-border p-4">
+          <div className="text-xs font-bold text-primary uppercase tracking-wider font-mono mb-2">
+            Strikeouts: {pred.expectedK.toFixed(1)}
+          </div>
+          <DistChart dist={pred.kDist} color="hsl(var(--primary))" />
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            {Object.entries(pred.kOverProbs).map(([line, prob]) => (
+              <span key={line} className="text-[11px] font-mono bg-secondary px-2 py-1 rounded-md">
+                O{line} <span className={prob > 0.55 ? "text-nba-green" : prob < 0.4 ? "text-nba-red" : "text-nba-yellow"}>{(prob * 100).toFixed(0)}%</span>
+              </span>
+            ))}
+          </div>
         </div>
-        <DistChart dist={pred.kDist} color="hsl(var(--primary))" />
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {Object.entries(pred.kOverProbs).map(([line, prob]) => (
-            <span key={line} className="text-[11px] font-mono bg-secondary px-2 py-1 rounded-md">
-              O{line} <span className={prob > 0.55 ? "text-nba-green" : prob < 0.4 ? "text-nba-red" : "text-nba-yellow"}>{(prob * 100).toFixed(0)}%</span>
-            </span>
-          ))}
-        </div>
-      </div>
+      )}
 
       {/* H Distribution */}
-      <div className="p-4">
-        <div className="text-xs font-bold text-accent uppercase tracking-wider font-mono mb-2">
-          Hits Allowed: {pred.expectedH.toFixed(1)}
+      {(statView === "both" || statView === "h") && (
+        <div className="p-4">
+          <div className="text-xs font-bold text-accent uppercase tracking-wider font-mono mb-2">
+            Hits Allowed: {pred.expectedH.toFixed(1)}
+          </div>
+          <DistChart dist={pred.hDist} color="hsl(var(--accent))" />
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            {Object.entries(pred.hOverProbs).map(([line, prob]) => (
+              <span key={line} className="text-[11px] font-mono bg-secondary px-2 py-1 rounded-md">
+                O{line} <span className={prob > 0.55 ? "text-nba-green" : prob < 0.4 ? "text-nba-red" : "text-nba-yellow"}>{(prob * 100).toFixed(0)}%</span>
+              </span>
+            ))}
+          </div>
         </div>
-        <DistChart dist={pred.hDist} color="hsl(var(--accent))" />
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {Object.entries(pred.hOverProbs).map(([line, prob]) => (
-            <span key={line} className="text-[11px] font-mono bg-secondary px-2 py-1 rounded-md">
-              O{line} <span className={prob > 0.55 ? "text-nba-green" : prob < 0.4 ? "text-nba-red" : "text-nba-yellow"}>{(prob * 100).toFixed(0)}%</span>
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
+      )}
 
 export interface MLBPredictorInitial {
   pitcher: string;
