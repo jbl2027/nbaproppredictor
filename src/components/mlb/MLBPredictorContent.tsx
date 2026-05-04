@@ -48,7 +48,9 @@ function DistChart({ dist, color }: { dist: { k: number; prob: number }[]; color
   );
 }
 
-function PredictionCard({ pred, gameLogs }: { pred: MLBPrediction; gameLogs: GameLog[] | null }) {
+type StatView = "both" | "k" | "h";
+
+function PredictionCard({ pred, gameLogs, statView }: { pred: MLBPrediction; gameLogs: GameLog[] | null; statView: StatView }) {
   const [showLogs, setShowLogs] = useState(false);
   const pitcherLogs = useMemo(() =>
     gameLogs ? gameLogs.filter(g => g.name === pred.pitcher && g.isStart).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10) : [],
@@ -166,34 +168,38 @@ function PredictionCard({ pred, gameLogs }: { pred: MLBPrediction; gameLogs: Gam
       )}
 
       {/* K Distribution */}
-      <div className="border-b border-border p-4">
-        <div className="text-xs font-bold text-primary uppercase tracking-wider font-mono mb-2">
-          Strikeouts: {pred.expectedK.toFixed(1)}
+      {(statView === "both" || statView === "k") && (
+        <div className="border-b border-border p-4">
+          <div className="text-xs font-bold text-primary uppercase tracking-wider font-mono mb-2">
+            Strikeouts: {pred.expectedK.toFixed(1)}
+          </div>
+          <DistChart dist={pred.kDist} color="hsl(var(--primary))" />
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            {Object.entries(pred.kOverProbs).map(([line, prob]) => (
+              <span key={line} className="text-[11px] font-mono bg-secondary px-2 py-1 rounded-md">
+                O{line} <span className={prob > 0.55 ? "text-nba-green" : prob < 0.4 ? "text-nba-red" : "text-nba-yellow"}>{(prob * 100).toFixed(0)}%</span>
+              </span>
+            ))}
+          </div>
         </div>
-        <DistChart dist={pred.kDist} color="hsl(var(--primary))" />
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {Object.entries(pred.kOverProbs).map(([line, prob]) => (
-            <span key={line} className="text-[11px] font-mono bg-secondary px-2 py-1 rounded-md">
-              O{line} <span className={prob > 0.55 ? "text-nba-green" : prob < 0.4 ? "text-nba-red" : "text-nba-yellow"}>{(prob * 100).toFixed(0)}%</span>
-            </span>
-          ))}
-        </div>
-      </div>
+      )}
 
       {/* H Distribution */}
-      <div className="p-4">
-        <div className="text-xs font-bold text-accent uppercase tracking-wider font-mono mb-2">
-          Hits Allowed: {pred.expectedH.toFixed(1)}
+      {(statView === "both" || statView === "h") && (
+        <div className="p-4">
+          <div className="text-xs font-bold text-accent uppercase tracking-wider font-mono mb-2">
+            Hits Allowed: {pred.expectedH.toFixed(1)}
+          </div>
+          <DistChart dist={pred.hDist} color="hsl(var(--accent))" />
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            {Object.entries(pred.hOverProbs).map(([line, prob]) => (
+              <span key={line} className="text-[11px] font-mono bg-secondary px-2 py-1 rounded-md">
+                O{line} <span className={prob > 0.55 ? "text-nba-green" : prob < 0.4 ? "text-nba-red" : "text-nba-yellow"}>{(prob * 100).toFixed(0)}%</span>
+              </span>
+            ))}
+          </div>
         </div>
-        <DistChart dist={pred.hDist} color="hsl(var(--accent))" />
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {Object.entries(pred.hOverProbs).map(([line, prob]) => (
-            <span key={line} className="text-[11px] font-mono bg-secondary px-2 py-1 rounded-md">
-              O{line} <span className={prob > 0.55 ? "text-nba-green" : prob < 0.4 ? "text-nba-red" : "text-nba-yellow"}>{(prob * 100).toFixed(0)}%</span>
-            </span>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -214,6 +220,7 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
   const [pitcherTeam, setPitcherTeam] = useState(initial?.pitcherTeam || "BOS");
   const [oppTeam, setOppTeam] = useState(initial?.oppTeam || "NYY");
   const [predictions, setPredictions] = useState<MLBPrediction[]>([]);
+  const [statView, setStatView] = useState<StatView>("both");
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSugg, setShowSugg] = useState(false);
@@ -323,8 +330,30 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
         )}
       </div>
 
+      {predictions.length > 0 && (
+        <div className="flex justify-center gap-1">
+          <div className="flex gap-1 bg-card border border-border rounded-xl p-1">
+            {([
+              { id: "both", label: "Both" },
+              { id: "k", label: "Strikeouts" },
+              { id: "h", label: "Hits Allowed" },
+            ] as const).map(o => (
+              <button
+                key={o.id}
+                onClick={() => setStatView(o.id)}
+                className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+                  statView === o.id ? "bg-primary text-primary-foreground" : "text-text2 hover:text-foreground bg-transparent"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {predictions.map((p, i) => (
-        <PredictionCard key={`${p.pitcher}-${i}`} pred={p} gameLogs={gameLogs} />
+        <PredictionCard key={`${p.pitcher}-${i}`} pred={p} gameLogs={gameLogs} statView={statView} />
       ))}
     </div>
   );
