@@ -48,7 +48,9 @@ function DistChart({ dist, color }: { dist: { k: number; prob: number }[]; color
   );
 }
 
-function PredictionCard({ pred, gameLogs }: { pred: MLBPrediction; gameLogs: GameLog[] | null }) {
+type StatView = "both" | "k" | "h";
+
+function PredictionCard({ pred, gameLogs, statView }: { pred: MLBPrediction; gameLogs: GameLog[] | null; statView: StatView }) {
   const [showLogs, setShowLogs] = useState(false);
   const pitcherLogs = useMemo(() =>
     gameLogs ? gameLogs.filter(g => g.name === pred.pitcher && g.isStart).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10) : [],
