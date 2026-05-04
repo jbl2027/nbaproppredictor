@@ -330,8 +330,30 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
         )}
       </div>
 
+      {predictions.length > 0 && (
+        <div className="flex justify-center gap-1">
+          <div className="flex gap-1 bg-card border border-border rounded-xl p-1">
+            {([
+              { id: "both", label: "Both" },
+              { id: "k", label: "Strikeouts" },
+              { id: "h", label: "Hits Allowed" },
+            ] as const).map(o => (
+              <button
+                key={o.id}
+                onClick={() => setStatView(o.id)}
+                className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+                  statView === o.id ? "bg-primary text-primary-foreground" : "text-text2 hover:text-foreground bg-transparent"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {predictions.map((p, i) => (
-        <PredictionCard key={`${p.pitcher}-${i}`} pred={p} gameLogs={gameLogs} />
+        <PredictionCard key={`${p.pitcher}-${i}`} pred={p} gameLogs={gameLogs} statView={statView} />
       ))}
     </div>
   );
