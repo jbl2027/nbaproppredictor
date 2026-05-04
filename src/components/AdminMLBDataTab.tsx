@@ -20,6 +20,20 @@ export function AdminMLBDataTab() {
   const [autoFetching, setAutoFetching] = useState(false);
   const [fetchingBatters, setFetchingBatters] = useState(false);
   const [refreshingLineups, setRefreshingLineups] = useState(false);
+  const [fetchingLogs, setFetchingLogs] = useState(false);
+
+  const handleFetchGameLogs = async () => {
+    setFetchingLogs(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("fetch-mlb-game-logs");
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Game logs synced — ${data?.pitcherLogsAdded ?? 0} pitcher / ${data?.batterLogsAdded ?? 0} batter logs added`);
+    } catch (err: any) {
+      toast.error("Game log fetch failed: " + err.message);
+    }
+    setFetchingLogs(false);
+  };
 
   const handleFetchBatters = async () => {
     setFetchingBatters(true);
@@ -183,6 +197,25 @@ export function AdminMLBDataTab() {
         >
           {fetchingBatters && <span className="w-4 h-4 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />}
           {fetchingBatters ? "Fetching batter stats from MLB API..." : "Fetch Batter Stats from MLB API"}
+        </button>
+        <p className="text-text3 text-xs mt-2">
+          ↑ Pulls season-aggregate batter stats (used for projections, not grading).
+        </p>
+      </div>
+
+      {/* Game Logs (for grading) */}
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Game Logs — Yesterday + Today</span>
+          <span className="text-text3 text-xs ml-2">(per-game pitcher + batter results, used to grade Best Bets)</span>
+        </p>
+        <button
+          onClick={handleFetchGameLogs}
+          disabled={fetchingLogs}
+          className="w-full py-2.5 border border-accent/40 rounded-xl text-sm font-semibold cursor-pointer bg-accent/10 text-accent transition-all hover:bg-accent/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {fetchingLogs && <span className="w-4 h-4 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />}
+          {fetchingLogs ? "Fetching game logs..." : "Fetch Game Logs (Yesterday + Today)"}
         </button>
       </div>
 
