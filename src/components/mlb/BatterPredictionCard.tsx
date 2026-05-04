@@ -14,7 +14,7 @@ function computeBA(batter: BatterProfile | undefined): number | null {
 function DistChart({ dist, line }: { dist: { value: number; count: number; isOver: boolean }[]; line: number }) {
   const maxCount = Math.max(...dist.map(d => d.count), 1);
   return (
-    <div className="flex items-end gap-0.5 h-24 px-1">
+    <div className="flex items-end gap-0.5 h-24 px-1 pt-3">
       {dist.map(d => {
         const h = (d.count / maxCount) * 80;
         const pct = (d.count / dist.reduce((a, b) => a + b.count, 0)) * 100;
