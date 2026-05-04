@@ -82,11 +82,9 @@ export function AdminMLBPerformanceTab() {
     setAdding(true);
     try {
       const inserts = bestBets.map(r => {
-        // Best Bets UI displays Math.max(overProb, underProb) and the bet should
-        // always be on the higher-prob side. r.direction can disagree with that
-        // for skewed distributions (set from mean edge), so re-derive both here
-        // so what gets stored matches exactly what the user sees on Best Bets.
-        const storedDirection: "OVER" | "UNDER" = r.overProb >= r.underProb ? "OVER" : "UNDER";
+        // Direction follows projected vs line: projected > line => OVER, else UNDER.
+        // Store the win_prob for that same side so direction and prob always agree.
+        const storedDirection: "OVER" | "UNDER" = r.projected > r.line ? "OVER" : "UNDER";
         const storedWinProb = storedDirection === "OVER" ? r.overProb : r.underProb;
         return {
           pick_date: pickDate,
