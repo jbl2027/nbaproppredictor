@@ -10,6 +10,11 @@ import { buildNameCache } from "@/lib/nameMatching";
 import { runSimulation } from "@/lib/simulation";
 import { BestBetsTable, type BestBetRow } from "@/components/BestBetsTable";
 import { STAT_LABELS, type StatType } from "@/lib/types";
+import { useAuth } from "@/hooks/useAuth";
+import { downloadCsv } from "@/lib/csvExport";
+import { Download } from "lucide-react";
+
+const CSV_DOWNLOAD_EMAIL = "jiajakelasala@gmail.com";
 
 function formatGameDate(dateStr: string): string {
   const d = new Date(dateStr);
