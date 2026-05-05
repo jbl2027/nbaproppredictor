@@ -255,15 +255,45 @@ Deno.serve(async (req) => {
     // Upsert today's data: delete existing rows for today and insert fresh
     const { data: existing } = await supabase
       .from("mlb_lineup_data")
-      .select("id, created_at")
+      .select("id, created_at, data")
       .gte("created_at", today + "T00:00:00.000Z")
       .order("created_at", { ascending: false });
 
     if (existing && existing.length > 0) {
-      // Update most recent row instead of duplicating
+      // Merge: never overwrite a previously-confirmed lineup / pitcher with null.
+      // This protects against re-fetches that run before lineups are posted.
+      const prev = (existing[0].data as Record<string, any>) || {};
+      const merged: Record<string, any> = { ...output };
+      for (const [gamePk, prevGame] of Object.entries(prev)) {
+        const newGame = merged[gamePk];
+        if (!newGame) {
+          // Keep prior game if MLB API dropped it (rare)
+          merged[gamePk] = prevGame;
+          continue;
+        }
+        const pg: any = prevGame;
+        // Preserve confirmed lineups
+        if (pg.homeLineup?.confirmed && !newGame.homeLineup?.confirmed) {
+          newGame.homeLineup = pg.homeLineup;
+        }
+        if (pg.awayLineup?.confirmed && !newGame.awayLineup?.confirmed) {
+          newGame.awayLineup = pg.awayLineup;
+        }
+        // Preserve probable pitchers if newly null
+        if (pg.homePitcher && !newGame.homePitcher) {
+          newGame.homePitcher = pg.homePitcher;
+          newGame.homePitcherHand = pg.homePitcherHand ?? newGame.homePitcherHand;
+          newGame.homePitcherSplits = pg.homePitcherSplits ?? newGame.homePitcherSplits;
+        }
+        if (pg.awayPitcher && !newGame.awayPitcher) {
+          newGame.awayPitcher = pg.awayPitcher;
+          newGame.awayPitcherHand = pg.awayPitcherHand ?? newGame.awayPitcherHand;
+          newGame.awayPitcherSplits = pg.awayPitcherSplits ?? newGame.awayPitcherSplits;
+        }
+      }
       const { error: upErr } = await supabase
         .from("mlb_lineup_data")
-        .update({ data: output, fetched_at: new Date().toISOString() })
+        .update({ data: merged, fetched_at: new Date().toISOString() })
         .eq("id", existing[0].id);
       if (upErr) throw upErr;
     } else {
