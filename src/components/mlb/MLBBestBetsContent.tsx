@@ -413,7 +413,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const filteredRows = useMemo(() => {
     let r = rows;
     if (propTypeFilter !== "all") r = r.filter(x => x.propCategory === propTypeFilter);
-    if (gameFilter) r = r.filter(x => x.game === gameFilter);
+    if (gameFilter.length > 0) r = r.filter(x => gameFilter.includes(x.game));
     const minOddsNum = minOdds === "" ? null : Number(minOdds);
     if (minOddsNum != null && !Number.isNaN(minOddsNum)) {
       r = r.filter(x => {
