@@ -9,6 +9,11 @@ import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateFor
 import { normalizeTeam, TEAM_ALIASES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS, DEFAULT_K_PARK_FACTORS } from "@/lib/mlb/constants";
 import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";
 import { BATTER_STAT_LABELS, type BatterStatType } from "@/lib/mlb/batterTypes";
+import { useAuth } from "@/hooks/useAuth";
+import { downloadCsv } from "@/lib/csvExport";
+import { Download } from "lucide-react";
+
+const CSV_DOWNLOAD_EMAIL = "jiajakelasala@gmail.com";
 
 function normalizeOddsTeamToAbbr(team: string): string {
   if (TEAM_ALIASES[team]) return TEAM_ALIASES[team];
