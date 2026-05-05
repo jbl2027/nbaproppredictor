@@ -174,7 +174,27 @@ const BestBetsContent = () => {
             </span>
           )}
         </span>
-        {rows.length > 0 && <span className="text-text3 text-xs">{rows.filter((r) => r.confidence === "high").length} high confidence</span>}
+        <div className="flex items-center gap-3">
+          {rows.length > 0 && <span className="text-text3 text-xs">{rows.filter((r) => r.confidence === "high").length} high confidence</span>}
+          {canDownloadCsv && rows.length > 0 && (
+            <button
+              onClick={() => {
+                const headers = ["Player","Team","Opponent","Game","GameDate","Stat","Line","Projected","Edge","Direction","OverProb","UnderProb","Confidence","Spread","Total","OverOdds","UnderOdds"];
+                const data = rows.map(r => [
+                  r.playerName, "", r.opponent, r.game, r.gameDate, r.stat, r.line,
+                  r.projected.toFixed(2), r.edge.toFixed(2), r.direction,
+                  (r.overProb * 100).toFixed(1) + "%", (r.underProb * 100).toFixed(1) + "%",
+                  r.confidence, r.spread ?? "", r.total ?? "", r.overOdds ?? "", r.underOdds ?? "",
+                ]);
+                const today = new Date().toISOString().slice(0, 10);
+                downloadCsv(`nba-best-bets-${today}.csv`, headers, data);
+              }}
+              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-secondary text-text2 hover:bg-secondary/80 transition-colors"
+            >
+              <Download size={12} /> CSV
+            </button>
+          )}
+        </div>
       </div>
 
       {isCapped && (
