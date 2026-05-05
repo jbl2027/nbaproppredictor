@@ -34,6 +34,8 @@ const BestBetsContent = () => {
   const { exclusions: seasonExclusions } = useSeasonExclusions();
   const { exclusions: dailyExclusions } = useDailyExclusions();
   const { tier } = useSubscription();
+  const { user } = useAuth();
+  const canDownloadCsv = user?.email?.toLowerCase() === CSV_DOWNLOAD_EMAIL;
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
