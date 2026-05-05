@@ -12,6 +12,7 @@ import { BATTER_STAT_LABELS, type BatterStatType } from "@/lib/mlb/batterTypes";
 import { useAuth } from "@/hooks/useAuth";
 import { downloadCsv } from "@/lib/csvExport";
 import { Download } from "lucide-react";
+import { MultiSelect } from "@/components/ui/multi-select";
 
 const CSV_DOWNLOAD_EMAIL = "jiajakelasala@gmail.com";
 
@@ -151,7 +152,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [propTypeFilter, setPropTypeFilter] = useState<"all" | "pitcher" | "batter">("all");
   const [minOdds, setMinOdds] = useState<string>("");
-  const [gameFilter, setGameFilter] = useState<string>("");
+  const [gameFilter, setGameFilter] = useState<string[]>([]);
 
   const rows: MLBBestBetRow[] = useMemo(() => {
     const results: MLBBestBetRow[] = [];
@@ -412,7 +413,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const filteredRows = useMemo(() => {
     let r = rows;
     if (propTypeFilter !== "all") r = r.filter(x => x.propCategory === propTypeFilter);
-    if (gameFilter) r = r.filter(x => x.game === gameFilter);
+    if (gameFilter.length > 0) r = r.filter(x => gameFilter.includes(x.game));
     const minOddsNum = minOdds === "" ? null : Number(minOdds);
     if (minOddsNum != null && !Number.isNaN(minOddsNum)) {
       r = r.filter(x => {
@@ -497,11 +498,13 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">Filters</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className="block text-xs font-medium text-text2 mb-1.5">Game</label>
-            <select value={gameFilter} onChange={(e) => setGameFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
-              <option value="">All Games ({gameOptions.length})</option>
-              {gameOptions.map(([g, d]) => <option key={g} value={g}>{g} · {d}</option>)}
-            </select>
+            <label className="block text-xs font-medium text-text2 mb-1.5">Games</label>
+            <MultiSelect
+              options={gameOptions.map(([g, d]) => ({ value: g, label: g, sublabel: d }))}
+              selected={gameFilter}
+              onChange={setGameFilter}
+              allLabel={`All Games (${gameOptions.length})`}
+            />
           </div>
           <div>
             <label className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
