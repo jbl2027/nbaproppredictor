@@ -40,6 +40,7 @@ const BestBetsContent = () => {
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [minEdge, setMinEdge] = useState(0);
+  const [gameFilter, setGameFilter] = useState("");
 
   const isMobile = typeof navigator !== "undefined" && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768);
 
@@ -106,6 +107,17 @@ const BestBetsContent = () => {
   const totalAvailableProps = propsData?.props?.length ?? 0;
   const isCapped = isMobile && totalAvailableProps > 75;
 
+  const gameOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const r of rows) if (!seen.has(r.game)) seen.set(r.game, r.gameDate);
+    return Array.from(seen.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [rows]);
+
+  const tableRows = useMemo(
+    () => (gameFilter ? rows.filter(r => r.game === gameFilter) : rows),
+    [rows, gameFilter]
+  );
+
   const isLoading = dataLoading || propsLoading;
 
   if (isLoading) {
@@ -140,7 +152,14 @@ const BestBetsContent = () => {
       {tier !== 'free' && (
         <div className="bg-card border border-border rounded-2xl p-5 mb-5 hover:border-border2 transition-colors">
           <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">Filters</div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-text2 mb-1.5">Game</label>
+              <select value={gameFilter} onChange={(e) => setGameFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+                <option value="">All Games ({gameOptions.length})</option>
+                {gameOptions.map(([g, d]) => <option key={g} value={g}>{g} · {d}</option>)}
+              </select>
+            </div>
             <div>
               <label className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
               <select value={statFilter} onChange={(e) => setStatFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
@@ -210,7 +229,7 @@ const BestBetsContent = () => {
         </div>
       )}
 
-      <BestBetsTable rows={rows} statFilter={statFilter} confidenceFilter={confidenceFilter} minEdge={minEdge} tier={tier} />
+      <BestBetsTable rows={tableRows} statFilter={statFilter} confidenceFilter={confidenceFilter} minEdge={minEdge} tier={tier} />
     </>
   );
 };
