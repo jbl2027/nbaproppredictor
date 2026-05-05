@@ -128,6 +128,24 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const { data: propsData, isLoading: propsLoading, error: propsError } = useMLBDailyProps();
   const { data: lineupData, isLoading: lineupLoading } = useMLBLineupData();
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
+  const { user } = useAuth();
+  const canDownloadCsv = user?.email?.toLowerCase() === CSV_DOWNLOAD_EMAIL;
+
+  const handleDownloadCsv = () => {
+    const headers = [
+      "Player","Type","Team","Opponent","Game","GameDate","Stat","Line","Projected","Edge",
+      "Direction","OverProb","UnderProb","Confidence","OverOdds","UnderOdds","OppPitcher","PlatoonUsed","LineupConfirmed",
+    ];
+    const rows = filteredRows.map(r => [
+      r.pitcherName, r.propCategory ?? "", r.pitcherTeam, r.oppTeam, r.game, r.gameDate, r.stat,
+      r.line, r.projected.toFixed(2), r.edge.toFixed(2), r.direction,
+      (r.overProb * 100).toFixed(1) + "%", (r.underProb * 100).toFixed(1) + "%",
+      r.confidence, r.overOdds ?? "", r.underOdds ?? "",
+      r.batterSim?.oppPitcher ?? "", r.platoonUsed ? "yes" : "no", r.teamKSource === "lineup" ? "yes" : "no",
+    ]);
+    const today = new Date().toISOString().slice(0, 10);
+    downloadCsv(`mlb-best-bets-${today}.csv`, headers, rows);
+  };
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
