@@ -40,6 +40,7 @@ const BestBetsContent = () => {
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [minEdge, setMinEdge] = useState(0);
+  const [gameFilter, setGameFilter] = useState("");
 
   const isMobile = typeof navigator !== "undefined" && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768);
 
