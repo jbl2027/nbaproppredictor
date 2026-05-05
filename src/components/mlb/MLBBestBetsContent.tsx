@@ -9,6 +9,11 @@ import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateFor
 import { normalizeTeam, TEAM_ALIASES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS, DEFAULT_K_PARK_FACTORS } from "@/lib/mlb/constants";
 import { MLBBestBetsTable, type MLBBestBetRow } from "./MLBBestBetsTable";
 import { BATTER_STAT_LABELS, type BatterStatType } from "@/lib/mlb/batterTypes";
+import { useAuth } from "@/hooks/useAuth";
+import { downloadCsv } from "@/lib/csvExport";
+import { Download } from "lucide-react";
+
+const CSV_DOWNLOAD_EMAIL = "jiajakelasala@gmail.com";
 
 function normalizeOddsTeamToAbbr(team: string): string {
   if (TEAM_ALIASES[team]) return TEAM_ALIASES[team];
@@ -123,6 +128,24 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const { data: propsData, isLoading: propsLoading, error: propsError } = useMLBDailyProps();
   const { data: lineupData, isLoading: lineupLoading } = useMLBLineupData();
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
+  const { user } = useAuth();
+  const canDownloadCsv = user?.email?.toLowerCase() === CSV_DOWNLOAD_EMAIL;
+
+  const handleDownloadCsv = () => {
+    const headers = [
+      "Player","Type","Team","Opponent","Game","GameDate","Stat","Line","Projected","Edge",
+      "Direction","OverProb","UnderProb","Confidence","OverOdds","UnderOdds","OppPitcher","PlatoonUsed","LineupConfirmed",
+    ];
+    const rows = filteredRows.map(r => [
+      r.pitcherName, r.propCategory ?? "", r.pitcherTeam, r.oppTeam, r.game, r.gameDate, r.stat,
+      r.line, r.projected.toFixed(2), r.edge.toFixed(2), r.direction,
+      (r.overProb * 100).toFixed(1) + "%", (r.underProb * 100).toFixed(1) + "%",
+      r.confidence, r.overOdds ?? "", r.underOdds ?? "",
+      r.batterSim?.oppPitcher ?? "", r.platoonUsed ? "yes" : "no", r.teamKSource === "lineup" ? "yes" : "no",
+    ]);
+    const today = new Date().toISOString().slice(0, 10);
+    downloadCsv(`mlb-best-bets-${today}.csv`, headers, rows);
+  };
 
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
@@ -518,6 +541,14 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         </span>
         <div className="flex items-center gap-3">
           {filteredRows.length > 0 && <span className="text-text3 text-xs">{filteredRows.filter(r => r.confidence === "high").length} high confidence</span>}
+          {canDownloadCsv && filteredRows.length > 0 && (
+            <button
+              onClick={handleDownloadCsv}
+              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-secondary text-text2 hover:bg-secondary/80 transition-colors"
+            >
+              <Download size={12} /> CSV
+            </button>
+          )}
         </div>
       </div>
 
