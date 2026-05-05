@@ -541,6 +541,14 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         </span>
         <div className="flex items-center gap-3">
           {filteredRows.length > 0 && <span className="text-text3 text-xs">{filteredRows.filter(r => r.confidence === "high").length} high confidence</span>}
+          {canDownloadCsv && filteredRows.length > 0 && (
+            <button
+              onClick={handleDownloadCsv}
+              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-secondary text-text2 hover:bg-secondary/80 transition-colors"
+            >
+              <Download size={12} /> CSV
+            </button>
+          )}
         </div>
       </div>
 
