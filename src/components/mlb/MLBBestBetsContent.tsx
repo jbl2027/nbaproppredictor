@@ -151,6 +151,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [propTypeFilter, setPropTypeFilter] = useState<"all" | "pitcher" | "batter">("all");
   const [minOdds, setMinOdds] = useState<string>("");
+  const [gameFilter, setGameFilter] = useState<string>("");
 
   const rows: MLBBestBetRow[] = useMemo(() => {
     const results: MLBBestBetRow[] = [];
@@ -411,6 +412,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const filteredRows = useMemo(() => {
     let r = rows;
     if (propTypeFilter !== "all") r = r.filter(x => x.propCategory === propTypeFilter);
+    if (gameFilter) r = r.filter(x => x.game === gameFilter);
     const minOddsNum = minOdds === "" ? null : Number(minOdds);
     if (minOddsNum != null && !Number.isNaN(minOddsNum)) {
       r = r.filter(x => {
@@ -419,7 +421,13 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
       });
     }
     return r;
-  }, [rows, propTypeFilter, minOdds]);
+  }, [rows, propTypeFilter, minOdds, gameFilter]);
+
+  const gameOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const r of rows) if (!seen.has(r.game)) seen.set(r.game, r.gameDate);
+    return Array.from(seen.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [rows]);
 
   const isLoading = pdLoading || tbLoading || glLoading || propsLoading || lineupLoading || bdLoading;
 
