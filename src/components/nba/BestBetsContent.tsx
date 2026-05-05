@@ -107,6 +107,17 @@ const BestBetsContent = () => {
   const totalAvailableProps = propsData?.props?.length ?? 0;
   const isCapped = isMobile && totalAvailableProps > 75;
 
+  const gameOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const r of rows) if (!seen.has(r.game)) seen.set(r.game, r.gameDate);
+    return Array.from(seen.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [rows]);
+
+  const tableRows = useMemo(
+    () => (gameFilter ? rows.filter(r => r.game === gameFilter) : rows),
+    [rows, gameFilter]
+  );
+
   const isLoading = dataLoading || propsLoading;
 
   if (isLoading) {
