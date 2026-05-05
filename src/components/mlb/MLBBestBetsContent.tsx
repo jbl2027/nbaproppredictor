@@ -152,7 +152,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [propTypeFilter, setPropTypeFilter] = useState<"all" | "pitcher" | "batter">("all");
   const [minOdds, setMinOdds] = useState<string>("");
-  const [gameFilter, setGameFilter] = useState<string>("");
+  const [gameFilter, setGameFilter] = useState<string[]>([]);
 
   const rows: MLBBestBetRow[] = useMemo(() => {
     const results: MLBBestBetRow[] = [];
