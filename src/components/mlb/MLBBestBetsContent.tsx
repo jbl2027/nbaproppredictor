@@ -12,6 +12,7 @@ import { BATTER_STAT_LABELS, type BatterStatType } from "@/lib/mlb/batterTypes";
 import { useAuth } from "@/hooks/useAuth";
 import { downloadCsv } from "@/lib/csvExport";
 import { Download } from "lucide-react";
+import { MultiSelect } from "@/components/ui/multi-select";
 
 const CSV_DOWNLOAD_EMAIL = "jiajakelasala@gmail.com";
 
