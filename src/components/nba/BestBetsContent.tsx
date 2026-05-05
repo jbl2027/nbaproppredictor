@@ -13,6 +13,7 @@ import { STAT_LABELS, type StatType } from "@/lib/types";
 import { useAuth } from "@/hooks/useAuth";
 import { downloadCsv } from "@/lib/csvExport";
 import { Download } from "lucide-react";
+import { MultiSelect } from "@/components/ui/multi-select";
 
 const CSV_DOWNLOAD_EMAIL = "jiajakelasala@gmail.com";
 
@@ -40,7 +41,7 @@ const BestBetsContent = () => {
   const [statFilter, setStatFilter] = useState("");
   const [confidenceFilter, setConfidenceFilter] = useState("");
   const [minEdge, setMinEdge] = useState(0);
-  const [gameFilter, setGameFilter] = useState("");
+  const [gameFilter, setGameFilter] = useState<string[]>([]);
 
   const isMobile = typeof navigator !== "undefined" && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768);
 
@@ -114,7 +115,7 @@ const BestBetsContent = () => {
   }, [rows]);
 
   const tableRows = useMemo(
-    () => (gameFilter ? rows.filter(r => r.game === gameFilter) : rows),
+    () => (gameFilter.length > 0 ? rows.filter(r => gameFilter.includes(r.game)) : rows),
     [rows, gameFilter]
   );
 
