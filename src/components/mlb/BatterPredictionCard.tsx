@@ -54,7 +54,7 @@ export function BatterPredictionCard({ sim, batterGameLogs }: { sim: BatterSimul
     ? `${sim.regressedFrom.toFixed(3)} (BA ${baStr})`
     : sim.regressedFrom.toFixed(3);
 
-  const [showLogs, setShowLogs] = useState(false);
+  const [showLogs, setShowLogs] = useState(true);
   const recentGames = useMemo(() => {
     if (!batterGameLogs?.length) return [];
     const parseDate = (d: string) => {
