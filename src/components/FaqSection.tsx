@@ -89,8 +89,8 @@ const faqs = [
     ),
   },
   {
-    q: "Are MLB props really free right now?",
-    a: "Yes. While our MLB models calibrate for the 2026 season, all MLB projections — pitcher props and batter props — are free for every user, regardless of plan. This is the easiest way to see how the model performs before subscribing.",
+    q: "Are MLB props included?",
+    a: "Yes. MLB pitcher and batter props are part of the regular Best Bets board and follow the same access rules as NBA — Free users see the top pick, Pro unlocks Medium/Low confidence plus one High, and Premium unlocks every confidence tier across all sports.",
   },
   {
     q: "Do you track results?",
