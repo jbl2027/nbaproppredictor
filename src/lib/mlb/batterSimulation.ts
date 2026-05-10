@@ -381,11 +381,28 @@ export function getPitcherSplitRateForBatterProp(
   const split = effectiveBatterHand === "L" ? pitcherSplits.vsLeft : pitcherSplits.vsRight;
   if (!split || split.bf <= 0) return null;
 
-  if (stat === "batter_strikeouts") return split.kPerBF > 0 ? split.kPerBF : null;
-  if (stat === "batter_hits") return split.hPerBF > 0 ? split.hPerBF : null;
+  // Shrink small-sample splits toward league average so a stat like
+  // 1-for-30 K's (0.033) doesn't get treated as a true talent rate.
+  const bf: number = split.bf || 0;
+  const shrink = (rate: number, league: number, stab: number) =>
+    (rate * bf + league * stab) / (bf + stab);
+
+  if (stat === "batter_strikeouts") {
+    if (!(split.kPerBF >= 0)) return null;
+    return shrink(split.kPerBF, LEAGUE_AVG.kPerPA, 80);
+  }
+  if (stat === "batter_hits") {
+    if (!(split.hPerBF >= 0)) return null;
+    return shrink(split.hPerBF, LEAGUE_AVG.hPerPA, 200);
+  }
   if (stat === "batter_total_bases") {
-    if (split.tbPerBF > 0) return split.tbPerBF;
-    return split.hPerBF > 0 ? split.hPerBF * (LEAGUE_AVG.tbPerPA / LEAGUE_AVG.hPerPA) : null;
+    const league = LEAGUE_AVG.tbPerPA;
+    if (split.tbPerBF > 0) return shrink(split.tbPerBF, league, 200);
+    if (split.hPerBF >= 0) {
+      const tbProxy = split.hPerBF * (LEAGUE_AVG.tbPerPA / LEAGUE_AVG.hPerPA);
+      return shrink(tbProxy, league, 200);
+    }
+    return null;
   }
   return null;
 }
