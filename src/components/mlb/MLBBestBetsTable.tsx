@@ -148,8 +148,21 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
     return <div className="text-center py-10 text-text3">No bets match your filters.</div>;
   }
 
+  const showProUpgrade = tier === 'pro' && rows.some(r => r.confidence === 'high');
+
   return (
     <div className="space-y-3">
+      {showProUpgrade && (
+        <div className="bg-card border border-primary/30 rounded-2xl p-4 flex items-center justify-between">
+          <span className="text-sm text-text2">Only showing your top High Confidence bet.</span>
+          <button
+            onClick={() => navigate('/pricing')}
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            Upgrade to see all High Confidence Bets →
+          </button>
+        </div>
+      )}
 
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
@@ -171,10 +184,21 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
             <TableBody>
               {sorted.map((row, i) => {
                 const isOver = row.direction === "OVER";
+                const isLocked = tier === 'free' && i > 0;
+                const blur = isLocked ? 'blur-[5px] select-none' : '';
+
+                const handleClick = () => {
+                  if (isLocked) { navigate('/pricing'); return; }
+                  onRowClick?.(row);
+                };
 
                 return (
-                  <TableRow key={`${row.apiName}-${row.stat}-${i}`} className={`border-border hover:bg-secondary/50 ${onRowClick ? "cursor-pointer" : ""}`} onClick={() => onRowClick?.(row)}>
-                    <TableCell className="font-medium">
+                  <TableRow
+                    key={`${row.apiName}-${row.stat}-${i}`}
+                    className={`border-border ${isLocked ? 'cursor-pointer' : (onRowClick ? 'cursor-pointer hover:bg-secondary/50' : 'hover:bg-secondary/50')}`}
+                    onClick={handleClick}
+                  >
+                    <TableCell className={`font-medium ${blur}`}>
                       <div className="flex items-center gap-1.5">
                         <span>{row.pitcherName}</span>
                         <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded-full ${
@@ -198,39 +222,45 @@ export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClic
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-text3 text-xs whitespace-nowrap">
+                    <TableCell className={`text-text3 text-xs whitespace-nowrap ${blur}`}>
                       {row.game}<br /><span className="text-text3/60">{row.gameDate}</span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={blur}>
                       <span className="text-xs bg-secondary px-2 py-0.5 rounded">{MLB_STAT_LABELS[row.stat] || row.stat}</span>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{row.line}</TableCell>
-                    <TableCell className="text-right tabular-nums font-medium">{row.projected.toFixed(1)}</TableCell>
-                    <TableCell className="text-right tabular-nums font-semibold">
+                    <TableCell className={`text-right tabular-nums ${blur}`}>{row.line}</TableCell>
+                    <TableCell className={`text-right tabular-nums font-medium ${blur}`}>{row.projected.toFixed(1)}</TableCell>
+                    <TableCell className={`text-right tabular-nums font-semibold ${blur}`}>
                       <span className={isOver ? "text-nba-green" : "text-nba-red"}>
                         {row.edge > 0 ? "+" : ""}{row.edge.toFixed(1)}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className={`text-right tabular-nums ${blur}`}>
                       {(Math.max(row.overProb, row.underProb) * 100).toFixed(0)}%
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={blur}>
                       <Badge className={
                         row.confidence === "high" ? "bg-nba-green/20 text-nba-green border-nba-green/30"
                           : row.confidence === "medium" ? "bg-nba-yellow/20 text-nba-yellow border-nba-yellow/30"
                           : "bg-muted text-text3 border-border"
                       }>{row.confidence}</Badge>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums text-xs">
+                    <TableCell className={`text-right tabular-nums text-xs ${blur}`}>
                       {(() => {
                         const odds = getPickOdds(row);
                         return odds == null ? <span className="text-text3">—</span> : formatAmerican(odds);
                       })()}
                     </TableCell>
                     <TableCell>
-                      <span className={`font-bold text-sm ${isOver ? "text-nba-green" : "text-nba-red"}`}>
-                        {row.direction}
-                      </span>
+                      {isLocked ? (
+                        <span className="flex items-center gap-1.5 text-xs font-medium text-text3 whitespace-nowrap">
+                          <Lock size={12} /> Locked
+                        </span>
+                      ) : (
+                        <span className={`font-bold text-sm ${isOver ? "text-nba-green" : "text-nba-red"}`}>
+                          {row.direction}
+                        </span>
+                      )}
                     </TableCell>
                   </TableRow>
                 );
