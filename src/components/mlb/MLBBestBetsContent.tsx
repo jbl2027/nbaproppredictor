@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useSubscription } from "@/hooks/useSubscription";
+
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
@@ -130,6 +131,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const { data: lineupData, isLoading: lineupLoading } = useMLBLineupData();
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
   const { user } = useAuth();
+  const { tier } = useSubscription();
   const canDownloadCsv = user?.email?.toLowerCase() === CSV_DOWNLOAD_EMAIL;
 
   const handleDownloadCsv = () => {
@@ -464,12 +466,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
 
   return (
     <>
-      <div className="bg-primary/10 border border-primary/30 rounded-2xl p-4 mb-5 flex items-center gap-3">
-        <Badge className="bg-primary text-primary-foreground text-xs font-bold px-2.5 py-0.5">BETA</Badge>
-        <p className="text-sm text-text2">
-          MLB projections are <span className="font-semibold text-foreground">free for all users</span> while our models calibrate for the 2026 season. Pitcher K's, hits allowed, and now <span className="font-semibold text-foreground">batter hits, total bases, and strikeouts</span> — enjoy full access!
-        </p>
-      </div>
 
       {/* Prop type toggle */}
       <div className="flex justify-center gap-1 mb-4">
@@ -494,56 +490,58 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-5 mb-5">
-        <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">Filters</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-text2 mb-1.5">Games</label>
-            <MultiSelect
-              options={gameOptions.map(([g, d]) => ({ value: g, label: g, sublabel: d }))}
-              selected={gameFilter}
-              onChange={setGameFilter}
-              allLabel={`All Games (${gameOptions.length})`}
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
-            <select value={statFilter} onChange={(e) => setStatFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
-              <option value="">All Stats</option>
-              <option value="strikeouts">Pitcher K's</option>
-              <option value="hits_allowed">Hits Allowed</option>
-              <option value="batter_hits">Hits</option>
-              <option value="batter_total_bases">Total Bases</option>
-              <option value="batter_strikeouts">Batter K's</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-text2 mb-1.5">Confidence</label>
-            <select value={confidenceFilter} onChange={(e) => setConfidenceFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
-              <option value="">All</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-text2 mb-1.5">Min Odds</label>
-            <select value={minOdds} onChange={(e) => setMinOdds(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
-              <option value="">Any</option>
-              <option value="-300">-300 or better</option>
-              <option value="-250">-250 or better</option>
-              <option value="-200">-200 or better</option>
-              <option value="-150">-150 or better</option>
-              <option value="-120">-120 or better</option>
-              <option value="-110">-110 or better</option>
-              <option value="100">+100 or better</option>
-              <option value="120">+120 or better</option>
-              <option value="150">+150 or better</option>
-              <option value="200">+200 or better</option>
-            </select>
+      {tier !== 'free' && (
+        <div className="bg-card border border-border rounded-2xl p-5 mb-5">
+          <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">Filters</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-text2 mb-1.5">Games</label>
+              <MultiSelect
+                options={gameOptions.map(([g, d]) => ({ value: g, label: g, sublabel: d }))}
+                selected={gameFilter}
+                onChange={setGameFilter}
+                allLabel={`All Games (${gameOptions.length})`}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
+              <select value={statFilter} onChange={(e) => setStatFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+                <option value="">All Stats</option>
+                <option value="strikeouts">Pitcher K's</option>
+                <option value="hits_allowed">Hits Allowed</option>
+                <option value="batter_hits">Hits</option>
+                <option value="batter_total_bases">Total Bases</option>
+                <option value="batter_strikeouts">Batter K's</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text2 mb-1.5">Confidence</label>
+              <select value={confidenceFilter} onChange={(e) => setConfidenceFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+                <option value="">All</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text2 mb-1.5">Min Odds</label>
+              <select value={minOdds} onChange={(e) => setMinOdds(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+                <option value="">Any</option>
+                <option value="-300">-300 or better</option>
+                <option value="-250">-250 or better</option>
+                <option value="-200">-200 or better</option>
+                <option value="-150">-150 or better</option>
+                <option value="-120">-120 or better</option>
+                <option value="-110">-110 or better</option>
+                <option value="100">+100 or better</option>
+                <option value="120">+120 or better</option>
+                <option value="150">+150 or better</option>
+                <option value="200">+200 or better</option>
+              </select>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div className="flex items-center justify-between mb-4 px-1">
         <span className="text-text3 text-sm">
@@ -577,7 +575,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         </div>
       )}
 
-      <MLBBestBetsTable rows={filteredRows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} />
+      <MLBBestBetsTable rows={filteredRows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} tier={tier} />
 
       <div className="flex flex-wrap items-center gap-4 mt-3 px-1">
         <div className="flex items-center gap-1.5 text-[11px] text-text3">

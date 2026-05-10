@@ -55,7 +55,7 @@ export default function Landing() {
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30 mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
             <span className="text-xs font-semibold text-primary tracking-wide">
-              MLB props are FREE during 2026 calibration
+              NBA · MLB · NCAAB — full coverage
             </span>
           </div>
 
@@ -81,7 +81,7 @@ export default function Landing() {
             </a>
           </div>
           <p className="text-text3 text-xs mt-2">
-            5 free NBA sims daily · 3 free NCAAB sims · Unlimited MLB during beta
+            5 free NBA sims daily · 3 free NCAAB sims · Top Best Bet free across all sports
           </p>
         </section>
 
@@ -164,8 +164,7 @@ export default function Landing() {
             <SportCard
               emoji="⚾"
               title="MLB"
-              tagline="Free during 2026 beta"
-              free
+              tagline="Pitcher & batter props"
               bullets={[
                 "Pitcher K's, hits allowed",
                 "Batter hits, total bases, K's",
@@ -264,7 +263,7 @@ export default function Landing() {
               Start free. Upgrade when you're ready.
             </h2>
             <p className="text-text3 text-sm md:text-base max-w-xl mx-auto">
-              No credit card required to try. Cancel anytime. MLB stays free for everyone during the 2026 calibration beta.
+              No credit card required to try. Cancel anytime.
             </p>
           </div>
 
