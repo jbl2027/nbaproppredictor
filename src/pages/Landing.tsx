@@ -164,8 +164,7 @@ export default function Landing() {
             <SportCard
               emoji="⚾"
               title="MLB"
-              tagline="Free during 2026 beta"
-              free
+              tagline="Pitcher & batter props"
               bullets={[
                 "Pitcher K's, hits allowed",
                 "Batter hits, total bases, K's",
