@@ -105,7 +105,7 @@ const faqs = [
           <li>5 NBA simulations per day</li>
           <li>3 NCAAB simulations per day</li>
           <li>Top-ranked Best Bet visible</li>
-          <li>Full access to MLB props during the calibration beta</li>
+          <li>Top-ranked MLB Best Bet visible</li>
           <li>Option to buy extra simulations one-time (25 for $4.99 or 50 for $9.99)</li>
         </ul>
       </>
