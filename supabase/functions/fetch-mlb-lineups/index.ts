@@ -57,6 +57,24 @@ async function fetchBatterKRate(playerId: number, season: number): Promise<numbe
   }
 }
 
+async function fetchBatSides(ids: number[]): Promise<Map<number, "L" | "R" | "S">> {
+  const out = new Map<number, "L" | "R" | "S">();
+  if (!ids.length) return out;
+  try {
+    const url = `https://statsapi.mlb.com/api/v1/people?personIds=${ids.join(",")}`;
+    const res = await fetch(url);
+    if (!res.ok) return out;
+    const data = await res.json();
+    for (const p of (data?.people || [])) {
+      const code = (p?.batSide?.code || "R") as "L" | "R" | "S";
+      if (p?.id) out.set(p.id, code);
+    }
+  } catch (err) {
+    console.error("BatSide bulk fetch failed:", err);
+  }
+  return out;
+}
+
 async function fetchPitcherSplitsForSeason(
   pitcherId: number,
   season: number,
@@ -125,6 +143,7 @@ function buildLineupInfo(
   players: any[],
   pitcherThrows: "L" | "R" | null,
   batterKRates: Map<number, number>,
+  batSides: Map<number, "L" | "R" | "S">,
 ): LineupInfo {
   const batters: BatterInfo[] = [];
   let leftyCount = 0;
@@ -135,7 +154,8 @@ function buildLineupInfo(
   for (const p of players) {
     const playerId = p?.id || p?.person?.id;
     const name = p?.fullName || p?.person?.fullName || "Unknown";
-    const batSideRaw = (p?.batSide?.code || p?.person?.batSide?.code || "R") as "L" | "R" | "S";
+    const inPayload = (p?.batSide?.code || p?.person?.batSide?.code) as "L" | "R" | "S" | undefined;
+    const batSideRaw = (inPayload || batSides.get(playerId) || "R") as "L" | "R" | "S";
     const kRate = batterKRates.get(playerId) ?? LEAGUE_AVG_K_RATE;
 
     // Effective handedness for switch hitters depends on pitcher throwing hand
@@ -215,11 +235,14 @@ Deno.serve(async (req) => {
         await sleep(100);
       }
 
+      // Bulk fetch handedness for every batter so platoon counts aren't all righty
+      const batSides = await fetchBatSides([...allBatterIds]);
+
       const homeLineup = homePlayers.length > 0
-        ? buildLineupInfo(homePlayers, awayPitcherThrows, batterKRates)
+        ? buildLineupInfo(homePlayers, awayPitcherThrows, batterKRates, batSides)
         : null;
       const awayLineup = awayPlayers.length > 0
-        ? buildLineupInfo(awayPlayers, homePitcherThrows, batterKRates)
+        ? buildLineupInfo(awayPlayers, homePitcherThrows, batterKRates, batSides)
         : null;
       if (homeLineup?.confirmed) confirmedCount++;
       if (awayLineup?.confirmed) confirmedCount++;
