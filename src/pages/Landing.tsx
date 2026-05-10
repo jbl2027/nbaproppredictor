@@ -263,7 +263,7 @@ export default function Landing() {
               Start free. Upgrade when you're ready.
             </h2>
             <p className="text-text3 text-sm md:text-base max-w-xl mx-auto">
-              No credit card required to try. Cancel anytime. MLB stays free for everyone during the 2026 calibration beta.
+              No credit card required to try. Cancel anytime.
             </p>
           </div>
 
