@@ -3,19 +3,23 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { parsePitcherCSV, parseTeamBattingCSV, parseGameLogsCSV } from "@/lib/mlb/csvParser";
+import { parseStatcastCSV } from "@/lib/mlb/hrSimulation";
 
 export function AdminMLBDataTab() {
   const { user } = useAuth();
   const pitcherRef = useRef<HTMLInputElement>(null);
   const battingRef = useRef<HTMLInputElement>(null);
   const logsRef = useRef<HTMLInputElement>(null);
+  const statcastRef = useRef<HTMLInputElement>(null);
 
   const [pitcherFile, setPitcherFile] = useState("");
   const [battingFile, setBattingFile] = useState("");
   const [logsFile, setLogsFile] = useState("");
+  const [statcastFile, setStatcastFile] = useState("");
   const [pitcherPreview, setPitcherPreview] = useState<string | null>(null);
   const [battingPreview, setBattingPreview] = useState<string | null>(null);
   const [logsPreview, setLogsPreview] = useState<string | null>(null);
+  const [statcastPreview, setStatcastPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [autoFetching, setAutoFetching] = useState(false);
   const [fetchingBatters, setFetchingBatters] = useState(false);
