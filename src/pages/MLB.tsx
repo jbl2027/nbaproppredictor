@@ -5,13 +5,14 @@ import logo from "@/assets/logo.png";
 import MLBBestBetsContent from "@/components/mlb/MLBBestBetsContent";
 import MLBPredictorContent from "@/components/mlb/MLBPredictorContent";
 import MLBBatterPredictorContent from "@/components/mlb/MLBBatterPredictorContent";
+import HRModelTab from "@/components/mlb/HRModelTab";
 import type { MLBPredictorInitial } from "@/components/mlb/MLBPredictorContent";
 import type { MLBBatterPredictorInitial } from "@/components/mlb/MLBBatterPredictorContent";
 import type { MLBBestBetRow } from "@/components/mlb/MLBBestBetsTable";
 import type { BatterStatType } from "@/lib/mlb/batterTypes";
 
 const MLB = () => {
-  const [activeTab, setActiveTab] = useState<"best-bets" | "predictor" | "batter-predictor">("best-bets");
+  const [activeTab, setActiveTab] = useState<"best-bets" | "predictor" | "batter-predictor" | "home-runs">("best-bets");
   const [predictorInitial, setPredictorInitial] = useState<MLBPredictorInitial | null>(null);
   const [batterPredictorInitial, setBatterPredictorInitial] = useState<MLBBatterPredictorInitial | null>(null);
 
@@ -60,6 +61,7 @@ const MLB = () => {
               { id: "best-bets", label: "⚾ Best Bets" },
               { id: "predictor", label: "🎯 Pitcher Predictor" },
               { id: "batter-predictor", label: "⚾ Batter Predictor" },
+              { id: "home-runs", label: "💣 Home Runs" },
             ] as const).map((tab) => (
               <button
                 key={tab.id}
@@ -85,6 +87,7 @@ const MLB = () => {
         {activeTab === "best-bets" && <MLBBestBetsContent onRowClick={handleRowClick} />}
         {activeTab === "predictor" && <MLBPredictorContent initial={predictorInitial} />}
         {activeTab === "batter-predictor" && <MLBBatterPredictorContent initial={batterPredictorInitial} />}
+        {activeTab === "home-runs" && <HRModelTab />}
       </div>
     </>
   );
