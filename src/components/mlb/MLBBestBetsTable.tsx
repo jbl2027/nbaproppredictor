@@ -1,11 +1,14 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Lock } from "lucide-react";
 import type { MLBStatType } from "@/lib/mlb/types";
 import type { BatterSimulationResult } from "@/lib/mlb/batterTypes";
+import type { SubscriptionTier } from "@/lib/subscription";
 
 export interface MLBBestBetRow {
   pitcherName: string;
