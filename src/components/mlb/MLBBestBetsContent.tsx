@@ -575,7 +575,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         </div>
       )}
 
-      <MLBBestBetsTable rows={filteredRows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} />
+      <MLBBestBetsTable rows={filteredRows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} tier={tier} />
 
       <div className="flex flex-wrap items-center gap-4 mt-3 px-1">
         <div className="flex items-center gap-1.5 text-[11px] text-text3">
