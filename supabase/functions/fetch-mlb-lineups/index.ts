@@ -235,11 +235,14 @@ Deno.serve(async (req) => {
         await sleep(100);
       }
 
+      // Bulk fetch handedness for every batter so platoon counts aren't all righty
+      const batSides = await fetchBatSides([...allBatterIds]);
+
       const homeLineup = homePlayers.length > 0
-        ? buildLineupInfo(homePlayers, awayPitcherThrows, batterKRates)
+        ? buildLineupInfo(homePlayers, awayPitcherThrows, batterKRates, batSides)
         : null;
       const awayLineup = awayPlayers.length > 0
-        ? buildLineupInfo(awayPlayers, homePitcherThrows, batterKRates)
+        ? buildLineupInfo(awayPlayers, homePitcherThrows, batterKRates, batSides)
         : null;
       if (homeLineup?.confirmed) confirmedCount++;
       if (awayLineup?.confirmed) confirmedCount++;
