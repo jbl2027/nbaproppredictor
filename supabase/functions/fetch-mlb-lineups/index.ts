@@ -143,6 +143,7 @@ function buildLineupInfo(
   players: any[],
   pitcherThrows: "L" | "R" | null,
   batterKRates: Map<number, number>,
+  batSides: Map<number, "L" | "R" | "S">,
 ): LineupInfo {
   const batters: BatterInfo[] = [];
   let leftyCount = 0;
@@ -153,7 +154,8 @@ function buildLineupInfo(
   for (const p of players) {
     const playerId = p?.id || p?.person?.id;
     const name = p?.fullName || p?.person?.fullName || "Unknown";
-    const batSideRaw = (p?.batSide?.code || p?.person?.batSide?.code || "R") as "L" | "R" | "S";
+    const inPayload = (p?.batSide?.code || p?.person?.batSide?.code) as "L" | "R" | "S" | undefined;
+    const batSideRaw = (inPayload || batSides.get(playerId) || "R") as "L" | "R" | "S";
     const kRate = batterKRates.get(playerId) ?? LEAGUE_AVG_K_RATE;
 
     // Effective handedness for switch hitters depends on pitcher throwing hand
