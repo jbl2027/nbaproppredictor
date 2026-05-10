@@ -87,11 +87,22 @@ function calcEV(modelProb: number, deviggedProb: number | null): number | null {
   return (modelProb / deviggedProb - 1) * 100;
 }
 
-export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClick }: Props) {
+export function MLBBestBetsTable({ rows, statFilter, confidenceFilter, onRowClick, tier = 'free' }: Props) {
+  const navigate = useNavigate();
   const [sortKey, setSortKey] = useState<SortKey>("confidence");
   const [sortAsc, setSortAsc] = useState(false);
 
-  const filtered = rows.filter(r => {
+  // Pro tier: keep only 1 high-confidence row
+  let visibleRows = rows;
+  if (tier === 'pro') {
+    let highCount = 0;
+    visibleRows = rows.filter(r => {
+      if (r.confidence === 'high') { highCount++; return highCount <= 1; }
+      return true;
+    });
+  }
+
+  const filtered = visibleRows.filter(r => {
     if (statFilter && r.stat !== statFilter) return false;
     if (confidenceFilter && r.confidence !== confidenceFilter) return false;
     return true;
