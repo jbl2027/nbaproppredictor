@@ -466,12 +466,6 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
 
   return (
     <>
-      <div className="bg-primary/10 border border-primary/30 rounded-2xl p-4 mb-5 flex items-center gap-3">
-        <Badge className="bg-primary text-primary-foreground text-xs font-bold px-2.5 py-0.5">BETA</Badge>
-        <p className="text-sm text-text2">
-          MLB projections are <span className="font-semibold text-foreground">free for all users</span> while our models calibrate for the 2026 season. Pitcher K's, hits allowed, and now <span className="font-semibold text-foreground">batter hits, total bases, and strikeouts</span> — enjoy full access!
-        </p>
-      </div>
 
       {/* Prop type toggle */}
       <div className="flex justify-center gap-1 mb-4">
