@@ -81,7 +81,7 @@ export default function Landing() {
             </a>
           </div>
           <p className="text-text3 text-xs mt-2">
-            5 free NBA sims daily · 3 free NCAAB sims · Unlimited MLB during beta
+            5 free NBA sims daily · 3 free NCAAB sims · Top Best Bet free across all sports
           </p>
         </section>
 
