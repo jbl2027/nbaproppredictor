@@ -55,7 +55,7 @@ export default function Landing() {
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30 mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
             <span className="text-xs font-semibold text-primary tracking-wide">
-              MLB props are FREE during 2026 calibration
+              NBA · MLB · NCAAB — full coverage
             </span>
           </div>
 
