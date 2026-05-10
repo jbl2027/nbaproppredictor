@@ -57,6 +57,24 @@ async function fetchBatterKRate(playerId: number, season: number): Promise<numbe
   }
 }
 
+async function fetchBatSides(ids: number[]): Promise<Map<number, "L" | "R" | "S">> {
+  const out = new Map<number, "L" | "R" | "S">();
+  if (!ids.length) return out;
+  try {
+    const url = `https://statsapi.mlb.com/api/v1/people?personIds=${ids.join(",")}`;
+    const res = await fetch(url);
+    if (!res.ok) return out;
+    const data = await res.json();
+    for (const p of (data?.people || [])) {
+      const code = (p?.batSide?.code || "R") as "L" | "R" | "S";
+      if (p?.id) out.set(p.id, code);
+    }
+  } catch (err) {
+    console.error("BatSide bulk fetch failed:", err);
+  }
+  return out;
+}
+
 async function fetchPitcherSplitsForSeason(
   pitcherId: number,
   season: number,
