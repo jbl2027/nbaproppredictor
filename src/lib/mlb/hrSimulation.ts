@@ -329,12 +329,20 @@ export function simulateHRProbability(params: {
   const statcast = statcastData?.[batter.name] || null;
   const statcastMod = computeStatcastModifier(statcast?.barrelRate ?? null);
 
+  // Weather modifier
+  const weatherMod = weather
+    ? computeWeatherModifier(weather.temp_f, weather.humidity, weather.is_dome)
+    : 1.0;
+
   // Combine modifiers in log-odds space
   let logitP = logit(matchupRate);
   logitP += Math.log(parkMultiplier);
   logitP += Math.log(fbModifier);
   if (statcastMod != null) {
     logitP += Math.log(statcastMod);
+  }
+  if (weatherMod !== 1.0) {
+    logitP += Math.log(weatherMod);
   }
   const finalPerPARate = sigmoid(logitP);
 
