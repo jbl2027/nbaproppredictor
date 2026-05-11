@@ -460,9 +460,9 @@ export function parseStatcastCSV(csvText: string): StatcastLookup {
   const firstNameCol = findCol("first_name");
   const barrelCol = findCol("barrel_batted_rate", "brls/pa%", "brl/pa%", "barrel_rate", "brl_percent");
   const evCol = findCol("exit_velocity_avg", "avg_exit_velocity", "exit_velo", "ev");
-  const laCol = findCol("launch_angle_avg", "avg_launch_angle", "launch_angle", "la");
-  const xhrCol = findCol("xhr", "xhr", "expected_hr", "exp_hr");
-  const hrCol = findCol("hr", "home_runs", "home_run", "actual_hr");
+  const sweetCol = findCol("sweet_spot_percent", "sweet_spot_pct", "sweetspot");
+  const hardHitCol = findCol("hard_hit_percent", "hard_hit_pct", "hardhit");
+  const xwobaCol = findCol("xwoba", "xwoba_percent", "expected_woba");
   const paCol = findCol("pa", "plate_appearances");
 
   if (nameCol < 0 && firstNameCol < 0) {
