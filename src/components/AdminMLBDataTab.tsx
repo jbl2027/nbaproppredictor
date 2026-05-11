@@ -284,6 +284,36 @@ export function AdminMLBDataTab() {
           {uploading === "logs" ? "Uploading..." : "Upload Game Logs"}
         </button>
       </div>
+
+      {/* Statcast (Baseball Savant) */}
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Statcast (Baseball Savant)</span> — Expected Stats / Leaderboard CSV
+          <span className="text-text3 text-xs ml-2">(barrel rate, exit velo, launch angle — powers HR model)</span>
+        </p>
+        <div
+          onClick={() => statcastRef.current?.click()}
+          className="border-2 border-dashed border-border2 rounded-xl p-5 text-center cursor-pointer hover:border-primary/50 transition-colors"
+        >
+          <input ref={statcastRef} type="file" accept=".csv" className="hidden"
+            onChange={(e) => handleFileSelect(e.target.files?.[0], parseStatcastCSV, setStatcastFile, setStatcastPreview, "statcast")} />
+          {statcastFile ? (
+            <div>
+              <div className="text-foreground font-medium text-sm">{statcastFile}</div>
+              {statcastPreview && <div className="text-text3 text-xs mt-1">{statcastPreview}</div>}
+            </div>
+          ) : (
+            <div className="text-text3 text-sm">Click to select Baseball Savant CSV</div>
+          )}
+        </div>
+        <button
+          onClick={() => handleUpload("statcast", statcastRef as any, parseStatcastCSV, "mlb_statcast_data")}
+          disabled={!statcastFile || uploading === "statcast"}
+          className="w-full mt-2 py-2.5 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {uploading === "statcast" ? "Uploading..." : "Upload Statcast Data"}
+        </button>
+      </div>
     </div>
   );
 }
