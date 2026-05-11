@@ -218,7 +218,7 @@ export default function HRModelTab() {
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
   const { data: lineupData, isLoading: luLoading } = useMLBLineupData();
   const { data: propsData, isLoading: propsLoading } = useMLBDailyProps();
-  const { data: statcastData } = useStatcastData();
+  const { data: statcastData, isLoading: scLoading } = useStatcastData();
   const { data: weatherData } = useMLBWeather();
 
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
