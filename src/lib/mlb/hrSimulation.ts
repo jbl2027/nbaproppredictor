@@ -333,7 +333,7 @@ export function simulateHRProbability(params: {
 
   // Statcast barrel rate modifier
   const statcast = statcastData?.[batter.name] || null;
-  const statcastMod = computeStatcastModifier(statcast?.barrelRate ?? null);
+  const statcastMod = computeStatcastModifier(statcast?.barrelRate ?? null, statcast?.hardHitPct ?? null);
 
   // Weather modifier
   const weatherMod = weather
