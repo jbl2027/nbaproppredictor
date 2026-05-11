@@ -11,7 +11,7 @@ const LEAGUE_AVG_HR_PER_PA = 0.030; // ~3.0% league average HR/PA
 const LEAGUE_AVG_HR_PER_FB = 0.12;  // ~12% league avg HR/FB rate
 const LEAGUE_AVG_BARREL_RATE = 0.075; // ~7.5% league avg barrel rate
 const HR_STABILIZATION_PA = 170;     // From research: HR/PA stabilizes at 170 PA
-const BETA_BINOMIAL_CONCENTRATION = 15; // Lower = more variance (rare event needs wider dist)
+const BETA_BINOMIAL_CONCENTRATION = 40; // Lower = more variance (rare event needs wider dist)
 
 // PA distributions by lineup slot (empirical)
 const PA_DISTRIBUTIONS: Record<number, { pa: number; weight: number }[]> = {
