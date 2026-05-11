@@ -404,6 +404,27 @@ export type Database = {
         }
         Relationships: []
       }
+      mlb_statcast_data: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
       mlb_team_batting: {
         Row: {
           created_at: string
