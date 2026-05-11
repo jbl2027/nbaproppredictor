@@ -131,7 +131,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   const { data: lineupData, isLoading: lineupLoading } = useMLBLineupData();
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
   const { user } = useAuth();
-  const { tier } = useSubscription();
+  const { tier, loading: tierLoading } = useSubscription();
   const canDownloadCsv = user?.email?.toLowerCase() === CSV_DOWNLOAD_EMAIL;
 
   const handleDownloadCsv = () => {
