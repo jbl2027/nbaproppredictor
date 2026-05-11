@@ -284,8 +284,9 @@ export function simulateHRProbability(params: {
   let fbModifier = 1.0;
   if (pitcherInfo.estFBPct != null) {
     const leagueAvgFBPct = 0.35;
-    fbModifier = 0.5 + 0.5 * (pitcherInfo.estFBPct / leagueAvgFBPct);
-    fbModifier = Math.max(0.75, Math.min(fbModifier, 1.35));
+    const rawFbRatio = pitcherInfo.estFBPct / leagueAvgFBPct;
+    fbModifier = 1 + 0.10 * (rawFbRatio - 1);
+    fbModifier = Math.max(0.92, Math.min(fbModifier, 1.08));
   }
 
   // Statcast barrel rate modifier
