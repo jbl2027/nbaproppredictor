@@ -525,6 +525,17 @@ export function parseStatcastCSV(csvText: string): StatcastLookup {
     };
   }
 
+  const rows = Object.values(lookup);
+  const validRows = rows.filter(row =>
+    row.exitVeloAvg >= 80 && row.exitVeloAvg <= 110 &&
+    row.barrelRate >= 0 && row.barrelRate <= 0.35 &&
+    row.sweetSpotPct > 0 && row.sweetSpotPct <= 1 &&
+    row.hardHitPct > 0 && row.hardHitPct <= 1
+  );
+  if (rows.length > 0 && validRows.length < Math.max(5, rows.length * 0.25)) {
+    throw new Error("Statcast CSV columns parsed incorrectly. Use the Baseball Savant CSV with exit_velocity_avg, sweet_spot_percent, barrel_batted_rate, and hard_hit_percent columns.");
+  }
+
   return lookup;
 }
 

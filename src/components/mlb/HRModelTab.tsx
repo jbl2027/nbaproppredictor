@@ -11,6 +11,32 @@ import { simulateHRProbability, type HRSimulationResult, type StatcastLookup } f
 import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
 import { Info, ChevronDown, ChevronUp, Zap, BarChart3 } from "lucide-react";
 
+function getValidStatcastUpload(rows: Array<{ data: unknown }> | null | undefined): StatcastLookup | null {
+  for (const row of rows || []) {
+    const lookup = row.data as StatcastLookup | null;
+    if (!lookup || typeof lookup !== "object") continue;
+
+    const players = Object.values(lookup);
+    const validPlayers = players.filter((p: any) =>
+      typeof p?.exitVeloAvg === "number" &&
+      p.exitVeloAvg >= 80 &&
+      p.exitVeloAvg <= 110 &&
+      typeof p?.sweetSpotPct === "number" &&
+      p.sweetSpotPct > 0 &&
+      p.sweetSpotPct <= 1 &&
+      typeof p?.hardHitPct === "number" &&
+      p.hardHitPct > 0 &&
+      p.hardHitPct <= 1 &&
+      typeof p?.barrelRate === "number" &&
+      p.barrelRate >= 0 &&
+      p.barrelRate <= 0.35
+    );
+
+    if (validPlayers.length >= Math.max(5, players.length * 0.25)) return lookup;
+  }
+  return null;
+}
+
 function useStatcastData() {
   return useQuery({
     queryKey: ["mlb-statcast-data"],
@@ -19,12 +45,16 @@ function useStatcastData() {
         .from("mlb_statcast_data")
         .select("data")
         .order("created_at", { ascending: false })
-        .limit(1);
+        .limit(10);
       if (error) {
         console.warn("Statcast table empty/missing — running without Statcast data");
         return null;
       }
-      return (data?.[0]?.data as StatcastLookup) || null;
+      const validUpload = getValidStatcastUpload(data as Array<{ data: unknown }>);
+      if (!validUpload && data?.length) {
+        console.warn("Latest Statcast uploads look shifted/legacy. Re-upload the Baseball Savant CSV so EV, SwSpot%, and HardHit% are stored correctly.");
+      }
+      return validUpload;
     },
     staleTime: 10 * 60 * 1000,
     retry: false,
