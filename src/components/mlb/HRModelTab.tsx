@@ -363,7 +363,7 @@ export default function HRModelTab() {
                 <tr className="border-b border-border/40 bg-secondary/20 text-[9px] font-bold uppercase tracking-widest">
                   <th colSpan={2} className="py-1.5 px-3 text-left text-text3">Player</th>
                   <th colSpan={4} className="py-1.5 px-2 text-center text-blue-400 border-l border-border/30">Statcast</th>
-                  <th colSpan={1} className="py-1.5 px-2 text-center text-emerald-400 border-l border-border/30">Batter</th>
+                  <th colSpan={2} className="py-1.5 px-2 text-center text-emerald-400 border-l border-border/30">Batter</th>
                   <th colSpan={3} className="py-1.5 px-2 text-center text-purple-400 border-l border-border/30">Venue</th>
                   <th colSpan={2} className="py-1.5 px-2 text-center text-orange-400 border-l border-border/30">Pitcher</th>
                   <th colSpan={1} className="py-1.5 px-2 text-center text-yellow-400 border-l border-border/30">Matchup</th>
