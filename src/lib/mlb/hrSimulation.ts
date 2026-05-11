@@ -183,13 +183,13 @@ function getPitcherHRRate(gameLogs: GameLog[] | null, pitcherName: string): {
 function computeStatcastModifier(barrelRate: number | null, hardHitPct: number | null = null): number | null {
   if (barrelRate == null || barrelRate <= 0) return null;
   let ratio = barrelRate / LEAGUE_AVG_BARREL_RATE;
-  // Small bonus for elite hard-hit rate (secondary signal)
   if (hardHitPct != null && hardHitPct > 0) {
-    const hhRatio = hardHitPct / 0.395; // ~39.5% league avg hard-hit rate
+    const hhRatio = hardHitPct / 0.395;
     ratio = ratio * 0.85 + (ratio * hhRatio * 0.15);
   }
-  // Dampen: don't let it 2x the probability alone
-  return Math.max(0.70, Math.min(ratio, 1.50));
+  // Compress: only apply 10% of the excess signal since barrel rate is already reflected in HR/PA
+  const modifier = 1 + 0.10 * (ratio - 1);
+  return Math.max(0.90, Math.min(modifier, 1.12));
 }
 
 // ── Weather Modifier (temp + humidity, no wind) ──
