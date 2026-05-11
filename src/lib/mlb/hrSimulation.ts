@@ -11,7 +11,7 @@ const LEAGUE_AVG_HR_PER_PA = 0.030; // ~3.0% league average HR/PA
 const LEAGUE_AVG_HR_PER_FB = 0.12;  // ~12% league avg HR/FB rate
 const LEAGUE_AVG_BARREL_RATE = 0.075; // ~7.5% league avg barrel rate
 const HR_STABILIZATION_PA = 170;     // From research: HR/PA stabilizes at 170 PA
-const BETA_BINOMIAL_CONCENTRATION = 15; // Lower = more variance (rare event needs wider dist)
+const BETA_BINOMIAL_CONCENTRATION = 40; // Lower = more variance (rare event needs wider dist)
 
 // PA distributions by lineup slot (empirical)
 const PA_DISTRIBUTIONS: Record<number, { pa: number; weight: number }[]> = {
@@ -183,13 +183,13 @@ function getPitcherHRRate(gameLogs: GameLog[] | null, pitcherName: string): {
 function computeStatcastModifier(barrelRate: number | null, hardHitPct: number | null = null): number | null {
   if (barrelRate == null || barrelRate <= 0) return null;
   let ratio = barrelRate / LEAGUE_AVG_BARREL_RATE;
-  // Small bonus for elite hard-hit rate (secondary signal)
   if (hardHitPct != null && hardHitPct > 0) {
-    const hhRatio = hardHitPct / 0.395; // ~39.5% league avg hard-hit rate
+    const hhRatio = hardHitPct / 0.395;
     ratio = ratio * 0.85 + (ratio * hhRatio * 0.15);
   }
-  // Dampen: don't let it 2x the probability alone
-  return Math.max(0.70, Math.min(ratio, 1.50));
+  // Compress: only apply 10% of the excess signal since barrel rate is already reflected in HR/PA
+  const modifier = 1 + 0.10 * (ratio - 1);
+  return Math.max(0.90, Math.min(modifier, 1.12));
 }
 
 // ── Weather Modifier (temp + humidity, no wind) ──
@@ -284,8 +284,9 @@ export function simulateHRProbability(params: {
   let fbModifier = 1.0;
   if (pitcherInfo.estFBPct != null) {
     const leagueAvgFBPct = 0.35;
-    fbModifier = 0.5 + 0.5 * (pitcherInfo.estFBPct / leagueAvgFBPct);
-    fbModifier = Math.max(0.75, Math.min(fbModifier, 1.35));
+    const rawFbRatio = pitcherInfo.estFBPct / leagueAvgFBPct;
+    fbModifier = 1 + 0.10 * (rawFbRatio - 1);
+    fbModifier = Math.max(0.92, Math.min(fbModifier, 1.08));
   }
 
   // Statcast barrel rate modifier
