@@ -502,13 +502,14 @@ export function parseStatcastCSV(csvText: string): StatcastLookup {
     };
 
     let barrelRate = parseNum(barrelCol);
-    // Normalize: if > 1 it's already a percentage, convert to 0-1 scale
     if (barrelRate != null && barrelRate > 1) barrelRate = barrelRate / 100;
+    let sweetSpotPct = parseNum(sweetCol);
+    if (sweetSpotPct != null && sweetSpotPct > 1) sweetSpotPct = sweetSpotPct / 100;
+    let hardHitPct = parseNum(hardHitCol);
+    if (hardHitPct != null && hardHitPct > 1) hardHitPct = hardHitPct / 100;
 
     const exitVeloAvg = parseNum(evCol) ?? 0;
-    const launchAngleAvg = parseNum(laCol) ?? 0;
-    const xHR = parseNum(xhrCol);
-    const actualHR = parseNum(hrCol);
+    const xwOBA = parseNum(xwobaCol) ?? 0;
     const pa = parseNum(paCol) ?? 0;
 
     if (barrelRate == null && exitVeloAvg === 0) continue; // no useful data
@@ -517,9 +518,9 @@ export function parseStatcastCSV(csvText: string): StatcastLookup {
       playerName,
       barrelRate: barrelRate ?? 0,
       exitVeloAvg,
-      launchAngleAvg,
-      xHR,
-      actualHR,
+      sweetSpotPct: sweetSpotPct ?? 0,
+      hardHitPct: hardHitPct ?? 0,
+      xwOBA,
       pa,
     };
   }
