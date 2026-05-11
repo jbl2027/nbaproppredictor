@@ -258,8 +258,9 @@ export function simulateHRProbability(params: {
   parkTeam: string; // home team abbr (game venue)
   gameLogs: GameLog[] | null;
   statcastData: StatcastLookup | null;
+  weather?: { temp_f: number | null; humidity: number | null; is_dome: boolean } | null;
 }): HRSimulationResult {
-  const { batter, lineupSlot, oppPitcherHand, oppPitcherName, oppTeam, game, parkTeam, gameLogs, statcastData } = params;
+  const { batter, lineupSlot, oppPitcherHand, oppPitcherName, oppTeam, game, parkTeam, gameLogs, statcastData, weather } = params;
 
   // 1. Get batter's raw HR/PA rate
   const current = batter.seasons[0] || null;
