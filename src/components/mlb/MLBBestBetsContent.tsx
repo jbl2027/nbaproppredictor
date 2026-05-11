@@ -575,7 +575,14 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         </div>
       )}
 
-      <MLBBestBetsTable rows={filteredRows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} tier={tier} />
+      {tierLoading ? (
+        <div className="text-center py-10 text-text3">
+          <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin mx-auto mb-2" />
+          Loading...
+        </div>
+      ) : (
+        <MLBBestBetsTable rows={filteredRows} statFilter={statFilter} confidenceFilter={confidenceFilter} onRowClick={onRowClick} tier={tier} />
+      )}
 
       <div className="flex flex-wrap items-center gap-4 mt-3 px-1">
         <div className="flex items-center gap-1.5 text-[11px] text-text3">
