@@ -84,9 +84,11 @@ export interface HRSimulationResult {
   // Statcast (if available)
   barrelRate: number | null;
   exitVeloAvg: number | null;
-  launchAngleAvg: number | null;
-  xHRDelta: number | null; // xHR - actualHR (positive = under-performing)
-  statcastModifier: number | null; // multiplier applied from barrel rate
+  sweetSpotPct: number | null;
+  hardHitPct: number | null;
+  xwOBA: number | null;
+  seasonHR: number;
+  statcastModifier: number | null; // multiplier applied from barrel + hard-hit rate
 
   // Weather
   tempF: number | null;
