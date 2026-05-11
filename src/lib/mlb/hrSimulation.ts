@@ -229,6 +229,23 @@ function computeStatcastModifier(barrelRate: number | null): number | null {
   return Math.max(0.70, Math.min(ratio, 1.50));
 }
 
+// ── Weather Modifier (temp + humidity, no wind) ──
+export function computeWeatherModifier(
+  temp: number | null,
+  humidity: number | null,
+  isDome: boolean,
+): number {
+  if (isDome || temp == null) return 1.0;
+  let modifier = 1.0;
+  // ~+0.1% ball carry per °F above 72°F baseline
+  modifier *= 1 + (temp - 72) * 0.001;
+  // Humidity: slight positive effect (water vapor lighter than N2/O2)
+  if (humidity != null) {
+    modifier *= 1 + (humidity - 50) * 0.0003;
+  }
+  return Math.max(0.90, Math.min(modifier, 1.15));
+}
+
 // ── Main HR Simulation ──
 
 export function simulateHRProbability(params: {
