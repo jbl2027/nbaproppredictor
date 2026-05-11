@@ -290,6 +290,36 @@ export type Database = {
         }
         Relationships: []
       }
+      mlb_game_weather: {
+        Row: {
+          fetched_at: string
+          game_date: string
+          home_team: string
+          humidity: number | null
+          id: string
+          is_dome: boolean
+          temp_f: number | null
+        }
+        Insert: {
+          fetched_at?: string
+          game_date: string
+          home_team: string
+          humidity?: number | null
+          id?: string
+          is_dome?: boolean
+          temp_f?: number | null
+        }
+        Update: {
+          fetched_at?: string
+          game_date?: string
+          home_team?: string
+          humidity?: number | null
+          id?: string
+          is_dome?: boolean
+          temp_f?: number | null
+        }
+        Relationships: []
+      }
       mlb_lineup_data: {
         Row: {
           created_at: string

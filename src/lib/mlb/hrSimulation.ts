@@ -83,7 +83,16 @@ export interface HRSimulationResult {
 
   // Statcast (if available)
   barrelRate: number | null;
+  exitVeloAvg: number | null;
+  launchAngleAvg: number | null;
+  xHRDelta: number | null; // xHR - actualHR (positive = under-performing)
   statcastModifier: number | null; // multiplier applied from barrel rate
+
+  // Weather
+  tempF: number | null;
+  humidity: number | null;
+  isDome: boolean;
+  weatherModifier: number | null;
 
   // Context
   estPA: number;
@@ -220,6 +229,23 @@ function computeStatcastModifier(barrelRate: number | null): number | null {
   return Math.max(0.70, Math.min(ratio, 1.50));
 }
 
+// ── Weather Modifier (temp + humidity, no wind) ──
+export function computeWeatherModifier(
+  temp: number | null,
+  humidity: number | null,
+  isDome: boolean,
+): number {
+  if (isDome || temp == null) return 1.0;
+  let modifier = 1.0;
+  // ~+0.1% ball carry per °F above 72°F baseline
+  modifier *= 1 + (temp - 72) * 0.001;
+  // Humidity: slight positive effect (water vapor lighter than N2/O2)
+  if (humidity != null) {
+    modifier *= 1 + (humidity - 50) * 0.0003;
+  }
+  return Math.max(0.90, Math.min(modifier, 1.15));
+}
+
 // ── Main HR Simulation ──
 
 export function simulateHRProbability(params: {
@@ -232,8 +258,9 @@ export function simulateHRProbability(params: {
   parkTeam: string; // home team abbr (game venue)
   gameLogs: GameLog[] | null;
   statcastData: StatcastLookup | null;
+  weather?: { temp_f: number | null; humidity: number | null; is_dome: boolean } | null;
 }): HRSimulationResult {
-  const { batter, lineupSlot, oppPitcherHand, oppPitcherName, oppTeam, game, parkTeam, gameLogs, statcastData } = params;
+  const { batter, lineupSlot, oppPitcherHand, oppPitcherName, oppTeam, game, parkTeam, gameLogs, statcastData, weather } = params;
 
   // 1. Get batter's raw HR/PA rate
   const current = batter.seasons[0] || null;
@@ -302,12 +329,20 @@ export function simulateHRProbability(params: {
   const statcast = statcastData?.[batter.name] || null;
   const statcastMod = computeStatcastModifier(statcast?.barrelRate ?? null);
 
+  // Weather modifier
+  const weatherMod = weather
+    ? computeWeatherModifier(weather.temp_f, weather.humidity, weather.is_dome)
+    : 1.0;
+
   // Combine modifiers in log-odds space
   let logitP = logit(matchupRate);
   logitP += Math.log(parkMultiplier);
   logitP += Math.log(fbModifier);
   if (statcastMod != null) {
     logitP += Math.log(statcastMod);
+  }
+  if (weatherMod !== 1.0) {
+    logitP += Math.log(weatherMod);
   }
   const finalPerPARate = sigmoid(logitP);
 
@@ -378,7 +413,16 @@ export function simulateHRProbability(params: {
     pitcherHRPerBF: pitcherInfo.hrPerBF,
     pitcherEstFBPct: pitcherInfo.estFBPct,
     barrelRate: statcast?.barrelRate ?? null,
+    exitVeloAvg: statcast?.exitVeloAvg ?? null,
+    launchAngleAvg: statcast?.launchAngleAvg ?? null,
+    xHRDelta: statcast && statcast.xHR != null && statcast.actualHR != null
+      ? statcast.xHR - statcast.actualHR
+      : null,
     statcastModifier: statcastMod,
+    tempF: weather?.temp_f ?? null,
+    humidity: weather?.humidity ?? null,
+    isDome: weather?.is_dome ?? false,
+    weatherModifier: weather ? weatherMod : null,
     estPA,
     lineupSlot,
     currentSeasonPA: currentPA,

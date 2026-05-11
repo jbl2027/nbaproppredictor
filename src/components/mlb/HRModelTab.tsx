@@ -4,6 +4,7 @@ import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { useMLBPitcherData, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
+import { useMLBWeather } from "@/hooks/useMLBWeather";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { simulateHRProbability, type HRSimulationResult, type StatcastLookup } from "@/lib/mlb/hrSimulation";
@@ -35,7 +36,7 @@ function normalizeOddsTeamToAbbr(name: string): string {
   return normalizeTeam(name);
 }
 
-// Jaro-Winkler (same as MLBBestBetsContent)
+// Jaro-Winkler
 function jaroWinkler(s1: string, s2: string): number {
   const a = s1.toLowerCase();
   const b = s2.toLowerCase();
@@ -93,13 +94,39 @@ function findBestBatterMatch(
   return bestName;
 }
 
+// ── Color helpers (consistent palette) ──
+const GREEN = "bg-emerald-500/15 text-emerald-400";
+const YELLOW = "bg-yellow-500/12 text-yellow-400";
+const RED = "bg-red-500/10 text-red-400";
+const NEUTRAL = "text-zinc-500";
+const NEUTRAL_BADGE = "bg-zinc-500/10 text-zinc-400";
+
+function tierColor(value: number | null, green: number, yellow: number, higherBetter = true): string {
+  if (value == null) return NEUTRAL;
+  if (higherBetter) {
+    if (value >= green) return GREEN;
+    if (value >= yellow) return YELLOW;
+    return RED;
+  }
+  if (value <= green) return GREEN;
+  if (value <= yellow) return YELLOW;
+  return RED;
+}
+
+function launchAngleColor(la: number | null): string {
+  if (la == null) return NEUTRAL;
+  if (la < 8 || la > 25) return RED;
+  if (la >= 12 && la <= 18) return GREEN;
+  return YELLOW;
+}
+
 function hrProbColor(prob: number): string {
   if (prob >= 0.22) return "bg-emerald-500/20 text-emerald-400";
-  if (prob >= 0.18) return "bg-emerald-500/15 text-emerald-400";
+  if (prob >= 0.18) return GREEN;
   if (prob >= 0.14) return "bg-green-500/12 text-green-400";
-  if (prob >= 0.11) return "bg-yellow-500/12 text-yellow-400";
+  if (prob >= 0.11) return YELLOW;
   if (prob >= 0.08) return "bg-orange-500/12 text-orange-400";
-  return "bg-red-500/10 text-red-400";
+  return RED;
 }
 
 function hrProbBgGradient(prob: number): string {
@@ -129,7 +156,12 @@ function HRDetailPanel({ result }: { result: HRSimulationResult }) {
     { label: "Final Per-PA Rate", value: (result.perPARate * 100).toFixed(2) + "%", highlight: true },
     { label: "Est. PA", value: result.estPA.toFixed(1) },
     { label: "Barrel Rate", value: result.barrelRate != null ? (result.barrelRate * 100).toFixed(1) + "%" : "No Statcast data" },
+    { label: "Exit Velocity", value: result.exitVeloAvg != null ? result.exitVeloAvg.toFixed(1) + " mph" : "—" },
+    { label: "Launch Angle", value: result.launchAngleAvg != null ? result.launchAngleAvg.toFixed(1) + "°" : "—" },
+    { label: "xHR ±", value: result.xHRDelta != null ? (result.xHRDelta > 0 ? "+" : "") + result.xHRDelta.toFixed(1) : "—" },
     { label: "Statcast Modifier", value: result.statcastModifier != null ? result.statcastModifier.toFixed(3) + "x" : "—" },
+    { label: "Temp / Humidity", value: result.isDome ? "DOME" : result.tempF != null ? `${result.tempF.toFixed(0)}°F · ${result.humidity?.toFixed(0) ?? "—"}%` : "—" },
+    { label: "Weather Modifier", value: result.weatherModifier != null && !result.isDome ? result.weatherModifier.toFixed(3) + "x" : result.isDome ? "Neutral (dome)" : "—" },
     { label: "Expected HR", value: result.expectedHR.toFixed(3) },
   ];
   return (
@@ -155,6 +187,7 @@ export default function HRModelTab() {
   const { data: lineupData, isLoading: luLoading } = useMLBLineupData();
   const { data: propsData, isLoading: propsLoading } = useMLBDailyProps();
   const { data: statcastData } = useStatcastData();
+  const { data: weatherData } = useMLBWeather();
 
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<"prob" | "park" | "barrel">("prob");
@@ -167,7 +200,6 @@ export default function HRModelTab() {
     if (!batterData || !propsData?.batterProps?.length) return [];
     const batterNames = Object.keys(batterData);
 
-    // Build set of (matchedName, game) pairs from best-bets batter props
     type BBKey = { name: string; homeTeam: string; awayTeam: string; game: string };
     const allowed: BBKey[] = [];
     const seenAllowed = new Set<string>();
@@ -226,6 +258,8 @@ export default function HRModelTab() {
         }
       }
 
+      const weather = weatherData?.[parkTeam] || null;
+
       try {
         const result = simulateHRProbability({
           batter,
@@ -237,6 +271,7 @@ export default function HRModelTab() {
           parkTeam,
           gameLogs: gameLogs || null,
           statcastData: statcastData || null,
+          weather,
         });
         output.push(result);
       } catch (e) {
@@ -244,7 +279,7 @@ export default function HRModelTab() {
       }
     }
     return output;
-  }, [batterData, propsData, lineupData, gameLogs, statcastData]);
+  }, [batterData, propsData, lineupData, gameLogs, statcastData, weatherData]);
 
   const filteredResults = useMemo(() => {
     let r = [...results];
@@ -270,6 +305,7 @@ export default function HRModelTab() {
   }
 
   const hasStatcast = statcastData && Object.keys(statcastData).length > 0;
+  const hasWeather = weatherData && Object.keys(weatherData).length > 0;
   const confirmedLineups = results.filter(r => r.lineupSlot != null).length;
 
   return (
@@ -283,6 +319,7 @@ export default function HRModelTab() {
           <p className="text-sm text-text3 mt-1">
             {results.length} batters from Best Bets · {confirmedLineups} in confirmed lineups
             {hasStatcast && <span className="text-primary ml-1">· Statcast active</span>}
+            {hasWeather && <span className="text-emerald-400 ml-1">· Weather active</span>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -318,25 +355,50 @@ export default function HRModelTab() {
       ) : (
         <div className="bg-card border border-border rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm min-w-[900px] lg:min-w-0">
+              {/* Tier group headers (desktop only) */}
+              <thead className="hidden lg:table-header-group">
+                <tr className="border-b border-border/40 bg-secondary/20 text-[9px] font-bold uppercase tracking-widest">
+                  <th colSpan={2} className="py-1.5 px-3 text-left text-text3">Player</th>
+                  <th colSpan={4} className="py-1.5 px-2 text-center text-blue-400 border-l border-border/30">Statcast</th>
+                  <th colSpan={1} className="py-1.5 px-2 text-center text-emerald-400 border-l border-border/30">Batter</th>
+                  <th colSpan={3} className="py-1.5 px-2 text-center text-purple-400 border-l border-border/30">Venue</th>
+                  <th colSpan={2} className="py-1.5 px-2 text-center text-orange-400 border-l border-border/30">Pitcher</th>
+                  <th colSpan={1} className="py-1.5 px-2 text-center text-yellow-400 border-l border-border/30">Matchup</th>
+                  <th colSpan={2} className="py-1.5 px-2 text-center text-primary border-l border-border/30">Result</th>
+                  <th />
+                </tr>
+              </thead>
               <thead>
-                <tr className="border-b border-border bg-secondary/30">
-                  <th className="text-left py-3 px-4 text-text3 text-xs font-medium uppercase tracking-wider">Player</th>
-                  <th className="text-left py-3 px-3 text-text3 text-xs font-medium uppercase tracking-wider hidden sm:table-cell">Game</th>
-                  <th className="text-right py-3 px-3 text-xs font-medium uppercase tracking-wider cursor-pointer select-none hover:text-foreground" onClick={() => setSortKey("prob")}>
+                <tr className="border-b border-border bg-secondary/30 text-[10px] font-medium uppercase tracking-wider">
+                  <th className="text-left py-2.5 px-3 text-text3">Player</th>
+                  <th className="text-left py-2.5 px-2 text-text3 hidden sm:table-cell">Game</th>
+                  {/* Statcast */}
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell cursor-pointer hover:text-foreground" onClick={() => setSortKey("barrel")}>
+                    <span className={sortKey === "barrel" ? "text-primary" : ""}>Barrel% {sortKey === "barrel" && "▼"}</span>
+                  </th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">EV</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">LA</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">xHR±</th>
+                  {/* Batter */}
+                  <th className="text-right py-2.5 px-2 text-text3 hidden md:table-cell">HR/PA</th>
+                  {/* Venue */}
+                  <th className="text-right py-2.5 px-2 text-text3 hidden md:table-cell cursor-pointer hover:text-foreground" onClick={() => setSortKey("park")}>
+                    <span className={sortKey === "park" ? "text-primary" : ""}>Park {sortKey === "park" && "▼"}</span>
+                  </th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden md:table-cell">Temp</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">Hum</th>
+                  {/* Pitcher */}
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">FB%</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">P-HR/BF</th>
+                  {/* Matchup */}
+                  <th className="text-center py-2.5 px-2 text-text3 hidden lg:table-cell">Platoon</th>
+                  {/* Result */}
+                  <th className="text-right py-2.5 px-2 cursor-pointer hover:text-foreground" onClick={() => setSortKey("prob")}>
                     <span className={sortKey === "prob" ? "text-primary" : "text-text3"}>HR% {sortKey === "prob" && "▼"}</span>
                   </th>
-                  <th className="text-right py-3 px-3 text-text3 text-xs font-medium uppercase tracking-wider hidden md:table-cell">Per-PA</th>
-                  <th className="text-right py-3 px-3 text-text3 text-xs font-medium uppercase tracking-wider hidden lg:table-cell">E[HR]</th>
-                  <th className="text-right py-3 px-3 text-xs font-medium uppercase tracking-wider cursor-pointer select-none hover:text-foreground hidden md:table-cell" onClick={() => setSortKey("park")}>
-                    <span className={sortKey === "park" ? "text-primary" : "text-text3"}>Park {sortKey === "park" && "▼"}</span>
-                  </th>
-                  <th className="text-center py-3 px-3 text-text3 text-xs font-medium uppercase tracking-wider hidden sm:table-cell">Opp P</th>
-                  <th className="text-right py-3 px-3 text-xs font-medium uppercase tracking-wider cursor-pointer select-none hover:text-foreground hidden lg:table-cell" onClick={() => setSortKey("barrel")}>
-                    <span className={sortKey === "barrel" ? "text-primary" : "text-text3"}>Barrel {sortKey === "barrel" && "▼"}</span>
-                  </th>
-                  <th className="text-center py-3 px-3 text-text3 text-xs font-medium uppercase tracking-wider">Conf</th>
-                  <th className="w-8" />
+                  <th className="text-center py-2.5 px-2 text-text3">Conf</th>
+                  <th className="w-6" />
                 </tr>
               </thead>
               <tbody>
@@ -352,13 +414,22 @@ export default function HRModelTab() {
             </table>
           </div>
           <div className="border-t border-border px-4 py-2.5 flex flex-wrap items-center gap-3 text-[10px] text-text3">
-            <span>Beta-Binomial MC · 50K sims · K=170 Bayesian regression · Log5 matchup · Log-odds park adjustment</span>
-            {hasStatcast && <span className="text-primary">· Statcast barrel rate active</span>}
+            <span>Beta-Binomial MC · 50K sims · K=170 Bayesian regression · Log5 matchup · Log-odds park/weather adjustment</span>
+            {hasStatcast && <span className="text-primary">· Statcast active</span>}
+            {hasWeather && <span className="text-emerald-400">· Weather active</span>}
           </div>
         </div>
       )}
     </div>
   );
+}
+
+function Cell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <td className={`py-2.5 px-2 text-right font-mono text-xs ${className}`}>{children}</td>;
+}
+
+function colored(text: string, colorClass: string) {
+  return <span className={`inline-block px-1.5 py-0.5 rounded ${colorClass}`}>{text}</span>;
 }
 
 function HRRow({ result, rank, isExpanded, onToggle }: {
@@ -371,10 +442,37 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
   const colorClass = hrProbColor(result.hrProbability);
   const gradientClass = hrProbBgGradient(result.hrProbability);
   const conf = confBadge(result.confidence);
+
+  // Statcast cells
+  const barrelPct = result.barrelRate != null ? result.barrelRate * 100 : null;
+  const barrelColor = tierColor(barrelPct, 12, 8);
+  const evColor = tierColor(result.exitVeloAvg, 92, 88);
+  const laColor = launchAngleColor(result.launchAngleAvg);
+  const xhrColor = result.xHRDelta == null ? NEUTRAL : result.xHRDelta > 0.5 ? GREEN : result.xHRDelta < -0.5 ? RED : NEUTRAL_BADGE;
+
+  // Batter
+  const hrpaPct = result.regressedHRRate * 100;
+  const hrpaColor = tierColor(hrpaPct, 5, 3);
+
+  // Venue
+  const parkColor = tierColor(result.parkFactor, 108, 97);
+  const tempColor = result.isDome ? NEUTRAL_BADGE : tierColor(result.tempF, 80, 65);
+  const humColor = result.isDome ? NEUTRAL_BADGE : tierColor(result.humidity, 60, 35);
+
+  // Pitcher
+  const fbPct = result.pitcherEstFBPct != null ? result.pitcherEstFBPct * 100 : null;
+  const fbColor = tierColor(fbPct, 40, 30);
+  const phrPct = result.pitcherHRPerBF != null ? result.pitcherHRPerBF * 100 : null;
+  const phrColor = tierColor(phrPct, 3.5, 2);
+
+  // Platoon: green if platoon-adjusted rate > base regressed
+  const platoonFavorable = result.platoonAdjusted && result.platoonRate != null && result.platoonRate > result.regressedHRRate;
+  const platoonColor = platoonFavorable ? GREEN : NEUTRAL_BADGE;
+
   return (
     <>
       <tr className={`border-b border-border/40 hover:bg-secondary/20 cursor-pointer transition-colors bg-gradient-to-r ${gradientClass}`} onClick={onToggle}>
-        <td className="py-3 px-4">
+        <td className="py-2.5 px-3">
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-mono text-text3 w-5">{rank}</span>
             <div>
@@ -384,44 +482,68 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
                 {result.lineupSlot && (
                   <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-primary/15 text-primary">#{result.lineupSlot}</span>
                 )}
-                {result.platoonAdjusted && (
-                  <span className="text-[9px] font-bold text-accent uppercase">{result.oppPitcherHand === "L" ? "vL" : "vR"}</span>
-                )}
               </div>
             </div>
           </div>
         </td>
-        <td className="py-3 px-3 text-xs text-text2 hidden sm:table-cell">{result.game}</td>
-        <td className="py-3 px-3 text-right">
+        <td className="py-2.5 px-2 text-xs text-text2 hidden sm:table-cell">{result.game}</td>
+
+        {/* Statcast */}
+        <Cell className="hidden lg:table-cell">
+          {barrelPct != null ? colored(barrelPct.toFixed(1) + "%", barrelColor) : <span className={NEUTRAL}>—</span>}
+        </Cell>
+        <Cell className="hidden lg:table-cell">
+          {result.exitVeloAvg ? colored(result.exitVeloAvg.toFixed(1), evColor) : <span className={NEUTRAL}>—</span>}
+        </Cell>
+        <Cell className="hidden lg:table-cell">
+          {result.launchAngleAvg ? colored(result.launchAngleAvg.toFixed(1) + "°", laColor) : <span className={NEUTRAL}>—</span>}
+        </Cell>
+        <Cell className="hidden lg:table-cell">
+          {result.xHRDelta != null ? colored((result.xHRDelta > 0 ? "+" : "") + result.xHRDelta.toFixed(1), xhrColor) : <span className={NEUTRAL}>—</span>}
+        </Cell>
+
+        {/* Batter */}
+        <Cell className="hidden md:table-cell">{colored(hrpaPct.toFixed(2) + "%", hrpaColor)}</Cell>
+
+        {/* Venue */}
+        <Cell className="hidden md:table-cell">{colored(String(result.parkFactor), parkColor)}</Cell>
+        <Cell className="hidden md:table-cell">
+          {result.isDome ? colored("DOME", NEUTRAL_BADGE) : result.tempF != null ? colored(result.tempF.toFixed(0) + "°", tempColor) : <span className={NEUTRAL}>—</span>}
+        </Cell>
+        <Cell className="hidden lg:table-cell">
+          {result.isDome ? colored("DOME", NEUTRAL_BADGE) : result.humidity != null ? colored(result.humidity.toFixed(0) + "%", humColor) : <span className={NEUTRAL}>—</span>}
+        </Cell>
+
+        {/* Pitcher */}
+        <Cell className="hidden lg:table-cell">
+          {fbPct != null ? colored(fbPct.toFixed(0) + "%", fbColor) : <span className={NEUTRAL}>—</span>}
+        </Cell>
+        <Cell className="hidden lg:table-cell">
+          {phrPct != null ? colored(phrPct.toFixed(2) + "%", phrColor) : <span className={NEUTRAL}>—</span>}
+        </Cell>
+
+        {/* Matchup */}
+        <td className="py-2.5 px-2 text-center hidden lg:table-cell">
+          {result.platoonAdjusted ? (
+            <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-mono ${platoonColor}`}>
+              {result.oppPitcherHand === "L" ? "vL" : "vR"} {(result.platoonRate! * 100).toFixed(1)}%
+            </span>
+          ) : <span className={NEUTRAL}>—</span>}
+        </td>
+
+        {/* Result */}
+        <td className="py-2.5 px-2 text-right">
           <span className={`inline-block px-2.5 py-1 rounded-lg font-mono font-bold text-sm ${colorClass}`}>{probPct}%</span>
         </td>
-        <td className="py-3 px-3 text-right font-mono text-xs text-text2 hidden md:table-cell">{(result.perPARate * 100).toFixed(2)}%</td>
-        <td className="py-3 px-3 text-right font-mono text-xs text-text2 hidden lg:table-cell">{result.expectedHR.toFixed(3)}</td>
-        <td className="py-3 px-3 text-right font-mono text-xs hidden md:table-cell">
-          <span className={result.parkFactor >= 108 ? "text-emerald-400" : result.parkFactor <= 92 ? "text-red-400" : "text-text2"}>{result.parkFactor}</span>
-        </td>
-        <td className="py-3 px-3 text-center text-xs text-text2 hidden sm:table-cell">
-          {result.oppPitcher ? (
-            <div>
-              <div className="truncate max-w-[100px]">{result.oppPitcher}</div>
-              {result.oppPitcherHand && <span className="text-[9px] text-text3">({result.oppPitcherHand}HP)</span>}
-            </div>
-          ) : <span className="text-text3">—</span>}
-        </td>
-        <td className="py-3 px-3 text-right font-mono text-xs hidden lg:table-cell">
-          {result.barrelRate != null ? (
-            <span className={result.barrelRate >= 0.12 ? "text-emerald-400" : "text-text2"}>{(result.barrelRate * 100).toFixed(1)}%</span>
-          ) : <span className="text-text3">—</span>}
-        </td>
-        <td className="py-3 px-3 text-center">
+        <td className="py-2.5 px-2 text-center">
           <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider border ${conf}`}>{result.confidence}</span>
         </td>
-        <td className="py-3 px-2 text-center">
+        <td className="py-2.5 px-2 text-center">
           {isExpanded ? <ChevronUp size={14} className="text-text3" /> : <ChevronDown size={14} className="text-text3" />}
         </td>
       </tr>
       {isExpanded && (
-        <tr><td colSpan={10}><HRDetailPanel result={result} /></td></tr>
+        <tr><td colSpan={16}><HRDetailPanel result={result} /></td></tr>
       )}
     </>
   );
