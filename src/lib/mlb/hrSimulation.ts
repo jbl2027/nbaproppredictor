@@ -445,7 +445,7 @@ export function parseStatcastCSV(csvText: string): StatcastLookup {
   const lines = csvText.trim().split("\n");
   if (lines.length < 2) return {};
 
-  const header = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/"/g, ""));
+  const header = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/"/g, ""));
 
   // Find column indices — support multiple header name variants
   const findCol = (...names: string[]): number => {
