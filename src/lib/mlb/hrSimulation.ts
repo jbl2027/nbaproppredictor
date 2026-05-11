@@ -223,11 +223,15 @@ function getPitcherHRRate(gameLogs: GameLog[] | null, pitcherName: string): {
 // A batter with 15% barrel rate vs league avg 7.5% should get a ~1.25x boost.
 // We apply this in log-odds space to prevent overshooting.
 
-function computeStatcastModifier(barrelRate: number | null): number | null {
+function computeStatcastModifier(barrelRate: number | null, hardHitPct: number | null = null): number | null {
   if (barrelRate == null || barrelRate <= 0) return null;
-  // Ratio vs league avg, applied as log-odds modifier
-  const ratio = barrelRate / LEAGUE_AVG_BARREL_RATE;
-  // Dampen: don't let barrel rate 2x the probability alone
+  let ratio = barrelRate / LEAGUE_AVG_BARREL_RATE;
+  // Small bonus for elite hard-hit rate (secondary signal)
+  if (hardHitPct != null && hardHitPct > 0) {
+    const hhRatio = hardHitPct / 0.395; // ~39.5% league avg hard-hit rate
+    ratio = ratio * 0.85 + (ratio * hhRatio * 0.15);
+  }
+  // Dampen: don't let it 2x the probability alone
   return Math.max(0.70, Math.min(ratio, 1.50));
 }
 
