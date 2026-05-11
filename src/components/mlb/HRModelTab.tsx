@@ -218,7 +218,7 @@ export default function HRModelTab() {
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
   const { data: lineupData, isLoading: luLoading } = useMLBLineupData();
   const { data: propsData, isLoading: propsLoading } = useMLBDailyProps();
-  const { data: statcastData } = useStatcastData();
+  const { data: statcastData, isLoading: scLoading } = useStatcastData();
   const { data: weatherData } = useMLBWeather();
 
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
@@ -226,7 +226,7 @@ export default function HRModelTab() {
   const [minProb, setMinProb] = useState<string>("");
   const [confFilter, setConfFilter] = useState<string>("");
 
-  const isLoading = bdLoading || glLoading || luLoading || propsLoading;
+  const isLoading = bdLoading || glLoading || luLoading || propsLoading || scLoading;
 
   const results: HRSimulationResult[] = useMemo(() => {
     if (!batterData || !propsData?.batterProps?.length) return [];
