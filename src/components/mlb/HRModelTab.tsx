@@ -157,8 +157,10 @@ function HRDetailPanel({ result }: { result: HRSimulationResult }) {
     { label: "Est. PA", value: result.estPA.toFixed(1) },
     { label: "Barrel Rate", value: result.barrelRate != null ? (result.barrelRate * 100).toFixed(1) + "%" : "No Statcast data" },
     { label: "Exit Velocity", value: result.exitVeloAvg != null ? result.exitVeloAvg.toFixed(1) + " mph" : "—" },
-    { label: "Launch Angle", value: result.launchAngleAvg != null ? result.launchAngleAvg.toFixed(1) + "°" : "—" },
-    { label: "xHR ±", value: result.xHRDelta != null ? (result.xHRDelta > 0 ? "+" : "") + result.xHRDelta.toFixed(1) : "—" },
+    { label: "Sweet Spot %", value: result.sweetSpotPct != null ? (result.sweetSpotPct * 100).toFixed(1) + "%" : "—" },
+    { label: "Hard Hit %", value: result.hardHitPct != null ? (result.hardHitPct * 100).toFixed(1) + "%" : "—" },
+    { label: "xwOBA", value: result.xwOBA != null && result.xwOBA > 0 ? result.xwOBA.toFixed(3) : "—" },
+    { label: "Season HR", value: result.seasonHR.toString() },
     { label: "Statcast Modifier", value: result.statcastModifier != null ? result.statcastModifier.toFixed(3) + "x" : "—" },
     { label: "Temp / Humidity", value: result.isDome ? "DOME" : result.tempF != null ? `${result.tempF.toFixed(0)}°F · ${result.humidity?.toFixed(0) ?? "—"}%` : "—" },
     { label: "Weather Modifier", value: result.weatherModifier != null && !result.isDome ? result.weatherModifier.toFixed(3) + "x" : result.isDome ? "Neutral (dome)" : "—" },
@@ -361,7 +363,7 @@ export default function HRModelTab() {
                 <tr className="border-b border-border/40 bg-secondary/20 text-[9px] font-bold uppercase tracking-widest">
                   <th colSpan={2} className="py-1.5 px-3 text-left text-text3">Player</th>
                   <th colSpan={4} className="py-1.5 px-2 text-center text-blue-400 border-l border-border/30">Statcast</th>
-                  <th colSpan={1} className="py-1.5 px-2 text-center text-emerald-400 border-l border-border/30">Batter</th>
+                  <th colSpan={2} className="py-1.5 px-2 text-center text-emerald-400 border-l border-border/30">Batter</th>
                   <th colSpan={3} className="py-1.5 px-2 text-center text-purple-400 border-l border-border/30">Venue</th>
                   <th colSpan={2} className="py-1.5 px-2 text-center text-orange-400 border-l border-border/30">Pitcher</th>
                   <th colSpan={1} className="py-1.5 px-2 text-center text-yellow-400 border-l border-border/30">Matchup</th>
@@ -378,10 +380,11 @@ export default function HRModelTab() {
                     <span className={sortKey === "barrel" ? "text-primary" : ""}>Barrel% {sortKey === "barrel" && "▼"}</span>
                   </th>
                   <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">EV</th>
-                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">LA</th>
-                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">xHR±</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">SwSpot%</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">HardHit%</th>
                   {/* Batter */}
                   <th className="text-right py-2.5 px-2 text-text3 hidden md:table-cell">HR/PA</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden md:table-cell">HR</th>
                   {/* Venue */}
                   <th className="text-right py-2.5 px-2 text-text3 hidden md:table-cell cursor-pointer hover:text-foreground" onClick={() => setSortKey("park")}>
                     <span className={sortKey === "park" ? "text-primary" : ""}>Park {sortKey === "park" && "▼"}</span>
@@ -447,8 +450,10 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
   const barrelPct = result.barrelRate != null ? result.barrelRate * 100 : null;
   const barrelColor = tierColor(barrelPct, 12, 8);
   const evColor = tierColor(result.exitVeloAvg, 92, 88);
-  const laColor = launchAngleColor(result.launchAngleAvg);
-  const xhrColor = result.xHRDelta == null ? NEUTRAL : result.xHRDelta > 0.5 ? GREEN : result.xHRDelta < -0.5 ? RED : NEUTRAL_BADGE;
+  const sweetPct = result.sweetSpotPct != null ? result.sweetSpotPct * 100 : null;
+  const sweetColor = tierColor(sweetPct, 38, 30);
+  const hardPct = result.hardHitPct != null ? result.hardHitPct * 100 : null;
+  const hardColor = tierColor(hardPct, 50, 38);
 
   // Batter
   const hrpaPct = result.regressedHRRate * 100;
@@ -496,14 +501,15 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
           {result.exitVeloAvg ? colored(result.exitVeloAvg.toFixed(1), evColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
         <Cell className="hidden lg:table-cell">
-          {result.launchAngleAvg ? colored(result.launchAngleAvg.toFixed(1) + "°", laColor) : <span className={NEUTRAL}>—</span>}
+          {sweetPct != null ? colored(sweetPct.toFixed(1) + "%", sweetColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
         <Cell className="hidden lg:table-cell">
-          {result.xHRDelta != null ? colored((result.xHRDelta > 0 ? "+" : "") + result.xHRDelta.toFixed(1), xhrColor) : <span className={NEUTRAL}>—</span>}
+          {hardPct != null ? colored(hardPct.toFixed(1) + "%", hardColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
 
         {/* Batter */}
         <Cell className="hidden md:table-cell">{colored(hrpaPct.toFixed(2) + "%", hrpaColor)}</Cell>
+        <Cell className="hidden md:table-cell"><span className="text-foreground">{result.seasonHR}</span></Cell>
 
         {/* Venue */}
         <Cell className="hidden md:table-cell">{colored(String(result.parkFactor), parkColor)}</Cell>

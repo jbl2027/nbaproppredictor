@@ -45,10 +45,10 @@ export const HR_PARK_FACTORS: Record<string, number> = {
 export interface StatcastBatterData {
   playerName: string;
   barrelRate: number;      // barrel_batted_rate (0-1 scale, e.g. 0.12 = 12%)
-  exitVeloAvg: number;     // avg exit velocity mph
-  launchAngleAvg: number;  // avg launch angle degrees
-  xHR: number | null;      // expected home runs (season total)
-  actualHR: number | null;  // actual home runs (to compute delta)
+  exitVeloAvg: number;     // exit_velocity_avg (mph)
+  sweetSpotPct: number;    // sweet_spot_percent (0-1 scale)
+  hardHitPct: number;      // hard_hit_percent (0-1 scale)
+  xwOBA: number;           // xwoba
   pa: number;              // plate appearances for context
 }
 
@@ -84,9 +84,11 @@ export interface HRSimulationResult {
   // Statcast (if available)
   barrelRate: number | null;
   exitVeloAvg: number | null;
-  launchAngleAvg: number | null;
-  xHRDelta: number | null; // xHR - actualHR (positive = under-performing)
-  statcastModifier: number | null; // multiplier applied from barrel rate
+  sweetSpotPct: number | null;
+  hardHitPct: number | null;
+  xwOBA: number | null;
+  seasonHR: number;
+  statcastModifier: number | null; // multiplier applied from barrel + hard-hit rate
 
   // Weather
   tempF: number | null;
@@ -221,11 +223,15 @@ function getPitcherHRRate(gameLogs: GameLog[] | null, pitcherName: string): {
 // A batter with 15% barrel rate vs league avg 7.5% should get a ~1.25x boost.
 // We apply this in log-odds space to prevent overshooting.
 
-function computeStatcastModifier(barrelRate: number | null): number | null {
+function computeStatcastModifier(barrelRate: number | null, hardHitPct: number | null = null): number | null {
   if (barrelRate == null || barrelRate <= 0) return null;
-  // Ratio vs league avg, applied as log-odds modifier
-  const ratio = barrelRate / LEAGUE_AVG_BARREL_RATE;
-  // Dampen: don't let barrel rate 2x the probability alone
+  let ratio = barrelRate / LEAGUE_AVG_BARREL_RATE;
+  // Small bonus for elite hard-hit rate (secondary signal)
+  if (hardHitPct != null && hardHitPct > 0) {
+    const hhRatio = hardHitPct / 0.395; // ~39.5% league avg hard-hit rate
+    ratio = ratio * 0.85 + (ratio * hhRatio * 0.15);
+  }
+  // Dampen: don't let it 2x the probability alone
   return Math.max(0.70, Math.min(ratio, 1.50));
 }
 
@@ -327,7 +333,7 @@ export function simulateHRProbability(params: {
 
   // Statcast barrel rate modifier
   const statcast = statcastData?.[batter.name] || null;
-  const statcastMod = computeStatcastModifier(statcast?.barrelRate ?? null);
+  const statcastMod = computeStatcastModifier(statcast?.barrelRate ?? null, statcast?.hardHitPct ?? null);
 
   // Weather modifier
   const weatherMod = weather
@@ -414,10 +420,10 @@ export function simulateHRProbability(params: {
     pitcherEstFBPct: pitcherInfo.estFBPct,
     barrelRate: statcast?.barrelRate ?? null,
     exitVeloAvg: statcast?.exitVeloAvg ?? null,
-    launchAngleAvg: statcast?.launchAngleAvg ?? null,
-    xHRDelta: statcast && statcast.xHR != null && statcast.actualHR != null
-      ? statcast.xHR - statcast.actualHR
-      : null,
+    sweetSpotPct: statcast?.sweetSpotPct ?? null,
+    hardHitPct: statcast?.hardHitPct ?? null,
+    xwOBA: statcast?.xwOBA ?? null,
+    seasonHR: current?.homeRuns ?? 0,
     statcastModifier: statcastMod,
     tempF: weather?.temp_f ?? null,
     humidity: weather?.humidity ?? null,
@@ -454,9 +460,9 @@ export function parseStatcastCSV(csvText: string): StatcastLookup {
   const firstNameCol = findCol("first_name");
   const barrelCol = findCol("barrel_batted_rate", "brls/pa%", "brl/pa%", "barrel_rate", "brl_percent");
   const evCol = findCol("exit_velocity_avg", "avg_exit_velocity", "exit_velo", "ev");
-  const laCol = findCol("launch_angle_avg", "avg_launch_angle", "launch_angle", "la");
-  const xhrCol = findCol("xhr", "xhr", "expected_hr", "exp_hr");
-  const hrCol = findCol("hr", "home_runs", "home_run", "actual_hr");
+  const sweetCol = findCol("sweet_spot_percent", "sweet_spot_pct", "sweetspot");
+  const hardHitCol = findCol("hard_hit_percent", "hard_hit_pct", "hardhit");
+  const xwobaCol = findCol("xwoba", "xwoba_percent", "expected_woba");
   const paCol = findCol("pa", "plate_appearances");
 
   if (nameCol < 0 && firstNameCol < 0) {
@@ -496,13 +502,14 @@ export function parseStatcastCSV(csvText: string): StatcastLookup {
     };
 
     let barrelRate = parseNum(barrelCol);
-    // Normalize: if > 1 it's already a percentage, convert to 0-1 scale
     if (barrelRate != null && barrelRate > 1) barrelRate = barrelRate / 100;
+    let sweetSpotPct = parseNum(sweetCol);
+    if (sweetSpotPct != null && sweetSpotPct > 1) sweetSpotPct = sweetSpotPct / 100;
+    let hardHitPct = parseNum(hardHitCol);
+    if (hardHitPct != null && hardHitPct > 1) hardHitPct = hardHitPct / 100;
 
     const exitVeloAvg = parseNum(evCol) ?? 0;
-    const launchAngleAvg = parseNum(laCol) ?? 0;
-    const xHR = parseNum(xhrCol);
-    const actualHR = parseNum(hrCol);
+    const xwOBA = parseNum(xwobaCol) ?? 0;
     const pa = parseNum(paCol) ?? 0;
 
     if (barrelRate == null && exitVeloAvg === 0) continue; // no useful data
@@ -511,9 +518,9 @@ export function parseStatcastCSV(csvText: string): StatcastLookup {
       playerName,
       barrelRate: barrelRate ?? 0,
       exitVeloAvg,
-      launchAngleAvg,
-      xHR,
-      actualHR,
+      sweetSpotPct: sweetSpotPct ?? 0,
+      hardHitPct: hardHitPct ?? 0,
+      xwOBA,
       pa,
     };
   }
