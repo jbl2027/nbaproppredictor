@@ -450,8 +450,10 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
   const barrelPct = result.barrelRate != null ? result.barrelRate * 100 : null;
   const barrelColor = tierColor(barrelPct, 12, 8);
   const evColor = tierColor(result.exitVeloAvg, 92, 88);
-  const laColor = launchAngleColor(result.launchAngleAvg);
-  const xhrColor = result.xHRDelta == null ? NEUTRAL : result.xHRDelta > 0.5 ? GREEN : result.xHRDelta < -0.5 ? RED : NEUTRAL_BADGE;
+  const sweetPct = result.sweetSpotPct != null ? result.sweetSpotPct * 100 : null;
+  const sweetColor = tierColor(sweetPct, 38, 30);
+  const hardPct = result.hardHitPct != null ? result.hardHitPct * 100 : null;
+  const hardColor = tierColor(hardPct, 50, 38);
 
   // Batter
   const hrpaPct = result.regressedHRRate * 100;
