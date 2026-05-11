@@ -38,14 +38,13 @@ const STADIUM_COORDS: Record<string, { lat: number; lng: number; name: string; d
   WSN: { lat: 38.8730, lng: -77.0074, name: "Nationals Park", dome: false },
 };
 
-// MLB API team abbr → our internal abbr
-const MLB_TEAM_MAP: Record<string, string> = {
-  ARI: "ARI", ATL: "ATL", BAL: "BAL", BOS: "BOS", CHC: "CHC", CWS: "CHW", CHW: "CHW",
-  CIN: "CIN", CLE: "CLE", COL: "COL", DET: "DET", HOU: "HOU", KC: "KCR", KCR: "KCR",
-  LAA: "LAA", LAD: "LAD", MIA: "MIA", MIL: "MIL", MIN: "MIN", NYM: "NYM", NYY: "NYY",
-  OAK: "OAK", ATH: "OAK", PHI: "PHI", PIT: "PIT", SD: "SDP", SDP: "SDP", SF: "SFG",
-  SFG: "SFG", SEA: "SEA", STL: "STL", TB: "TBR", TBR: "TBR", TEX: "TEX", TOR: "TOR",
-  WSH: "WSN", WSN: "WSN",
+// MLB statsapi team_id → our internal abbr
+const MLB_TEAM_ID_MAP: Record<number, string> = {
+  109: "ARI", 144: "ATL", 110: "BAL", 111: "BOS", 112: "CHC", 145: "CHW",
+  113: "CIN", 114: "CLE", 115: "COL", 116: "DET", 117: "HOU", 118: "KCR",
+  108: "LAA", 119: "LAD", 146: "MIA", 158: "MIL", 142: "MIN", 121: "NYM",
+  147: "NYY", 133: "OAK", 143: "PHI", 134: "PIT", 135: "SDP", 137: "SFG",
+  136: "SEA", 138: "STL", 139: "TBR", 140: "TEX", 141: "TOR", 120: "WSN",
 };
 
 Deno.serve(async (req) => {
