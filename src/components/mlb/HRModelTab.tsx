@@ -447,7 +447,7 @@ export default function HRModelTab() {
             </table>
           </div>
           <div className="border-t border-border px-4 py-2.5 flex flex-wrap items-center gap-3 text-[10px] text-text3">
-            <span>Beta-Binomial MC · 50K sims · K=170 Bayesian regression · Log5 matchup · Log-odds park/weather adjustment</span>
+            <span>Beta-Binomial closed-form · K=170 Bayesian regression · Log5 matchup · Log-odds park/weather adjustment</span>
             {hasStatcast && <span className="text-primary">· Statcast active</span>}
             {hasWeather && <span className="text-emerald-400">· Weather active</span>}
           </div>
