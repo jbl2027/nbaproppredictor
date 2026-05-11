@@ -45,10 +45,10 @@ export const HR_PARK_FACTORS: Record<string, number> = {
 export interface StatcastBatterData {
   playerName: string;
   barrelRate: number;      // barrel_batted_rate (0-1 scale, e.g. 0.12 = 12%)
-  exitVeloAvg: number;     // avg exit velocity mph
-  launchAngleAvg: number;  // avg launch angle degrees
-  xHR: number | null;      // expected home runs (season total)
-  actualHR: number | null;  // actual home runs (to compute delta)
+  exitVeloAvg: number;     // exit_velocity_avg (mph)
+  sweetSpotPct: number;    // sweet_spot_percent (0-1 scale)
+  hardHitPct: number;      // hard_hit_percent (0-1 scale)
+  xwOBA: number;           // xwoba
   pa: number;              // plate appearances for context
 }
 
