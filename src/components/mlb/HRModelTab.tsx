@@ -380,10 +380,11 @@ export default function HRModelTab() {
                     <span className={sortKey === "barrel" ? "text-primary" : ""}>Barrel% {sortKey === "barrel" && "▼"}</span>
                   </th>
                   <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">EV</th>
-                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">LA</th>
-                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">xHR±</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">SwSpot%</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden lg:table-cell">HardHit%</th>
                   {/* Batter */}
                   <th className="text-right py-2.5 px-2 text-text3 hidden md:table-cell">HR/PA</th>
+                  <th className="text-right py-2.5 px-2 text-text3 hidden md:table-cell">HR</th>
                   {/* Venue */}
                   <th className="text-right py-2.5 px-2 text-text3 hidden md:table-cell cursor-pointer hover:text-foreground" onClick={() => setSortKey("park")}>
                     <span className={sortKey === "park" ? "text-primary" : ""}>Park {sortKey === "park" && "▼"}</span>
