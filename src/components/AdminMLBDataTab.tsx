@@ -98,7 +98,8 @@ export function AdminMLBDataTab() {
         uploaded_by: user.id,
       } as any);
       if (error) throw error;
-      toast.success(`Uploaded ${count} ${type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : "teams"}`);
+      const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : "teams";
+      toast.success(`Uploaded ${count} ${noun}`);
     } catch (err: any) {
       toast.error("Upload failed: " + err.message);
     }
@@ -120,7 +121,8 @@ export function AdminMLBDataTab() {
         const text = e.target?.result as string;
         const parsed = parser(text);
         const count = type === "logs" ? parsed.length : Object.keys(parsed).length;
-        setPreview(`${count} ${type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : "teams"} found`);
+        const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : "teams";
+        setPreview(`${count} ${noun} found`);
       } catch {
         setPreview("Parse error");
       }
