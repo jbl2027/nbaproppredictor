@@ -420,10 +420,10 @@ export function simulateHRProbability(params: {
     pitcherEstFBPct: pitcherInfo.estFBPct,
     barrelRate: statcast?.barrelRate ?? null,
     exitVeloAvg: statcast?.exitVeloAvg ?? null,
-    launchAngleAvg: statcast?.launchAngleAvg ?? null,
-    xHRDelta: statcast && statcast.xHR != null && statcast.actualHR != null
-      ? statcast.xHR - statcast.actualHR
-      : null,
+    sweetSpotPct: statcast?.sweetSpotPct ?? null,
+    hardHitPct: statcast?.hardHitPct ?? null,
+    xwOBA: statcast?.xwOBA ?? null,
+    seasonHR: current?.homeRuns ?? 0,
     statcastModifier: statcastMod,
     tempF: weather?.temp_f ?? null,
     humidity: weather?.humidity ?? null,
