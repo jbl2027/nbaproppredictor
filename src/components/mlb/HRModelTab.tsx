@@ -501,14 +501,15 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
           {result.exitVeloAvg ? colored(result.exitVeloAvg.toFixed(1), evColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
         <Cell className="hidden lg:table-cell">
-          {result.launchAngleAvg ? colored(result.launchAngleAvg.toFixed(1) + "°", laColor) : <span className={NEUTRAL}>—</span>}
+          {sweetPct != null ? colored(sweetPct.toFixed(1) + "%", sweetColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
         <Cell className="hidden lg:table-cell">
-          {result.xHRDelta != null ? colored((result.xHRDelta > 0 ? "+" : "") + result.xHRDelta.toFixed(1), xhrColor) : <span className={NEUTRAL}>—</span>}
+          {hardPct != null ? colored(hardPct.toFixed(1) + "%", hardColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
 
         {/* Batter */}
         <Cell className="hidden md:table-cell">{colored(hrpaPct.toFixed(2) + "%", hrpaColor)}</Cell>
+        <Cell className="hidden md:table-cell"><span className="text-foreground">{result.seasonHR}</span></Cell>
 
         {/* Venue */}
         <Cell className="hidden md:table-cell">{colored(String(result.parkFactor), parkColor)}</Cell>
