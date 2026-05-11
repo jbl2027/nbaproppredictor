@@ -73,10 +73,10 @@ Deno.serve(async (req) => {
 
     const homeTeams = new Set<string>();
     for (const g of games) {
-      const abbr = g?.teams?.home?.team?.abbreviation;
-      if (abbr) {
-        const mapped = MLB_TEAM_MAP[abbr] || abbr;
-        if (STADIUM_COORDS[mapped]) homeTeams.add(mapped);
+      const id = g?.teams?.home?.team?.id;
+      if (id != null) {
+        const mapped = MLB_TEAM_ID_MAP[id];
+        if (mapped && STADIUM_COORDS[mapped]) homeTeams.add(mapped);
       }
     }
 
