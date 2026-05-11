@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.save-referral]
 verify_jwt = false
+
+[functions.fetch-mlb-weather]
+verify_jwt = false
