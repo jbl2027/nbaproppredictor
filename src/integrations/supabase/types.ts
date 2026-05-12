@@ -461,18 +461,21 @@ export type Database = {
           data: Json
           id: string
           uploaded_by: string | null
+          validated: boolean
         }
         Insert: {
           created_at?: string
           data: Json
           id?: string
           uploaded_by?: string | null
+          validated?: boolean
         }
         Update: {
           created_at?: string
           data?: Json
           id?: string
           uploaded_by?: string | null
+          validated?: boolean
         }
         Relationships: []
       }

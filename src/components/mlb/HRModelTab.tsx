@@ -11,32 +11,6 @@ import { simulateHRProbability, type HRSimulationResult, type StatcastLookup, ty
 import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
 import { Info, ChevronDown, ChevronUp, Zap, BarChart3 } from "lucide-react";
 
-function getValidStatcastUpload(rows: Array<{ data: unknown }> | null | undefined): StatcastLookup | null {
-  for (const row of rows || []) {
-    const lookup = row.data as StatcastLookup | null;
-    if (!lookup || typeof lookup !== "object") continue;
-
-    const players = Object.values(lookup);
-    const validPlayers = players.filter((p: any) =>
-      typeof p?.exitVeloAvg === "number" &&
-      p.exitVeloAvg >= 80 &&
-      p.exitVeloAvg <= 110 &&
-      typeof p?.sweetSpotPct === "number" &&
-      p.sweetSpotPct > 0 &&
-      p.sweetSpotPct <= 1 &&
-      typeof p?.hardHitPct === "number" &&
-      p.hardHitPct > 0 &&
-      p.hardHitPct <= 1 &&
-      typeof p?.barrelRate === "number" &&
-      p.barrelRate >= 0 &&
-      p.barrelRate <= 0.35
-    );
-
-    if (validPlayers.length >= Math.max(5, players.length * 0.25)) return lookup;
-  }
-  return null;
-}
-
 function useStatcastData() {
   return useQuery({
     queryKey: ["mlb-statcast-data"],
@@ -44,17 +18,15 @@ function useStatcastData() {
       const { data, error } = await (supabase as any)
         .from("mlb_statcast_data")
         .select("data")
+        .eq("validated", true)
         .order("created_at", { ascending: false })
-        .limit(10);
+        .limit(1);
       if (error) {
         console.warn("Statcast table empty/missing — running without Statcast data");
         return null;
       }
-      const validUpload = getValidStatcastUpload(data as Array<{ data: unknown }>);
-      if (!validUpload && data?.length) {
-        console.warn("Latest Statcast uploads look shifted/legacy. Re-upload the Baseball Savant CSV so EV, SwSpot%, and HardHit% are stored correctly.");
-      }
-      return validUpload;
+      if (!data?.length) return null;
+      return (data[0].data as StatcastLookup) || null;
     },
     staleTime: 10 * 60 * 1000,
     retry: false,
@@ -244,7 +216,10 @@ export default function HRModelTab() {
   const [minProb, setMinProb] = useState<string>("");
   const [confFilter, setConfFilter] = useState<string>("");
 
-  const isLoading = bdLoading || glLoading || luLoading || propsLoading || scLoading;
+  // Core: need batters + props to compute anything
+  const coreLoading = bdLoading || propsLoading;
+  // Enhancement data loads in background
+  const enhancementLoading = glLoading || luLoading || scLoading;
 
   const results: HRSimulationResult[] = useMemo(() => {
     if (!batterData || !propsData?.batterProps?.length) return [];
@@ -346,7 +321,7 @@ export default function HRModelTab() {
     return r;
   }, [results, sortKey, minProb, confFilter]);
 
-  if (isLoading) {
+  if (coreLoading) {
     return (
       <div className="text-center text-text3 py-20">
         <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin mx-auto mb-2.5" />
@@ -392,6 +367,13 @@ export default function HRModelTab() {
           <div className="text-xs text-yellow-300/80">
             <span className="font-semibold">Statcast data not loaded.</span> Upload a Baseball Savant CSV in Admin → MLB Data to enable barrel rate adjustments.
           </div>
+        </div>
+      )}
+
+      {enhancementLoading && (
+        <div className="flex items-center gap-2 text-[11px] text-text3 px-1">
+          <div className="w-3 h-3 border-2 border-border border-t-primary rounded-full animate-spin" />
+          Loading lineup & Statcast enhancements...
         </div>
       )}
 

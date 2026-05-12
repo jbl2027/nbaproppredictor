@@ -432,9 +432,12 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     return Array.from(seen.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [rows]);
 
-  const isLoading = pdLoading || tbLoading || glLoading || propsLoading || lineupLoading || bdLoading;
+  // Core data required to show anything: props + at least one player dataset
+  const coreLoading = propsLoading || (pdLoading && bdLoading);
+  // Secondary data that enhances but isn't required
+  const secondaryLoading = tbLoading || glLoading || lineupLoading;
 
-  if (isLoading) {
+  if (coreLoading) {
     return (
       <div className="text-center text-text3 py-20">
         <div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin mx-auto mb-2.5" />
@@ -572,6 +575,13 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
         <div className="bg-card border border-border rounded-2xl p-10 text-center mb-5">
           <p className="text-text2 mb-2">No upcoming games with prop lines available</p>
           <p className="text-text3 text-sm">Lines refresh several times daily.</p>
+        </div>
+      )}
+
+      {secondaryLoading && (
+        <div className="flex items-center gap-2 text-[11px] text-text3 mb-2 px-1">
+          <div className="w-3 h-3 border-2 border-border border-t-primary rounded-full animate-spin" />
+          Enriching with lineup & matchup data...
         </div>
       )}
 

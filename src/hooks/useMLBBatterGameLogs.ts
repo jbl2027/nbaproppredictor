@@ -33,5 +33,6 @@ export function useMLBBatterGameLogs() {
       return (data?.[0]?.data as BatterGameLog[]) || [];
     },
     staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 }

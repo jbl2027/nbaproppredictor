@@ -15,6 +15,7 @@ export function useMLBPitcherData() {
       return (data?.[0]?.data as MLBPitcherData) || null;
     },
     staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 }
 
@@ -47,6 +48,7 @@ export function useMLBTeamBatting() {
       return raw ? parseTeamRates(raw) : null;
     },
     staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 }
 
@@ -76,5 +78,6 @@ export function useMLBGameLogs() {
       return raw ? normalizeGameLogs(raw) : null;
     },
     staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 }
