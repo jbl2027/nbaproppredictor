@@ -124,7 +124,7 @@ export function AdminMLBDataTab() {
         const text = e.target?.result as string;
         const parsed = parser(text);
         const count = type === "logs" ? parsed.length : Object.keys(parsed).length;
-        const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : "teams";
+        const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : type === "pstatcast" ? "pitcher Statcast rows" : "teams";
         setPreview(`${count} ${noun} found`);
       } catch {
         setPreview("Parse error");
