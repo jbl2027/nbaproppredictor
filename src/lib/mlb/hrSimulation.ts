@@ -296,7 +296,7 @@ export function simulateHRProbability(params: {
   }
 
   // 5. Pitcher matchup via Log5
-  const pitcherInfo = getPitcherHRRate(gameLogs, oppPitcherName || "");
+  const pitcherInfo = getPitcherHRRate(gameLogs, oppPitcherName || "", pitcherStatcast || null);
   let matchupRate = adjustedRate;
   if (pitcherInfo.hrPerBF != null && pitcherInfo.hrPerBF > 0) {
     // Regress pitcher HR rate too (small samples are noisy per research Tier 7)
