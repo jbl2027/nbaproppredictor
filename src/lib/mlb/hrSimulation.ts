@@ -143,12 +143,33 @@ function regressHRRate(observedRate: number, observedPA: number, priorRate: numb
 
 // ── Pitcher HR/BF Rate from Game Logs ──
 
-function getPitcherHRRate(gameLogs: GameLog[] | null, pitcherName: string): {
+function getPitcherHRRate(
+  gameLogs: GameLog[] | null,
+  pitcherName: string,
+  pitcherStatcast: PitcherStatcastLookup | null = null,
+): {
   hrPerBF: number | null;
   estFBPct: number | null;
   totalBF: number;
+  source: "statcast" | "gamelogs" | "none";
 } {
-  if (!gameLogs) return { hrPerBF: null, estFBPct: null, totalBF: 0 };
+  // Prefer admin-uploaded pitcher Statcast CSV when available (real FB%, HR, BF)
+  if (pitcherStatcast && pitcherName) {
+    const targetLower = pitcherName.toLowerCase();
+    const lastName = pitcherName.split(" ").pop()?.toLowerCase() || "";
+    const keys = Object.keys(pitcherStatcast);
+    let match = keys.find(k => k.toLowerCase() === targetLower);
+    if (!match && lastName.length > 2) {
+      const candidates = keys.filter(k => k.split(" ").pop()?.toLowerCase() === lastName);
+      if (candidates.length === 1) match = candidates[0];
+    }
+    if (match) {
+      const p = pitcherStatcast[match];
+      return { hrPerBF: p.hrPerBF, estFBPct: p.fbPct, totalBF: p.bf, source: "statcast" };
+    }
+  }
+
+  if (!gameLogs) return { hrPerBF: null, estFBPct: null, totalBF: 0, source: "none" };
 
   const targetLower = pitcherName.toLowerCase();
   const lastName = pitcherName.split(" ").pop()?.toLowerCase() || "";
@@ -163,26 +184,24 @@ function getPitcherHRRate(gameLogs: GameLog[] | null, pitcherName: string): {
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 15);
 
-  if (starts.length < 3) return { hrPerBF: null, estFBPct: null, totalBF: 0 };
+  if (starts.length < 3) return { hrPerBF: null, estFBPct: null, totalBF: 0, source: "none" };
 
   const totalBF = starts.reduce((a, g) => a + g.bf, 0);
   const totalHR = starts.reduce((a, g) => a + g.hr, 0);
   const totalK = starts.reduce((a, g) => a + g.so, 0);
   const totalBB = starts.reduce((a, g) => a + g.bb, 0);
-  const totalHits = starts.reduce((a, g) => a + g.hits, 0);
 
   const hrPerBF = totalBF > 0 ? totalHR / totalBF : null;
 
-  // Estimate FB% from game logs using research proxy:
-  // BIP = BF - K - BB, Est.FB = HR / 0.12, FB% = Est.FB / BIP
+  // Estimate FB% from game logs (proxy) when no real Statcast value uploaded
   let estFBPct: number | null = null;
   const bip = totalBF - totalK - totalBB;
   if (bip > 0 && totalHR > 0) {
     const estFB = totalHR / LEAGUE_AVG_HR_PER_FB;
-    estFBPct = Math.min(estFB / bip, 0.65); // cap at 65%
+    estFBPct = Math.min(estFB / bip, 0.65);
   }
 
-  return { hrPerBF, estFBPct, totalBF };
+  return { hrPerBF, estFBPct, totalBF, source: "gamelogs" };
 }
 
 // ── Statcast Barrel Rate Modifier ──
