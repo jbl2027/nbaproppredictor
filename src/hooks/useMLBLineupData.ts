@@ -50,5 +50,6 @@ export function useMLBLineupData() {
       return (data?.[0]?.data as MLBLineupDataMap) || null;
     },
     staleTime: 3 * 60 * 1000,
+    retry: 1,
   });
 }

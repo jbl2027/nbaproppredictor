@@ -96,11 +96,40 @@ export function AdminMLBDataTab() {
       const count = type === "logs" ? parsed.length : Object.keys(parsed).length;
       if (count === 0) throw new Error("No data parsed from CSV");
 
-      const { error } = await supabase.from(table as any).insert({
-        data: parsed as any,
-        uploaded_by: user.id,
-      } as any);
-      if (error) throw error;
+      if (type === "statcast") {
+        // Validate at upload time so the read path can skip validation
+        const players = Object.values(parsed);
+        const validPlayers = players.filter((p: any) =>
+          typeof p?.exitVeloAvg === "number" &&
+          p.exitVeloAvg >= 80 &&
+          p.exitVeloAvg <= 110 &&
+          typeof p?.sweetSpotPct === "number" &&
+          p.sweetSpotPct > 0 &&
+          p.sweetSpotPct <= 1 &&
+          typeof p?.hardHitPct === "number" &&
+          p.hardHitPct > 0 &&
+          p.hardHitPct <= 1 &&
+          typeof p?.barrelRate === "number" &&
+          p.barrelRate >= 0 &&
+          p.barrelRate <= 0.35
+        );
+        const isValid = validPlayers.length >= Math.max(5, players.length * 0.25);
+        if (!isValid) {
+          throw new Error("Statcast CSV columns look shifted — EV, SwSpot%, HardHit%, and Barrel% values are out of expected ranges. Re-export from Baseball Savant.");
+        }
+        const { error } = await supabase.from(table as any).insert({
+          data: parsed as any,
+          uploaded_by: user.id,
+          validated: true,
+        } as any);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from(table as any).insert({
+          data: parsed as any,
+          uploaded_by: user.id,
+        } as any);
+        if (error) throw error;
+      }
       const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : type === "pstatcast" ? "pitcher Statcast rows" : "teams";
       toast.success(`Uploaded ${count} ${noun}`);
     } catch (err: any) {

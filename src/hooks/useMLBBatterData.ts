@@ -15,5 +15,6 @@ export function useMLBBatterData() {
       return (data?.[0]?.data as MLBBatterData) || null;
     },
     staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 }
