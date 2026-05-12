@@ -61,6 +61,23 @@ function useStatcastData() {
   });
 }
 
+function usePitcherStatcastData() {
+  return useQuery({
+    queryKey: ["mlb-pitcher-statcast"],
+    queryFn: async (): Promise<PitcherStatcastLookup | null> => {
+      const { data, error } = await (supabase as any)
+        .from("mlb_pitcher_statcast")
+        .select("data")
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error || !data?.length) return null;
+      return (data[0].data as PitcherStatcastLookup) || null;
+    },
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
+}
+
 function normalizeOddsTeamToAbbr(name: string): string {
   if (TEAM_ALIASES[name]) return TEAM_ALIASES[name];
   return normalizeTeam(name);
