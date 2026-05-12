@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { parsePitcherCSV, parseTeamBattingCSV, parseGameLogsCSV } from "@/lib/mlb/csvParser";
-import { parseStatcastCSV } from "@/lib/mlb/hrSimulation";
+import { parseStatcastCSV, parsePitcherStatcastCSV } from "@/lib/mlb/hrSimulation";
 
 export function AdminMLBDataTab() {
   const { user } = useAuth();
