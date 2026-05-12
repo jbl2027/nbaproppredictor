@@ -317,6 +317,36 @@ export function AdminMLBDataTab() {
           {uploading === "statcast" ? "Uploading..." : "Upload Statcast Data"}
         </button>
       </div>
+
+      {/* Pitcher Statcast (real FB%, HR, BF) */}
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Pitcher Statcast</span> — pitcher_statcast.csv
+          <span className="text-text3 text-xs ml-2">(name, fb_pct, hr, bf — HR/BF computed automatically)</span>
+        </p>
+        <div
+          onClick={() => pStatcastRef.current?.click()}
+          className="border-2 border-dashed border-border2 rounded-xl p-5 text-center cursor-pointer hover:border-primary/50 transition-colors"
+        >
+          <input ref={pStatcastRef} type="file" accept=".csv" className="hidden"
+            onChange={(e) => handleFileSelect(e.target.files?.[0], parsePitcherStatcastCSV, setPStatcastFile, setPStatcastPreview, "pstatcast")} />
+          {pStatcastFile ? (
+            <div>
+              <div className="text-foreground font-medium text-sm">{pStatcastFile}</div>
+              {pStatcastPreview && <div className="text-text3 text-xs mt-1">{pStatcastPreview}</div>}
+            </div>
+          ) : (
+            <div className="text-text3 text-sm">Click to select pitcher Statcast CSV</div>
+          )}
+        </div>
+        <button
+          onClick={() => handleUpload("pstatcast", pStatcastRef as any, parsePitcherStatcastCSV, "mlb_pitcher_statcast")}
+          disabled={!pStatcastFile || uploading === "pstatcast"}
+          className="w-full mt-2 py-2.5 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {uploading === "pstatcast" ? "Uploading..." : "Upload Pitcher Statcast"}
+        </button>
+      </div>
     </div>
   );
 }
