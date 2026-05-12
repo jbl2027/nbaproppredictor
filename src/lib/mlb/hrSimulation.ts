@@ -553,7 +553,10 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
   const lines = csvText.trim().split("\n");
   if (lines.length < 2) return {};
 
-  const header = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/["%]/g, ""));
+  // Strip BOM + quotes + % from header cells, normalize whitespace
+  const header = parseCSVLine(lines[0]).map(h =>
+    h.replace(/^\uFEFF/, "").trim().toLowerCase().replace(/["%]/g, "")
+  );
   const findCol = (...names: string[]): number => {
     for (const n of names) {
       const idx = header.indexOf(n);
@@ -565,12 +568,15 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
   const nameCol = findCol("last_name, first_name", "player_name", "name", "player", "pitcher");
   const firstNameCol = findCol("first_name");
   const lastNameOnlyCol = nameCol < 0 ? findCol("last_name") : -1;
-  const fbCol = findCol("fb_pct", "fb", "fly_ball_pct", "flyball_pct", "fbpct", "fb_percent");
-  const hrCol = findCol("hr", "home_runs", "homeruns");
-  const bfCol = findCol("bf", "tbf", "batters_faced");
+  const fbCol = findCol("flyballs_percent", "fly_ball_pct", "flyball_pct", "fb_pct", "fbpct", "fb_percent", "fb");
+  const hrCol = findCol("home_run", "hr", "home_runs", "homeruns");
+  // Baseball Savant pitcher CSVs use "pa" (= batters faced for pitchers); accept bf/tbf too
+  const bfCol = findCol("bf", "tbf", "batters_faced", "pa", "plate_appearances");
 
   if ((nameCol < 0 && lastNameOnlyCol < 0) || hrCol < 0 || bfCol < 0 || fbCol < 0) {
-    throw new Error("Pitcher Statcast CSV must include name, fb_pct, hr, and bf columns.");
+    throw new Error(
+      `Pitcher Statcast CSV must include name, fly-ball %, HR, and BF/PA columns. Found headers: ${header.join(", ")}`
+    );
   }
 
   const lookup: PitcherStatcastLookup = {};
