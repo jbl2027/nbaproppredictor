@@ -101,7 +101,7 @@ export function AdminMLBDataTab() {
         uploaded_by: user.id,
       } as any);
       if (error) throw error;
-      const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : "teams";
+      const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : type === "pstatcast" ? "pitcher Statcast rows" : "teams";
       toast.success(`Uploaded ${count} ${noun}`);
     } catch (err: any) {
       toast.error("Upload failed: " + err.message);
