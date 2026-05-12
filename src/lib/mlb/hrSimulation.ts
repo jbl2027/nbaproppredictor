@@ -53,6 +53,16 @@ export interface StatcastBatterData {
 
 export type StatcastLookup = Record<string, StatcastBatterData>;
 
+// ── Pitcher Statcast (admin-uploaded CSV with real FB%, HR, BF) ──
+export interface PitcherStatcastData {
+  pitcherName: string;
+  fbPct: number;     // fly-ball %, 0-1 scale
+  hr: number;        // home runs allowed
+  bf: number;        // batters faced
+  hrPerBF: number;   // = hr / bf
+}
+export type PitcherStatcastLookup = Record<string, PitcherStatcastData>;
+
 // ── HR Simulation Result ──
 
 export interface HRSimulationResult {
