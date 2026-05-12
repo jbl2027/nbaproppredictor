@@ -82,7 +82,7 @@ export function AdminMLBDataTab() {
   };
 
   const handleUpload = async (
-    type: "pitcher" | "batting" | "logs" | "statcast",
+    type: "pitcher" | "batting" | "logs" | "statcast" | "pstatcast",
     ref: React.RefObject<HTMLInputElement>,
     parser: (text: string) => any,
     table: string,
