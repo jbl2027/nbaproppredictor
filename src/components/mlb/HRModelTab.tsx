@@ -7,7 +7,7 @@ import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBWeather } from "@/hooks/useMLBWeather";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { simulateHRProbability, type HRSimulationResult, type StatcastLookup } from "@/lib/mlb/hrSimulation";
+import { simulateHRProbability, type HRSimulationResult, type StatcastLookup, type PitcherStatcastLookup } from "@/lib/mlb/hrSimulation";
 import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
 import { Info, ChevronDown, ChevronUp, Zap, BarChart3 } from "lucide-react";
 
@@ -55,6 +55,23 @@ function useStatcastData() {
         console.warn("Latest Statcast uploads look shifted/legacy. Re-upload the Baseball Savant CSV so EV, SwSpot%, and HardHit% are stored correctly.");
       }
       return validUpload;
+    },
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
+}
+
+function usePitcherStatcastData() {
+  return useQuery({
+    queryKey: ["mlb-pitcher-statcast"],
+    queryFn: async (): Promise<PitcherStatcastLookup | null> => {
+      const { data, error } = await (supabase as any)
+        .from("mlb_pitcher_statcast")
+        .select("data")
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error || !data?.length) return null;
+      return (data[0].data as PitcherStatcastLookup) || null;
     },
     staleTime: 10 * 60 * 1000,
     retry: false,
@@ -219,6 +236,7 @@ export default function HRModelTab() {
   const { data: lineupData, isLoading: luLoading } = useMLBLineupData();
   const { data: propsData, isLoading: propsLoading } = useMLBDailyProps();
   const { data: statcastData, isLoading: scLoading } = useStatcastData();
+  const { data: pitcherStatcast } = usePitcherStatcastData();
   const { data: weatherData } = useMLBWeather();
 
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
@@ -303,6 +321,7 @@ export default function HRModelTab() {
           parkTeam,
           gameLogs: gameLogs || null,
           statcastData: statcastData || null,
+          pitcherStatcast: pitcherStatcast || null,
           weather,
         });
         output.push(result);
@@ -311,7 +330,7 @@ export default function HRModelTab() {
       }
     }
     return output;
-  }, [batterData, propsData, lineupData, gameLogs, statcastData, weatherData]);
+  }, [batterData, propsData, lineupData, gameLogs, statcastData, pitcherStatcast, weatherData]);
 
   const filteredResults = useMemo(() => {
     let r = [...results];

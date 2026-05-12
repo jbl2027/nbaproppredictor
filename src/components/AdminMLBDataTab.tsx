@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { parsePitcherCSV, parseTeamBattingCSV, parseGameLogsCSV } from "@/lib/mlb/csvParser";
-import { parseStatcastCSV } from "@/lib/mlb/hrSimulation";
+import { parseStatcastCSV, parsePitcherStatcastCSV } from "@/lib/mlb/hrSimulation";
 
 export function AdminMLBDataTab() {
   const { user } = useAuth();
@@ -11,15 +11,18 @@ export function AdminMLBDataTab() {
   const battingRef = useRef<HTMLInputElement>(null);
   const logsRef = useRef<HTMLInputElement>(null);
   const statcastRef = useRef<HTMLInputElement>(null);
+  const pStatcastRef = useRef<HTMLInputElement>(null);
 
   const [pitcherFile, setPitcherFile] = useState("");
   const [battingFile, setBattingFile] = useState("");
   const [logsFile, setLogsFile] = useState("");
   const [statcastFile, setStatcastFile] = useState("");
+  const [pStatcastFile, setPStatcastFile] = useState("");
   const [pitcherPreview, setPitcherPreview] = useState<string | null>(null);
   const [battingPreview, setBattingPreview] = useState<string | null>(null);
   const [logsPreview, setLogsPreview] = useState<string | null>(null);
   const [statcastPreview, setStatcastPreview] = useState<string | null>(null);
+  const [pStatcastPreview, setPStatcastPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [autoFetching, setAutoFetching] = useState(false);
   const [fetchingBatters, setFetchingBatters] = useState(false);
@@ -79,7 +82,7 @@ export function AdminMLBDataTab() {
   };
 
   const handleUpload = async (
-    type: "pitcher" | "batting" | "logs" | "statcast",
+    type: "pitcher" | "batting" | "logs" | "statcast" | "pstatcast",
     ref: React.RefObject<HTMLInputElement>,
     parser: (text: string) => any,
     table: string,
@@ -98,7 +101,7 @@ export function AdminMLBDataTab() {
         uploaded_by: user.id,
       } as any);
       if (error) throw error;
-      const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : "teams";
+      const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : type === "pstatcast" ? "pitcher Statcast rows" : "teams";
       toast.success(`Uploaded ${count} ${noun}`);
     } catch (err: any) {
       toast.error("Upload failed: " + err.message);
@@ -121,7 +124,7 @@ export function AdminMLBDataTab() {
         const text = e.target?.result as string;
         const parsed = parser(text);
         const count = type === "logs" ? parsed.length : Object.keys(parsed).length;
-        const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : "teams";
+        const noun = type === "logs" ? "game logs" : type === "pitcher" ? "pitchers" : type === "statcast" ? "Statcast players" : type === "pstatcast" ? "pitcher Statcast rows" : "teams";
         setPreview(`${count} ${noun} found`);
       } catch {
         setPreview("Parse error");
@@ -312,6 +315,36 @@ export function AdminMLBDataTab() {
           className="w-full mt-2 py-2.5 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {uploading === "statcast" ? "Uploading..." : "Upload Statcast Data"}
+        </button>
+      </div>
+
+      {/* Pitcher Statcast (real FB%, HR, BF) */}
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Pitcher Statcast</span> — pitcher_statcast.csv
+          <span className="text-text3 text-xs ml-2">(name, fb_pct, hr, bf — HR/BF computed automatically)</span>
+        </p>
+        <div
+          onClick={() => pStatcastRef.current?.click()}
+          className="border-2 border-dashed border-border2 rounded-xl p-5 text-center cursor-pointer hover:border-primary/50 transition-colors"
+        >
+          <input ref={pStatcastRef} type="file" accept=".csv" className="hidden"
+            onChange={(e) => handleFileSelect(e.target.files?.[0], parsePitcherStatcastCSV, setPStatcastFile, setPStatcastPreview, "pstatcast")} />
+          {pStatcastFile ? (
+            <div>
+              <div className="text-foreground font-medium text-sm">{pStatcastFile}</div>
+              {pStatcastPreview && <div className="text-text3 text-xs mt-1">{pStatcastPreview}</div>}
+            </div>
+          ) : (
+            <div className="text-text3 text-sm">Click to select pitcher Statcast CSV</div>
+          )}
+        </div>
+        <button
+          onClick={() => handleUpload("pstatcast", pStatcastRef as any, parsePitcherStatcastCSV, "mlb_pitcher_statcast")}
+          disabled={!pStatcastFile || uploading === "pstatcast"}
+          className="w-full mt-2 py-2.5 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {uploading === "pstatcast" ? "Uploading..." : "Upload Pitcher Statcast"}
         </button>
       </div>
     </div>
