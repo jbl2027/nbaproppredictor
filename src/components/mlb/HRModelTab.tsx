@@ -321,6 +321,7 @@ export default function HRModelTab() {
           parkTeam,
           gameLogs: gameLogs || null,
           statcastData: statcastData || null,
+          pitcherStatcast: pitcherStatcast || null,
           weather,
         });
         output.push(result);
@@ -329,7 +330,7 @@ export default function HRModelTab() {
       }
     }
     return output;
-  }, [batterData, propsData, lineupData, gameLogs, statcastData, weatherData]);
+  }, [batterData, propsData, lineupData, gameLogs, statcastData, pitcherStatcast, weatherData]);
 
   const filteredResults = useMemo(() => {
     let r = [...results];
