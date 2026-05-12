@@ -7,7 +7,7 @@ import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBWeather } from "@/hooks/useMLBWeather";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { simulateHRProbability, type HRSimulationResult, type StatcastLookup } from "@/lib/mlb/hrSimulation";
+import { simulateHRProbability, type HRSimulationResult, type StatcastLookup, type PitcherStatcastLookup } from "@/lib/mlb/hrSimulation";
 import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
 import { Info, ChevronDown, ChevronUp, Zap, BarChart3 } from "lucide-react";
 
