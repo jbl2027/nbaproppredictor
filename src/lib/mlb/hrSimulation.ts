@@ -545,3 +545,73 @@ function parseCSVLine(line: string): string[] {
   result.push(current);
   return result;
 }
+
+// ── Pitcher Statcast CSV Parser ──
+// Expects columns: name (or player_name / last_name, first_name), fb_pct (or fb%, fly_ball_pct),
+// hr (or home_runs), bf (or batters_faced / tbf). HR/BF is computed from hr / bf.
+export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup {
+  const lines = csvText.trim().split("\n");
+  if (lines.length < 2) return {};
+
+  const header = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/["%]/g, ""));
+  const findCol = (...names: string[]): number => {
+    for (const n of names) {
+      const idx = header.indexOf(n);
+      if (idx >= 0) return idx;
+    }
+    return -1;
+  };
+
+  const nameCol = findCol("last_name, first_name", "player_name", "name", "player", "pitcher");
+  const firstNameCol = findCol("first_name");
+  const lastNameOnlyCol = nameCol < 0 ? findCol("last_name") : -1;
+  const fbCol = findCol("fb_pct", "fb", "fly_ball_pct", "flyball_pct", "fbpct", "fb_percent");
+  const hrCol = findCol("hr", "home_runs", "homeruns");
+  const bfCol = findCol("bf", "tbf", "batters_faced");
+
+  if ((nameCol < 0 && lastNameOnlyCol < 0) || hrCol < 0 || bfCol < 0 || fbCol < 0) {
+    throw new Error("Pitcher Statcast CSV must include name, fb_pct, hr, and bf columns.");
+  }
+
+  const lookup: PitcherStatcastLookup = {};
+  for (let i = 1; i < lines.length; i++) {
+    const cols = parseCSVLine(lines[i]);
+    if (cols.length < 3) continue;
+
+    let pitcherName = "";
+    if (nameCol >= 0) {
+      const raw = cols[nameCol]?.trim().replace(/"/g, "") || "";
+      if (raw.includes(",")) {
+        const [last, first] = raw.split(",").map(s => s.trim());
+        pitcherName = `${first} ${last}`;
+      } else {
+        pitcherName = raw;
+      }
+    } else if (lastNameOnlyCol >= 0) {
+      const last = cols[lastNameOnlyCol]?.trim().replace(/"/g, "") || "";
+      const first = firstNameCol >= 0 ? (cols[firstNameCol]?.trim().replace(/"/g, "") || "") : "";
+      pitcherName = `${first} ${last}`.trim();
+    }
+    if (!pitcherName) continue;
+
+    const num = (idx: number): number => {
+      const v = parseFloat(cols[idx]?.replace(/[%"]/g, "").trim() || "");
+      return isNaN(v) ? 0 : v;
+    };
+
+    let fbPct = num(fbCol);
+    if (fbPct > 1) fbPct = fbPct / 100; // handle 0-100 format
+    const hr = num(hrCol);
+    const bf = num(bfCol);
+    if (bf <= 0) continue;
+
+    lookup[pitcherName] = {
+      pitcherName,
+      fbPct,
+      hr,
+      bf,
+      hrPerBF: hr / bf,
+    };
+  }
+  return lookup;
+}
