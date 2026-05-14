@@ -88,13 +88,18 @@ export default function NCAAB() {
 
   return (
     <>
+      <Seo
+        title="NCAAB Predictor — March Madness Bracket Simulator"
+        description="College basketball game simulations, conference tournament tools, and a full March Madness bracket simulator powered by adjusted efficiency and Four Factors."
+        path="/ncaab"
+      />
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
 
       <div className="max-w-[1100px] mx-auto px-5 py-8 relative z-[1]">
         <header className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <img src={logo} alt="Logo" className="h-9 w-9 rounded-lg" />
+            <img src={logo} alt="Prop Predictor logo" className="h-9 w-9 rounded-lg" />
             <div>
               <h1 className="font-serif text-xl gradient-title leading-tight">NCAAB Predictor</h1>
               <p className="text-[11px] text-muted-foreground">March Madness Simulator</p>
