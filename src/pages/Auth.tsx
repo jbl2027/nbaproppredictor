@@ -129,8 +129,9 @@ export default function Auth() {
           <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-7 space-y-4">
             {mode === "reset" ? (
               <div>
-                <label className="block text-xs font-medium text-text2 mb-1.5">New Password</label>
+                <label htmlFor="auth-new-password" className="block text-xs font-medium text-text2 mb-1.5">New Password</label>
                 <input
+                  id="auth-new-password"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
