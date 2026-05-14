@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import BestBetsContent from "@/components/nba/BestBetsContent";
 import PredictorContent from "@/components/nba/PredictorContent";
+import { Seo } from "@/components/Seo";
 
 const NBA = () => {
   const [searchParams] = useSearchParams();
