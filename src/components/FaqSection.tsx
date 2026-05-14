@@ -5,19 +5,17 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { renderToStaticMarkup } from "react-dom/server";
-import { isValidElement, type ReactNode } from "react";
+import { isValidElement, Children, type ReactNode } from "react";
 
-function answerToText(a: ReactNode): string {
-  if (typeof a === "string") return a;
-  if (isValidElement(a) || Array.isArray(a)) {
-    try {
-      return renderToStaticMarkup(<>{a}</>).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    } catch {
-      return "";
-    }
+function answerToText(node: ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(answerToText).join(" ");
+  if (isValidElement(node)) {
+    const children = (node.props as { children?: ReactNode })?.children;
+    return Children.toArray(children).map(answerToText).join(" ");
   }
-  return String(a ?? "");
+  return "";
 }
 
 const faqs = [
