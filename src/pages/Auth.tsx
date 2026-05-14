@@ -174,8 +174,9 @@ export default function Auth() {
             {mode === "signup" && (
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-text2 mb-1.5">How did you hear about us? <span className="text-text3 font-normal">(optional)</span></label>
+                  <label htmlFor="auth-referral" className="block text-xs font-medium text-text2 mb-1.5">How did you hear about us? <span className="text-text3 font-normal">(optional)</span></label>
                   <select
+                    id="auth-referral"
                     value={referralSource}
                     onChange={(e) => setReferralSource(e.target.value)}
                     className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground text-sm outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 appearance-none cursor-pointer"
