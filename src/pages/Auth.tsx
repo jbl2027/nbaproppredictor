@@ -156,8 +156,9 @@ export default function Auth() {
 
                 {mode !== "forgot" && (
                   <div>
-                    <label className="block text-xs font-medium text-text2 mb-1.5">Password</label>
+                    <label htmlFor="auth-password" className="block text-xs font-medium text-text2 mb-1.5">Password</label>
                     <input
+                      id="auth-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
