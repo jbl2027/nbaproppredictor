@@ -104,13 +104,19 @@ export default function Auth() {
 
   return (
     <>
+      <Seo
+        title={`${title} — Prop Predictor`}
+        description="Sign in or create a Prop Predictor account to access NBA, MLB, and NCAAB player prop projections, Best Bets, and EV tools."
+        path="/auth"
+        noindex
+      />
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
 
       <div className="min-h-screen flex items-center justify-center px-5 relative z-[1]">
         <div className="w-full max-w-md">
           <div className="flex items-center justify-center gap-3 mb-8">
-            <img src={logo} alt="Logo" className="w-11 h-11 rounded-lg" />
+            <img src={logo} alt="Prop Predictor logo" className="w-11 h-11 rounded-lg" />
             <h1 className="font-serif text-4xl gradient-title">{title}</h1>
           </div>
 
