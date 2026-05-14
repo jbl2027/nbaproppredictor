@@ -11,6 +11,20 @@ import logo from "@/assets/logo.png";
 import { Instagram } from "lucide-react";
 import { CreatorProgramModal } from "@/components/CreatorProgramModal";
 import { useState } from "react";
+import { Seo } from "@/components/Seo";
+
+const PRICING_JSONLD = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "Prop Predictor Subscription",
+  "description": "Subscription plans for AI-powered NBA, MLB, and NCAAB player prop projections.",
+  "brand": { "@type": "Brand", "name": "Prop Predictor" },
+  "offers": [
+    { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD", "url": "https://theproppredictor.com/pricing" },
+    { "@type": "Offer", "name": "Pro", "price": "9.99", "priceCurrency": "USD", "url": "https://theproppredictor.com/pricing" },
+    { "@type": "Offer", "name": "Premium", "price": "19.99", "priceCurrency": "USD", "url": "https://theproppredictor.com/pricing" }
+  ]
+};
 
 export default function Pricing() {
   const { tier, loading } = useSubscription();
