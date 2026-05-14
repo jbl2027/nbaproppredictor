@@ -90,9 +90,11 @@ const NBA = () => {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="best-bets">
+            <h2 className="sr-only">NBA Best Bets</h2>
             <BestBetsContent />
           </TabsContent>
           <TabsContent value="predictor">
+            <h2 className="sr-only">NBA Player Prop Predictor</h2>
             <PredictorContent />
           </TabsContent>
         </Tabs>
