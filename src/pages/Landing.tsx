@@ -15,6 +15,11 @@ export default function Landing() {
 
   return (
     <>
+      <Seo
+        title="Prop Predictor — AI-Powered Player Prop Projections"
+        description="Find +EV NBA, MLB, and NCAAB player props in seconds. Monte Carlo simulations rank every prop by edge, probability, and expected value."
+        path="/"
+      />
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
       <div className="glow-orb glow-orb-blue" />
