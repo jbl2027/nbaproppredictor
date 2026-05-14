@@ -10,6 +10,7 @@ import type { MLBPredictorInitial } from "@/components/mlb/MLBPredictorContent";
 import type { MLBBatterPredictorInitial } from "@/components/mlb/MLBBatterPredictorContent";
 import type { MLBBestBetRow } from "@/components/mlb/MLBBestBetsTable";
 import type { BatterStatType } from "@/lib/mlb/batterTypes";
+import { Seo } from "@/components/Seo";
 
 const MLB = () => {
   const [activeTab, setActiveTab] = useState<"best-bets" | "predictor" | "batter-predictor" | "home-runs">("best-bets");
