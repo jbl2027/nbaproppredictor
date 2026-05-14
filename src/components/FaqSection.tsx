@@ -191,8 +191,20 @@ const faqs = [
 ];
 
 export function FaqSection() {
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": faqs.map((f) => ({
+      "@type": "Question",
+      "name": f.q,
+      "acceptedAnswer": { "@type": "Answer", "text": answerToText(f.a) },
+    })),
+  };
   return (
     <div className="max-w-2xl mx-auto mt-16">
+      <Helmet>
+        <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
+      </Helmet>
       <h2 className="font-serif text-2xl md:text-3xl font-normal tracking-tight gradient-title text-center mb-8">
         Frequently Asked Questions
       </h2>
