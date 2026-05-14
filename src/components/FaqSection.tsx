@@ -1,9 +1,24 @@
+import { Helmet } from "react-helmet-async";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { renderToStaticMarkup } from "react-dom/server";
+import { isValidElement, type ReactNode } from "react";
+
+function answerToText(a: ReactNode): string {
+  if (typeof a === "string") return a;
+  if (isValidElement(a) || Array.isArray(a)) {
+    try {
+      return renderToStaticMarkup(<>{a}</>).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    } catch {
+      return "";
+    }
+  }
+  return String(a ?? "");
+}
 
 const faqs = [
   {
