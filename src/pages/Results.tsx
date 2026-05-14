@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppNavigation } from "@/components/AppNavigation";
 import { AccountMenu } from "@/components/AccountMenu";
 import logo from "@/assets/logo.png";
+import { Seo } from "@/components/Seo";
 
 export default function Results() {
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
