@@ -143,8 +143,9 @@ export default function Auth() {
             ) : (
               <>
                 <div>
-                  <label className="block text-xs font-medium text-text2 mb-1.5">Email</label>
+                  <label htmlFor="auth-email" className="block text-xs font-medium text-text2 mb-1.5">Email</label>
                   <input
+                    id="auth-email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
