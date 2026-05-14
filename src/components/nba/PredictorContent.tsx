@@ -112,33 +112,33 @@ const PredictorContent = () => {
         <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-5">Player & Matchup</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-text2 mb-1.5">Player Name</label>
+            <label htmlFor="nba-pred-player" className="block text-xs font-medium text-text2 mb-1.5">Player Name</label>
             <PlayerSearch players={players} value={playerName} onChange={setPlayerName} />
           </div>
           <div>
-            <label className="block text-xs font-medium text-text2 mb-1.5">Opponent</label>
-            <select value={opponent} onChange={(e) => setOpponent(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10">
+            <label htmlFor="nba-pred-opponent" className="block text-xs font-medium text-text2 mb-1.5">Opponent</label>
+            <select id="nba-pred-opponent" value={opponent} onChange={(e) => setOpponent(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10">
               <option value="">Select team...</option>
               {teams.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-text2 mb-1.5">Prop Stat</label>
-            <select value={stat} onChange={(e) => setStat(e.target.value as StatType)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10">
+            <label htmlFor="nba-pred-stat" className="block text-xs font-medium text-text2 mb-1.5">Prop Stat</label>
+            <select id="nba-pred-stat" value={stat} onChange={(e) => setStat(e.target.value as StatType)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10">
               {Object.entries(STAT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-text2 mb-1.5">Game Spread</label>
-            <input type="number" value={spread} onChange={(e) => setSpread(e.target.value)} placeholder="e.g. -4.5" step="0.5" className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10" />
+            <label htmlFor="nba-pred-spread" className="block text-xs font-medium text-text2 mb-1.5">Game Spread</label>
+            <input id="nba-pred-spread" type="number" value={spread} onChange={(e) => setSpread(e.target.value)} placeholder="e.g. -4.5" step="0.5" className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-text2 mb-1.5">Game Total (O/U)</label>
-            <input type="number" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="e.g. 224.5" step="0.5" className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10" />
+            <label htmlFor="nba-pred-total" className="block text-xs font-medium text-text2 mb-1.5">Game Total (O/U)</label>
+            <input id="nba-pred-total" type="number" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="e.g. 224.5" step="0.5" className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10" />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-text2 mb-1.5">Prop Line</label>
-            <input type="number" value={line} onChange={(e) => setLine(e.target.value)} placeholder="e.g. 24.5" step="0.5" className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10" />
+            <label htmlFor="nba-pred-line" className="block text-xs font-medium text-text2 mb-1.5">Prop Line</label>
+            <input id="nba-pred-line" type="number" value={line} onChange={(e) => setLine(e.target.value)} placeholder="e.g. 24.5" step="0.5" className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10" />
           </div>
         </div>
 
