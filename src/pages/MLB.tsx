@@ -90,6 +90,7 @@ const MLB = () => {
           </div>
         </div>
 
+        <h2 className="sr-only">MLB Prop Tools</h2>
         {activeTab === "best-bets" && <MLBBestBetsContent onRowClick={handleRowClick} />}
         {activeTab === "predictor" && <MLBPredictorContent initial={predictorInitial} />}
         {activeTab === "batter-predictor" && <MLBBatterPredictorContent initial={batterPredictorInitial} />}
