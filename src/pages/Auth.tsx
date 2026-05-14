@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TIERS } from "@/lib/subscription";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
+import { Seo } from "@/components/Seo";
 
 type AuthMode = "login" | "signup" | "forgot" | "reset";
 
@@ -103,13 +104,19 @@ export default function Auth() {
 
   return (
     <>
+      <Seo
+        title={`${title} — Prop Predictor`}
+        description="Sign in or create a Prop Predictor account to access NBA, MLB, and NCAAB player prop projections, Best Bets, and EV tools."
+        path="/auth"
+        noindex
+      />
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
 
       <div className="min-h-screen flex items-center justify-center px-5 relative z-[1]">
         <div className="w-full max-w-md">
           <div className="flex items-center justify-center gap-3 mb-8">
-            <img src={logo} alt="Logo" className="w-11 h-11 rounded-lg" />
+            <img src={logo} alt="Prop Predictor logo" className="w-11 h-11 rounded-lg" />
             <h1 className="font-serif text-4xl gradient-title">{title}</h1>
           </div>
 
@@ -122,8 +129,9 @@ export default function Auth() {
           <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-7 space-y-4">
             {mode === "reset" ? (
               <div>
-                <label className="block text-xs font-medium text-text2 mb-1.5">New Password</label>
+                <label htmlFor="auth-new-password" className="block text-xs font-medium text-text2 mb-1.5">New Password</label>
                 <input
+                  id="auth-new-password"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -135,8 +143,9 @@ export default function Auth() {
             ) : (
               <>
                 <div>
-                  <label className="block text-xs font-medium text-text2 mb-1.5">Email</label>
+                  <label htmlFor="auth-email" className="block text-xs font-medium text-text2 mb-1.5">Email</label>
                   <input
+                    id="auth-email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -147,8 +156,9 @@ export default function Auth() {
 
                 {mode !== "forgot" && (
                   <div>
-                    <label className="block text-xs font-medium text-text2 mb-1.5">Password</label>
+                    <label htmlFor="auth-password" className="block text-xs font-medium text-text2 mb-1.5">Password</label>
                     <input
+                      id="auth-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -164,8 +174,9 @@ export default function Auth() {
             {mode === "signup" && (
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-text2 mb-1.5">How did you hear about us? <span className="text-text3 font-normal">(optional)</span></label>
+                  <label htmlFor="auth-referral" className="block text-xs font-medium text-text2 mb-1.5">How did you hear about us? <span className="text-text3 font-normal">(optional)</span></label>
                   <select
+                    id="auth-referral"
                     value={referralSource}
                     onChange={(e) => setReferralSource(e.target.value)}
                     className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-3 text-foreground text-sm outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 appearance-none cursor-pointer"

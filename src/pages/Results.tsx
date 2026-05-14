@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppNavigation } from "@/components/AppNavigation";
 import { AccountMenu } from "@/components/AccountMenu";
 import logo from "@/assets/logo.png";
+import { Seo } from "@/components/Seo";
 
 export default function Results() {
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
@@ -53,6 +54,11 @@ export default function Results() {
 
   return (
     <>
+      <Seo
+        title="Recent Results — Prop Predictor Win Rate & ROI"
+        description="Daily tracked performance of Prop Predictor's NBA, MLB, and NCAAB picks. Win rate, ROI, and breakdowns by confidence tier."
+        path="/results"
+      />
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
       <div className="glow-orb glow-orb-blue" />
@@ -60,7 +66,7 @@ export default function Results() {
       <div className="min-h-screen relative z-[1] px-5 py-8">
         <div className="flex items-center justify-between max-w-5xl mx-auto mb-6">
           <div className="flex items-center gap-2.5">
-            <img src={logo} alt="Logo" className="w-9 h-9 rounded-lg" />
+            <img src={logo} alt="Prop Predictor logo" className="w-9 h-9 rounded-lg" />
           </div>
           <AccountMenu />
         </div>

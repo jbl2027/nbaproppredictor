@@ -1,0 +1,17 @@
+# Prop Predictor
+
+> AI-powered player prop projections for NBA, MLB, and NCAAB. Monte Carlo simulations rank every prop by edge, probability, and expected value against live sportsbook lines.
+
+Prop Predictor runs Bayesian-weighted statistical models through thousands of Monte Carlo simulations to find +EV player props. Coverage includes NBA points/rebounds/assists/PRA/threes, MLB pitcher and batter props (Log5 + Poisson), and NCAAB game outcomes plus a March Madness bracket simulator.
+
+## Pages
+
+- [Home](/): NBA Best Bets, player prop predictor, and platform overview
+- [MLB](/mlb): MLB pitcher and batter props, Best Bets, Home Runs model
+- [NCAAB](/ncaab): NCAAB matchups, conference tournaments, March Madness bracket
+- [Pricing](/pricing): Free, Pro ($9.99/mo), and Premium ($19.99/mo) plans
+- [Results](/results): Daily-tracked win rate and ROI by confidence tier
+
+## Optional
+
+- [Sign in / Sign up](/auth): Create an account to access projections

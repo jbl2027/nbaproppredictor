@@ -1,9 +1,22 @@
+import { Helmet } from "react-helmet-async";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { isValidElement, Children, type ReactNode } from "react";
+
+function answerToText(node: ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(answerToText).join(" ");
+  if (isValidElement(node)) {
+    const children = (node.props as { children?: ReactNode })?.children;
+    return Children.toArray(children).map(answerToText).join(" ");
+  }
+  return "";
+}
 
 const faqs = [
   {
@@ -176,8 +189,20 @@ const faqs = [
 ];
 
 export function FaqSection() {
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": faqs.map((f) => ({
+      "@type": "Question",
+      "name": f.q,
+      "acceptedAnswer": { "@type": "Answer", "text": answerToText(f.a) },
+    })),
+  };
   return (
     <div className="max-w-2xl mx-auto mt-16">
+      <Helmet>
+        <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
+      </Helmet>
       <h2 className="font-serif text-2xl md:text-3xl font-normal tracking-tight gradient-title text-center mb-8">
         Frequently Asked Questions
       </h2>

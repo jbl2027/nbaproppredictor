@@ -11,6 +11,20 @@ import logo from "@/assets/logo.png";
 import { Instagram } from "lucide-react";
 import { CreatorProgramModal } from "@/components/CreatorProgramModal";
 import { useState } from "react";
+import { Seo } from "@/components/Seo";
+
+const PRICING_JSONLD = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "Prop Predictor Subscription",
+  "description": "Subscription plans for AI-powered NBA, MLB, and NCAAB player prop projections.",
+  "brand": { "@type": "Brand", "name": "Prop Predictor" },
+  "offers": [
+    { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD", "url": "https://theproppredictor.com/pricing" },
+    { "@type": "Offer", "name": "Pro", "price": "9.99", "priceCurrency": "USD", "url": "https://theproppredictor.com/pricing" },
+    { "@type": "Offer", "name": "Premium", "price": "19.99", "priceCurrency": "USD", "url": "https://theproppredictor.com/pricing" }
+  ]
+};
 
 export default function Pricing() {
   const { tier, loading } = useSubscription();
@@ -43,13 +57,20 @@ export default function Pricing() {
 
   return (
     <>
+      <Seo
+        title="Pricing — Prop Predictor Plans (Free, Pro, Premium)"
+        description="Compare Prop Predictor plans. Free trials, Pro at $9.99/mo, and Premium at $19.99/mo with full Best Bets, +EV Mode, and NCAAB simulators."
+        path="/pricing"
+        ogType="product"
+        jsonLd={PRICING_JSONLD}
+      />
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
       <div className="glow-orb glow-orb-blue" />
 
       <div className="max-w-[1200px] mx-auto px-5 py-8 pb-16 relative z-[1]">
         <header className="flex items-center gap-4 mb-6">
-          <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
+          <img src={logo} alt="Prop Predictor logo" className="w-14 h-14 rounded-xl" />
           <div>
             <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">Pricing</h1>
             <p className="text-text3 text-xs font-light tracking-widest">CHOOSE YOUR PLAN</p>
@@ -72,6 +93,7 @@ export default function Pricing() {
         <AppNavigation />
 
         <div className="mt-8">
+          <h2 className="font-serif text-2xl md:text-3xl gradient-title text-center mb-6">Plans & Pricing</h2>
           <PricingCards currentTier={tier} onSelectPlan={handleSelect} loading={loading} />
         </div>
         <FaqSection />

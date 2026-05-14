@@ -1,6 +1,7 @@
 import { useNavigate, Link } from "react-router-dom";
 import { PricingCards } from "@/components/PricingCards";
 import { FaqSection } from "@/components/FaqSection";
+import { Seo } from "@/components/Seo";
 import type { SubscriptionTier } from "@/lib/subscription";
 import logo from "@/assets/logo.png";
 import { Instagram, BarChart3, Target, Zap, LineChart, Lock } from "lucide-react";
@@ -14,6 +15,11 @@ export default function Landing() {
 
   return (
     <>
+      <Seo
+        title="Prop Predictor — AI-Powered Player Prop Projections"
+        description="Find +EV NBA, MLB, and NCAAB player props in seconds. Monte Carlo simulations rank every prop by edge, probability, and expected value."
+        path="/"
+      />
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
       <div className="glow-orb glow-orb-blue" />

@@ -24,7 +24,7 @@ export function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="w-9 h-9 rounded-full bg-secondary border border-border flex items-center justify-center text-text3 hover:text-foreground hover:border-border2 transition-all">
+        <button aria-label="Open account menu" className="w-9 h-9 rounded-full bg-secondary border border-border flex items-center justify-center text-text3 hover:text-foreground hover:border-border2 transition-all">
           <User size={16} />
         </button>
       </DropdownMenuTrigger>

@@ -10,6 +10,7 @@ import type { MLBPredictorInitial } from "@/components/mlb/MLBPredictorContent";
 import type { MLBBatterPredictorInitial } from "@/components/mlb/MLBBatterPredictorContent";
 import type { MLBBestBetRow } from "@/components/mlb/MLBBestBetsTable";
 import type { BatterStatType } from "@/lib/mlb/batterTypes";
+import { Seo } from "@/components/Seo";
 
 const MLB = () => {
   const [activeTab, setActiveTab] = useState<"best-bets" | "predictor" | "batter-predictor" | "home-runs">("best-bets");
@@ -38,14 +39,19 @@ const MLB = () => {
 
   return (
     <>
+      <Seo
+        title="MLB Prop Predictor — Pitcher & Batter Prop Projections"
+        description="MLB pitcher and batter prop projections using Log5, Poisson, and Bayesian models. Confirmed lineups, park factors, and EV-ranked best bets."
+        path="/mlb"
+      />
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
       <div className="glow-orb glow-orb-blue" />
       <div className="max-w-[1200px] mx-auto px-5 py-8 pb-16 relative z-[1]">
         <header className="flex items-center gap-4 mb-6">
-          <img src={logo} alt="Logo" className="w-14 h-14 rounded-xl" />
+          <img src={logo} alt="Prop Predictor logo" className="w-14 h-14 rounded-xl" />
           <div>
-            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">Prop Predictor</h1>
+            <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">MLB Prop Predictor</h1>
             <p className="text-text3 text-xs font-light tracking-widest">MLB · LOG5 · POISSON · BAYESIAN</p>
           </div>
           <div className="ml-auto">
@@ -84,6 +90,7 @@ const MLB = () => {
           </div>
         </div>
 
+        <h2 className="sr-only">MLB Prop Tools</h2>
         {activeTab === "best-bets" && <MLBBestBetsContent onRowClick={handleRowClick} />}
         {activeTab === "predictor" && <MLBPredictorContent initial={predictorInitial} />}
         {activeTab === "batter-predictor" && <MLBBatterPredictorContent initial={batterPredictorInitial} />}

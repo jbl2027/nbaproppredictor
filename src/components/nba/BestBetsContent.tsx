@@ -155,7 +155,7 @@ const BestBetsContent = () => {
           <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">Filters</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs font-medium text-text2 mb-1.5">Games</label>
+              <label htmlFor="nba-bb-games" className="block text-xs font-medium text-text2 mb-1.5">Games</label>
               <MultiSelect
                 options={gameOptions.map(([g, d]) => ({ value: g, label: g, sublabel: d }))}
                 selected={gameFilter}
@@ -164,15 +164,15 @@ const BestBetsContent = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
-              <select value={statFilter} onChange={(e) => setStatFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+              <label htmlFor="nba-bb-stat" className="block text-xs font-medium text-text2 mb-1.5">Stat Type</label>
+              <select id="nba-bb-stat" value={statFilter} onChange={(e) => setStatFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
                 <option value="">All Stats</option>
                 {Object.entries(STAT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-text2 mb-1.5">Confidence</label>
-              <select value={confidenceFilter} onChange={(e) => setConfidenceFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
+              <label htmlFor="nba-bb-confidence" className="block text-xs font-medium text-text2 mb-1.5">Confidence</label>
+              <select id="nba-bb-confidence" value={confidenceFilter} onChange={(e) => setConfidenceFilter(e.target.value)} className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none cursor-pointer appearance-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm">
                 <option value="">All</option>
                 <option value="high">High</option>
                 <option value="medium">Medium</option>
@@ -180,8 +180,8 @@ const BestBetsContent = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-text2 mb-1.5">Min Edge</label>
-              <input type="number" value={minEdge} onChange={(e) => setMinEdge(parseFloat(e.target.value) || 0)} placeholder="0" step="0.5" className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm" />
+              <label htmlFor="nba-bb-min-edge" className="block text-xs font-medium text-text2 mb-1.5">Min Edge</label>
+              <input id="nba-bb-min-edge" type="number" value={minEdge} onChange={(e) => setMinEdge(parseFloat(e.target.value) || 0)} placeholder="0" step="0.5" className="w-full bg-surface2 border border-border rounded-[10px] px-3.5 py-2.5 text-foreground outline-none transition-all focus:border-primary focus:ring-[3px] focus:ring-primary/10 text-sm" />
             </div>
           </div>
         </div>
