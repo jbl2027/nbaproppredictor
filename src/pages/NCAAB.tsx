@@ -11,6 +11,7 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { supabase } from "@/integrations/supabase/client";
 import type { TeamData } from "@/lib/ncaab/types";
 import logo from "@/assets/logo.png";
+import { Seo } from "@/components/Seo";
 
 type NCAABTab = "todays-games" | "matchup" | "tournament" | "acc" | "sec" | "big10" | "big12";
 
