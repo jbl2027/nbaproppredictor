@@ -1,6 +1,7 @@
 import { useNavigate, Link } from "react-router-dom";
 import { PricingCards } from "@/components/PricingCards";
 import { FaqSection } from "@/components/FaqSection";
+import { Seo } from "@/components/Seo";
 import type { SubscriptionTier } from "@/lib/subscription";
 import logo from "@/assets/logo.png";
 import { Instagram, BarChart3, Target, Zap, LineChart, Lock } from "lucide-react";
