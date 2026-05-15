@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { AppNavigation } from "@/components/AppNavigation";
 import { AccountMenu } from "@/components/AccountMenu";
+import { Instagram } from "lucide-react";
 import logo from "@/assets/logo.png";
 import MLBBestBetsContent from "@/components/mlb/MLBBestBetsContent";
 import MLBPredictorContent from "@/components/mlb/MLBPredictorContent";
@@ -54,7 +55,13 @@ const MLB = () => {
             <h1 className="font-serif text-4xl font-normal tracking-tight gradient-title mb-0.5">MLB Prop Predictor</h1>
             <p className="text-text3 text-xs font-light tracking-widest">MLB · LOG5 · POISSON · BAYESIAN</p>
           </div>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-3">
+            <a href="https://www.instagram.com/prop.predictor/" target="_blank" rel="noopener noreferrer" className="text-text3 hover:text-foreground transition-colors" aria-label="Instagram">
+              <Instagram size={22} />
+            </a>
+            <a href="https://x.com/PropPredictorAI" target="_blank" rel="noopener noreferrer" className="text-text3 hover:text-foreground transition-colors" aria-label="X">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
             <AccountMenu />
           </div>
         </header>
