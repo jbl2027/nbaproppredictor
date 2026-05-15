@@ -12,6 +12,7 @@ import { AdminNCAABDataTab } from "@/components/AdminNCAABDataTab";
 import { AdminResultsTab } from "@/components/AdminResultsTab";
 import { AdminMLBDataTab } from "@/components/AdminMLBDataTab";
 import { AdminMLBPerformanceTab } from "@/components/AdminMLBPerformanceTab";
+import { Instagram } from "lucide-react";
 
 
 type AppUser = { id: string; email?: string; created_at: string; last_sign_in_at?: string };
