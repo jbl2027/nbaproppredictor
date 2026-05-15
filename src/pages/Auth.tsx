@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TIERS } from "@/lib/subscription";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
+import { Instagram } from "lucide-react";
 import { Seo } from "@/components/Seo";
 
 type AuthMode = "login" | "signup" | "forgot" | "reset";
