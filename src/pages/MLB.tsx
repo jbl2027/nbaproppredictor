@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { AppNavigation } from "@/components/AppNavigation";
 import { AccountMenu } from "@/components/AccountMenu";
+import { Instagram } from "lucide-react";
 import logo from "@/assets/logo.png";
 import MLBBestBetsContent from "@/components/mlb/MLBBestBetsContent";
 import MLBPredictorContent from "@/components/mlb/MLBPredictorContent";
