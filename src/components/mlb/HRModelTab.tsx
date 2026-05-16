@@ -216,8 +216,9 @@ export default function HRModelTab() {
   const [minProb, setMinProb] = useState<string>("");
   const [confFilter, setConfFilter] = useState<string>("");
 
-  // Core: need batters + props to compute anything
-  const coreLoading = bdLoading || propsLoading;
+  // Core: need batters + props to compute anything. Once data is cached,
+  // never revert to a spinner on tab/route switches.
+  const coreLoading = (!batterData && bdLoading) || (!propsData && propsLoading);
   // Enhancement data loads in background
   const enhancementLoading = glLoading || luLoading || scLoading;
 
