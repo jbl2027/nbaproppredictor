@@ -22,14 +22,14 @@ function useStatcastData() {
         .order("created_at", { ascending: false })
         .limit(1);
       if (error) {
-        console.warn("Statcast fetch failed:", error.message);
-        throw error;
+        console.warn("Statcast table empty/missing — running without Statcast data");
+        return null;
       }
       if (!data?.length) return null;
       return (data[0].data as StatcastLookup) || null;
     },
     staleTime: 10 * 60 * 1000,
-    retry: 1,
+    retry: false,
   });
 }
 
@@ -42,15 +42,11 @@ function usePitcherStatcastData() {
         .select("data")
         .order("created_at", { ascending: false })
         .limit(1);
-      if (error) {
-        console.warn("Pitcher statcast fetch failed:", error.message);
-        throw error;
-      }
-      if (!data?.length) return null;
+      if (error || !data?.length) return null;
       return (data[0].data as PitcherStatcastLookup) || null;
     },
     staleTime: 10 * 60 * 1000,
-    retry: 1,
+    retry: false,
   });
 }
 
