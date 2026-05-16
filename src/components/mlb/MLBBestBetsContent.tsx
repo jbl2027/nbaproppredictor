@@ -432,8 +432,9 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
     return Array.from(seen.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [rows]);
 
-  // Core data required to show anything: props + at least one player dataset
-  const coreLoading = propsLoading || (pdLoading && bdLoading);
+  // Core data required to show anything: props + at least one player dataset.
+  // Gate on data-presence so cached data never reverts to a spinner on tab switches.
+  const coreLoading = (!propsData && propsLoading) || (!pitcherData && !batterData && pdLoading && bdLoading);
   // Secondary data that enhances but isn't required
   const secondaryLoading = tbLoading || glLoading || lineupLoading;
 
