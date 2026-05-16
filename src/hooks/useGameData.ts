@@ -20,5 +20,7 @@ export function useGameData() {
 
       return data.data as unknown as NBAData;
     },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 }
