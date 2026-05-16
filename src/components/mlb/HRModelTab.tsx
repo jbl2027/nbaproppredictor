@@ -362,7 +362,7 @@ export default function HRModelTab() {
         </div>
       </div>
 
-      {!hasStatcast && (
+      {!scLoading && !hasStatcast && (
         <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-xl px-4 py-3 flex items-start gap-2">
           <Info size={14} className="text-yellow-400 mt-0.5 shrink-0" />
           <div className="text-xs text-yellow-300/80">
