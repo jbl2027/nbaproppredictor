@@ -197,6 +197,7 @@ export default function Auth() {
                     <option value="Google">Google</option>
                     <option value="Facebook">Facebook</option>
                     <option value="Friends/Family">Friends/Family</option>
+                    <option value="AI (ChatGPT, Claude, etc.)">AI (ChatGPT, Claude, etc.)</option>
                   </select>
                 </div>
 
