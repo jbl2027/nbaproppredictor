@@ -10,6 +10,7 @@ const OPTIONS = [
   "Google",
   "Facebook",
   "Friends/Family",
+  "AI (ChatGPT, Claude, etc.)",
   "Other",
 ];
 
