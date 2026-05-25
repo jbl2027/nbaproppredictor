@@ -204,6 +204,9 @@ function HRDetailPanel({ result }: { result: HRSimulationResult }) {
 }
 
 export default function HRModelTab() {
+  const navigate = useNavigate();
+  const { tier } = useSubscription();
+  const isPremium = tier === 'premium';
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
   const { data: pitcherData } = useMLBPitcherData();
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
