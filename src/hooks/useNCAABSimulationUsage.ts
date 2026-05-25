@@ -30,27 +30,9 @@ export function useNCAABSimulationUsage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return false;
 
-    const today = new Date().toISOString().split('T')[0];
-
-    const { data: existing } = await supabase
-      .from('simulation_usage')
-      .select('id, ncaab_sim_count')
-      .eq('user_id', user.id)
-      .eq('usage_date', today)
-      .maybeSingle();
-
-    if (existing) {
-      await supabase
-        .from('simulation_usage')
-        .update({ ncaab_sim_count: existing.ncaab_sim_count + 1 })
-        .eq('id', existing.id);
-      setNcaabSimCount(existing.ncaab_sim_count + 1);
-    } else {
-      await supabase
-        .from('simulation_usage')
-        .insert({ user_id: user.id, usage_date: today, ncaab_sim_count: 1 });
-      setNcaabSimCount(1);
-    }
+    const { data, error } = await supabase.rpc('increment_ncaab_sim_count');
+    if (error) return false;
+    if (typeof data === 'number') setNcaabSimCount(data);
     return true;
   }, []);
 
