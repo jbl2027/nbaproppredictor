@@ -544,10 +544,12 @@ function HRRowFull({ result, rank, isExpanded, isLocked = false, onClick }: {
   const platoonFavorable = result.platoonAdjusted && result.platoonRate != null && result.platoonRate > result.regressedHRRate;
   const platoonColor = platoonFavorable ? GREEN : NEUTRAL_BADGE;
 
+  const blurClass = isLocked ? "blur-[5px] select-none" : "";
+
   return (
     <>
-      <tr className={`border-b border-border/40 hover:bg-secondary/20 cursor-pointer transition-colors bg-gradient-to-r ${gradientClass}`} onClick={onToggle}>
-        <td className="py-2.5 px-3">
+      <tr className={`border-b border-border/40 hover:bg-secondary/20 cursor-pointer transition-colors bg-gradient-to-r ${gradientClass}`} onClick={onClick}>
+        <td className={`py-2.5 px-3 ${blurClass}`}>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-mono text-text3 w-5">{rank}</span>
             <div>
@@ -561,45 +563,45 @@ function HRRowFull({ result, rank, isExpanded, isLocked = false, onClick }: {
             </div>
           </div>
         </td>
-        <td className="py-2.5 px-2 text-xs text-text2 hidden sm:table-cell">{result.game}</td>
+        <td className={`py-2.5 px-2 text-xs text-text2 hidden sm:table-cell ${blurClass}`}>{result.game}</td>
 
         {/* Statcast */}
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {barrelPct != null ? colored(barrelPct.toFixed(1) + "%", barrelColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {result.exitVeloAvg ? colored(result.exitVeloAvg.toFixed(1), evColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {sweetPct != null ? colored(sweetPct.toFixed(1) + "%", sweetColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {hardPct != null ? colored(hardPct.toFixed(1) + "%", hardColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
 
         {/* Batter */}
-        <Cell className="hidden md:table-cell">{colored(hrpaPct.toFixed(2) + "%", hrpaColor)}</Cell>
-        <Cell className="hidden md:table-cell"><span className="text-foreground">{result.seasonHR}</span></Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}>{colored(hrpaPct.toFixed(2) + "%", hrpaColor)}</Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}><span className="text-foreground">{result.seasonHR}</span></Cell>
 
         {/* Venue */}
-        <Cell className="hidden md:table-cell">{colored(String(result.parkFactor), parkColor)}</Cell>
-        <Cell className="hidden md:table-cell">
+        <Cell className={`hidden md:table-cell ${blurClass}`}>{colored(String(result.parkFactor), parkColor)}</Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}>
           {result.isDome ? colored("DOME", NEUTRAL_BADGE) : result.tempF != null ? colored(result.tempF.toFixed(0) + "°", tempColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {result.isDome ? colored("DOME", NEUTRAL_BADGE) : result.humidity != null ? colored(result.humidity.toFixed(0) + "%", humColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
 
         {/* Pitcher */}
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {fbPct != null ? colored(fbPct.toFixed(0) + "%", fbColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {phrPct != null ? colored(phrPct.toFixed(2) + "%", phrColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
 
         {/* Matchup */}
-        <td className="py-2.5 px-2 text-center hidden lg:table-cell">
+        <td className={`py-2.5 px-2 text-center hidden lg:table-cell ${blurClass}`}>
           {result.platoonAdjusted ? (
             <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-mono ${platoonColor}`}>
               {result.oppPitcherHand === "L" ? "vL" : "vR"} {(result.platoonRate! * 100).toFixed(1)}%
@@ -609,16 +611,22 @@ function HRRowFull({ result, rank, isExpanded, isLocked = false, onClick }: {
 
         {/* Result */}
         <td className="py-2.5 px-2 text-right">
-          <span className={`inline-block px-2.5 py-1 rounded-lg font-mono font-bold text-sm ${colorClass}`}>{probPct}%</span>
+          {isLocked ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text3 whitespace-nowrap">
+              <Lock size={12} /> Locked
+            </span>
+          ) : (
+            <span className={`inline-block px-2.5 py-1 rounded-lg font-mono font-bold text-sm ${colorClass}`}>{probPct}%</span>
+          )}
         </td>
-        <td className="py-2.5 px-2 text-center">
+        <td className={`py-2.5 px-2 text-center ${blurClass}`}>
           <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider border ${conf}`}>{result.confidence}</span>
         </td>
         <td className="py-2.5 px-2 text-center">
-          {isExpanded ? <ChevronUp size={14} className="text-text3" /> : <ChevronDown size={14} className="text-text3" />}
+          {!isLocked && (isExpanded ? <ChevronUp size={14} className="text-text3" /> : <ChevronDown size={14} className="text-text3" />)}
         </td>
       </tr>
-      {isExpanded && (
+      {isExpanded && !isLocked && (
         <tr><td colSpan={16}><HRDetailPanel result={result} /></td></tr>
       )}
     </>
