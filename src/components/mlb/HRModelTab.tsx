@@ -490,10 +490,12 @@ function colored(text: string, colorClass: string) {
   return <span className={`inline-block px-1.5 py-0.5 rounded ${colorClass}`}>{text}</span>;
 }
 
-function HRRow({ result, rank, isExpanded, onToggle }: {
+function HRRow({ result, rank, isExpanded, isLocked = false, onLockedClick, onToggle }: {
   result: HRSimulationResult;
   rank: number;
   isExpanded: boolean;
+  isLocked?: boolean;
+  onLockedClick?: () => void;
   onToggle: () => void;
 }) {
   const probPct = (result.hrProbability * 100).toFixed(1);
@@ -526,6 +528,72 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
   const phrColor = tierColor(phrPct, 3.5, 2);
 
   // Platoon: green if platoon-adjusted rate > base regressed
+  const platoonFavorable = result.platoonAdjusted && result.platoonRate != null && result.platoonRate > result.regressedHRRate;
+  const platoonColor = platoonFavorable ? GREEN : NEUTRAL_BADGE;
+
+  const blurClass = isLocked ? "blur-[5px] select-none pointer-events-none" : "";
+  const handleClick = isLocked ? (onLockedClick ?? (() => {})) : onToggle;
+
+  return (
+    <>
+      <tr className={`border-b border-border/40 hover:bg-secondary/20 cursor-pointer transition-colors bg-gradient-to-r ${gradientClass} ${isLocked ? "relative" : ""}`} onClick={handleClick}>
+        <td className={`py-2.5 px-3 ${blurClass}`}>{/* keep player col for layout but blur */}</td>
+        <td className={`py-2.5 px-2 text-xs text-text2 hidden sm:table-cell ${blurClass}`}>{result.game}</td>
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>—</Cell>
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>—</Cell>
+        <td className={`py-2.5 px-2 text-center hidden lg:table-cell ${blurClass}`}>—</td>
+        <td className="py-2.5 px-2 text-right">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text3 whitespace-nowrap">
+            <Lock size={12} /> Locked
+          </span>
+        </td>
+        <td className="py-2.5 px-2 text-center" />
+        <td className="py-2.5 px-2 text-center" />
+      </tr>
+    </>
+  );
+}
+
+function HRRowFull({ result, rank, isExpanded, onToggle }: {
+  result: HRSimulationResult;
+  rank: number;
+  isExpanded: boolean;
+  onToggle: () => void;
+}) {
+  const probPct = (result.hrProbability * 100).toFixed(1);
+  const colorClass = hrProbColor(result.hrProbability);
+  const gradientClass = hrProbBgGradient(result.hrProbability);
+  const conf = confBadge(result.confidence);
+
+  const barrelPct = result.barrelRate != null ? result.barrelRate * 100 : null;
+  const barrelColor = tierColor(barrelPct, 12, 8);
+  const evColor = tierColor(result.exitVeloAvg, 92, 88);
+  const sweetPct = result.sweetSpotPct != null ? result.sweetSpotPct * 100 : null;
+  const sweetColor = tierColor(sweetPct, 38, 30);
+  const hardPct = result.hardHitPct != null ? result.hardHitPct * 100 : null;
+  const hardColor = tierColor(hardPct, 50, 38);
+
+  const hrpaPct = result.regressedHRRate * 100;
+  const hrpaColor = tierColor(hrpaPct, 5, 3);
+
+  const parkColor = tierColor(result.parkFactor, 108, 97);
+  const tempColor = result.isDome ? NEUTRAL_BADGE : tierColor(result.tempF, 80, 65);
+  const humColor = result.isDome ? NEUTRAL_BADGE : tierColor(result.humidity, 60, 35);
+
+  const fbPct = result.pitcherEstFBPct != null ? result.pitcherEstFBPct * 100 : null;
+  const fbColor = tierColor(fbPct, 40, 30);
+  const phrPct = result.pitcherHRPerBF != null ? result.pitcherHRPerBF * 100 : null;
+  const phrColor = tierColor(phrPct, 3.5, 2);
+
   const platoonFavorable = result.platoonAdjusted && result.platoonRate != null && result.platoonRate > result.regressedHRRate;
   const platoonColor = platoonFavorable ? GREEN : NEUTRAL_BADGE;
 
