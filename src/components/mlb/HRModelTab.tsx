@@ -1,15 +1,17 @@
 // HR Probability tab — restricted to batters appearing in MLB Best Bets (props batterProps)
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { useMLBPitcherData, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBWeather } from "@/hooks/useMLBWeather";
+import { useSubscription } from "@/hooks/useSubscription";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { simulateHRProbability, type HRSimulationResult, type StatcastLookup, type PitcherStatcastLookup } from "@/lib/mlb/hrSimulation";
 import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
-import { Info, ChevronDown, ChevronUp, Zap, BarChart3 } from "lucide-react";
+import { Info, ChevronDown, ChevronUp, Zap, BarChart3, Lock } from "lucide-react";
 
 function useStatcastData() {
   return useQuery({
@@ -202,6 +204,9 @@ function HRDetailPanel({ result }: { result: HRSimulationResult }) {
 }
 
 export default function HRModelTab() {
+  const navigate = useNavigate();
+  const { tier } = useSubscription();
+  const isPremium = tier === 'premium';
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
   const { data: pitcherData } = useMLBPitcherData();
   const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
@@ -378,6 +383,21 @@ export default function HRModelTab() {
         </div>
       )}
 
+      {!isPremium && filteredResults.length > 0 && (
+        <div className="bg-card border border-primary/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm text-text2">
+            <Lock size={14} className="text-primary" />
+            <span>Showing 1 of {filteredResults.length} HR projections.</span>
+          </div>
+          <button
+            onClick={() => navigate('/pricing')}
+            className="text-sm font-semibold text-primary hover:underline whitespace-nowrap"
+          >
+            Upgrade to Premium to see all HR data →
+          </button>
+        </div>
+      )}
+
       {filteredResults.length === 0 ? (
         <div className="bg-card border border-border rounded-2xl p-10 text-center">
           <BarChart3 size={32} className="text-text3 mx-auto mb-3" />
@@ -439,9 +459,12 @@ export default function HRModelTab() {
               <tbody>
                 {filteredResults.map((result, i) => {
                   const isExpanded = expandedRow === `${result.batterName}-${result.game}`;
+                  const isLocked = !isPremium && i > 0;
                   return (
                     <HRRow key={`${result.batterName}-${result.game}`} result={result} rank={i + 1}
                       isExpanded={isExpanded}
+                      isLocked={isLocked}
+                      onLockedClick={() => navigate('/pricing')}
                       onToggle={() => setExpandedRow(isExpanded ? null : `${result.batterName}-${result.game}`)} />
                   );
                 })}
@@ -467,18 +490,37 @@ function colored(text: string, colorClass: string) {
   return <span className={`inline-block px-1.5 py-0.5 rounded ${colorClass}`}>{text}</span>;
 }
 
-function HRRow({ result, rank, isExpanded, onToggle }: {
+function HRRow({ result, rank, isExpanded, isLocked = false, onLockedClick, onToggle }: {
   result: HRSimulationResult;
   rank: number;
   isExpanded: boolean;
+  isLocked?: boolean;
+  onLockedClick?: () => void;
   onToggle: () => void;
+}) {
+  return (
+    <HRRowFull
+      result={result}
+      rank={rank}
+      isExpanded={isExpanded}
+      isLocked={isLocked}
+      onClick={isLocked ? (onLockedClick ?? (() => {})) : onToggle}
+    />
+  );
+}
+
+function HRRowFull({ result, rank, isExpanded, isLocked = false, onClick }: {
+  result: HRSimulationResult;
+  rank: number;
+  isExpanded: boolean;
+  isLocked?: boolean;
+  onClick: () => void;
 }) {
   const probPct = (result.hrProbability * 100).toFixed(1);
   const colorClass = hrProbColor(result.hrProbability);
   const gradientClass = hrProbBgGradient(result.hrProbability);
   const conf = confBadge(result.confidence);
 
-  // Statcast cells
   const barrelPct = result.barrelRate != null ? result.barrelRate * 100 : null;
   const barrelColor = tierColor(barrelPct, 12, 8);
   const evColor = tierColor(result.exitVeloAvg, 92, 88);
@@ -487,29 +529,27 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
   const hardPct = result.hardHitPct != null ? result.hardHitPct * 100 : null;
   const hardColor = tierColor(hardPct, 50, 38);
 
-  // Batter
   const hrpaPct = result.regressedHRRate * 100;
   const hrpaColor = tierColor(hrpaPct, 5, 3);
 
-  // Venue
   const parkColor = tierColor(result.parkFactor, 108, 97);
   const tempColor = result.isDome ? NEUTRAL_BADGE : tierColor(result.tempF, 80, 65);
   const humColor = result.isDome ? NEUTRAL_BADGE : tierColor(result.humidity, 60, 35);
 
-  // Pitcher
   const fbPct = result.pitcherEstFBPct != null ? result.pitcherEstFBPct * 100 : null;
   const fbColor = tierColor(fbPct, 40, 30);
   const phrPct = result.pitcherHRPerBF != null ? result.pitcherHRPerBF * 100 : null;
   const phrColor = tierColor(phrPct, 3.5, 2);
 
-  // Platoon: green if platoon-adjusted rate > base regressed
   const platoonFavorable = result.platoonAdjusted && result.platoonRate != null && result.platoonRate > result.regressedHRRate;
   const platoonColor = platoonFavorable ? GREEN : NEUTRAL_BADGE;
 
+  const blurClass = isLocked ? "blur-[5px] select-none" : "";
+
   return (
     <>
-      <tr className={`border-b border-border/40 hover:bg-secondary/20 cursor-pointer transition-colors bg-gradient-to-r ${gradientClass}`} onClick={onToggle}>
-        <td className="py-2.5 px-3">
+      <tr className={`border-b border-border/40 hover:bg-secondary/20 cursor-pointer transition-colors bg-gradient-to-r ${gradientClass}`} onClick={onClick}>
+        <td className={`py-2.5 px-3 ${blurClass}`}>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-mono text-text3 w-5">{rank}</span>
             <div>
@@ -523,45 +563,45 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
             </div>
           </div>
         </td>
-        <td className="py-2.5 px-2 text-xs text-text2 hidden sm:table-cell">{result.game}</td>
+        <td className={`py-2.5 px-2 text-xs text-text2 hidden sm:table-cell ${blurClass}`}>{result.game}</td>
 
         {/* Statcast */}
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {barrelPct != null ? colored(barrelPct.toFixed(1) + "%", barrelColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {result.exitVeloAvg ? colored(result.exitVeloAvg.toFixed(1), evColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {sweetPct != null ? colored(sweetPct.toFixed(1) + "%", sweetColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {hardPct != null ? colored(hardPct.toFixed(1) + "%", hardColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
 
         {/* Batter */}
-        <Cell className="hidden md:table-cell">{colored(hrpaPct.toFixed(2) + "%", hrpaColor)}</Cell>
-        <Cell className="hidden md:table-cell"><span className="text-foreground">{result.seasonHR}</span></Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}>{colored(hrpaPct.toFixed(2) + "%", hrpaColor)}</Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}><span className="text-foreground">{result.seasonHR}</span></Cell>
 
         {/* Venue */}
-        <Cell className="hidden md:table-cell">{colored(String(result.parkFactor), parkColor)}</Cell>
-        <Cell className="hidden md:table-cell">
+        <Cell className={`hidden md:table-cell ${blurClass}`}>{colored(String(result.parkFactor), parkColor)}</Cell>
+        <Cell className={`hidden md:table-cell ${blurClass}`}>
           {result.isDome ? colored("DOME", NEUTRAL_BADGE) : result.tempF != null ? colored(result.tempF.toFixed(0) + "°", tempColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {result.isDome ? colored("DOME", NEUTRAL_BADGE) : result.humidity != null ? colored(result.humidity.toFixed(0) + "%", humColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
 
         {/* Pitcher */}
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {fbPct != null ? colored(fbPct.toFixed(0) + "%", fbColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
-        <Cell className="hidden lg:table-cell">
+        <Cell className={`hidden lg:table-cell ${blurClass}`}>
           {phrPct != null ? colored(phrPct.toFixed(2) + "%", phrColor) : <span className={NEUTRAL}>—</span>}
         </Cell>
 
         {/* Matchup */}
-        <td className="py-2.5 px-2 text-center hidden lg:table-cell">
+        <td className={`py-2.5 px-2 text-center hidden lg:table-cell ${blurClass}`}>
           {result.platoonAdjusted ? (
             <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-mono ${platoonColor}`}>
               {result.oppPitcherHand === "L" ? "vL" : "vR"} {(result.platoonRate! * 100).toFixed(1)}%
@@ -571,16 +611,22 @@ function HRRow({ result, rank, isExpanded, onToggle }: {
 
         {/* Result */}
         <td className="py-2.5 px-2 text-right">
-          <span className={`inline-block px-2.5 py-1 rounded-lg font-mono font-bold text-sm ${colorClass}`}>{probPct}%</span>
+          {isLocked ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text3 whitespace-nowrap">
+              <Lock size={12} /> Locked
+            </span>
+          ) : (
+            <span className={`inline-block px-2.5 py-1 rounded-lg font-mono font-bold text-sm ${colorClass}`}>{probPct}%</span>
+          )}
         </td>
-        <td className="py-2.5 px-2 text-center">
+        <td className={`py-2.5 px-2 text-center ${blurClass}`}>
           <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider border ${conf}`}>{result.confidence}</span>
         </td>
         <td className="py-2.5 px-2 text-center">
-          {isExpanded ? <ChevronUp size={14} className="text-text3" /> : <ChevronDown size={14} className="text-text3" />}
+          {!isLocked && (isExpanded ? <ChevronUp size={14} className="text-text3" /> : <ChevronDown size={14} className="text-text3" />)}
         </td>
       </tr>
-      {isExpanded && (
+      {isExpanded && !isLocked && (
         <tr><td colSpan={16}><HRDetailPanel result={result} /></td></tr>
       )}
     </>
