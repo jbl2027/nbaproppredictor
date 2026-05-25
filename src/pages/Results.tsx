@@ -35,12 +35,13 @@ export default function Results() {
         })
       );
 
-      const { data: fileData } = supabase.storage
+      const { data: signed } = await supabase.storage
         .from("results")
-        .getPublicUrl(data.file_path);
+        .createSignedUrl(data.file_path, 3600);
 
       try {
-        const res = await fetch(fileData.publicUrl);
+        if (!signed?.signedUrl) throw new Error("Failed to sign");
+        const res = await fetch(signed.signedUrl);
         if (!res.ok) throw new Error("Failed to fetch");
         const text = await res.text();
         setHtmlContent(text);
