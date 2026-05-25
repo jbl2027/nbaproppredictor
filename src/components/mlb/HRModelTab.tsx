@@ -383,6 +383,21 @@ export default function HRModelTab() {
         </div>
       )}
 
+      {!isPremium && filteredResults.length > 0 && (
+        <div className="bg-card border border-primary/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm text-text2">
+            <Lock size={14} className="text-primary" />
+            <span>Showing 1 of {filteredResults.length} HR projections.</span>
+          </div>
+          <button
+            onClick={() => navigate('/pricing')}
+            className="text-sm font-semibold text-primary hover:underline whitespace-nowrap"
+          >
+            Upgrade to Premium to see all HR data →
+          </button>
+        </div>
+      )}
+
       {filteredResults.length === 0 ? (
         <div className="bg-card border border-border rounded-2xl p-10 text-center">
           <BarChart3 size={32} className="text-text3 mx-auto mb-3" />
