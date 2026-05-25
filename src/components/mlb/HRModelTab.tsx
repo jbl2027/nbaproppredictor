@@ -1,15 +1,17 @@
 // HR Probability tab — restricted to batters appearing in MLB Best Bets (props batterProps)
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { useMLBPitcherData, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBWeather } from "@/hooks/useMLBWeather";
+import { useSubscription } from "@/hooks/useSubscription";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { simulateHRProbability, type HRSimulationResult, type StatcastLookup, type PitcherStatcastLookup } from "@/lib/mlb/hrSimulation";
 import { normalizeTeam, TEAM_ALIASES } from "@/lib/mlb/constants";
-import { Info, ChevronDown, ChevronUp, Zap, BarChart3 } from "lucide-react";
+import { Info, ChevronDown, ChevronUp, Zap, BarChart3, Lock } from "lucide-react";
 
 function useStatcastData() {
   return useQuery({
