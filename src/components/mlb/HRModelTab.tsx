@@ -459,9 +459,12 @@ export default function HRModelTab() {
               <tbody>
                 {filteredResults.map((result, i) => {
                   const isExpanded = expandedRow === `${result.batterName}-${result.game}`;
+                  const isLocked = !isPremium && i > 0;
                   return (
                     <HRRow key={`${result.batterName}-${result.game}`} result={result} rank={i + 1}
                       isExpanded={isExpanded}
+                      isLocked={isLocked}
+                      onLockedClick={() => navigate('/pricing')}
                       onToggle={() => setExpandedRow(isExpanded ? null : `${result.batterName}-${result.game}`)} />
                   );
                 })}
