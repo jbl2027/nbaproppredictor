@@ -707,6 +707,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_nba_sim_count: { Args: never; Returns: number }
+      increment_ncaab_sim_count: { Args: never; Returns: number }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
