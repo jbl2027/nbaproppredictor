@@ -574,8 +574,13 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
   const bfCol = findCol("bf", "tbf", "batters_faced", "pa", "plate_appearances");
 
   if ((nameCol < 0 && lastNameOnlyCol < 0) || hrCol < 0 || bfCol < 0 || fbCol < 0) {
+    const missing: string[] = [];
+    if (nameCol < 0 && lastNameOnlyCol < 0) missing.push("name (last_name, first_name)");
+    if (hrCol < 0) missing.push("home_run / hr");
+    if (fbCol < 0) missing.push("flyballs_percent / fb_pct");
+    if (bfCol < 0) missing.push("bf / tbf / pa");
     throw new Error(
-      `Pitcher Statcast CSV must include name, fly-ball %, HR, and BF/PA columns. Found headers: ${header.join(", ")}`
+      `Pitcher Statcast CSV missing required column(s): ${missing.join(", ")}. This looks like the wrong Savant export — use the Statcast Pitching leaderboard that includes HR and fly-ball %. Found headers: ${header.join(", ")}`
     );
   }
 
