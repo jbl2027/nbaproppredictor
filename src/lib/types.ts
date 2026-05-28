@@ -69,6 +69,9 @@ export interface NBAData {
   opp_defense: OppDefense;
   rosters: Record<string, string[]>;
   player_teams: Record<string, string>;
+  recent_window_days?: number;
+  data_start_date?: string;
+  data_end_date?: string;
 }
 
 export interface InjuryReport {

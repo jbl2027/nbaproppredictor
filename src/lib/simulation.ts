@@ -1,6 +1,8 @@
 import { differenceInDays, parseISO, isValid } from "date-fns";
 import type { NBAData, StatType, SimulationResult, GameLog, InjuryReport, PlayerData } from "./types";
 
+const NBA_SIMULATION_WINDOW_DAYS = 28;
+
 // Helper to get stat value from a game log, computing composites if missing
 function getStatValue(g: GameLog, stat: StatType): number {
   if (stat === "pra") return (g.pra ?? (g.pts + g.reb + g.ast));
@@ -38,6 +40,10 @@ function clamp(val: number, min: number, max: number): number {
 }
 
 function parseGameDate(d: string): Date | null {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    const [year, month, day] = d.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day));
+  }
   const date = parseISO(d);
   if (isValid(date)) return date;
   const fallback = new Date(d);
@@ -49,6 +55,38 @@ function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function getRecentWindowGames(recent: GameLog[], referenceDate?: string): GameLog[] {
+  const datedGames = recent.filter(g => parseGameDate(g.d));
+  if (datedGames.length === 0) return recent;
+
+  const reference = referenceDate ? parseGameDate(referenceDate) : null;
+  const newestTime = reference?.getTime() ?? Math.max(...datedGames.map(g => parseGameDate(g.d)!.getTime()));
+  const cutoff = new Date(newestTime);
+  cutoff.setUTCDate(cutoff.getUTCDate() - (NBA_SIMULATION_WINDOW_DAYS - 1));
+
+  return datedGames.filter(g => parseGameDate(g.d)!.getTime() >= cutoff.getTime());
+}
+
+function summarizePlayerWindow(recent: GameLog[], stat: StatType, referenceDate?: string) {
+  const played = getRecentWindowGames(recent, referenceDate).filter(g => g.min > 0);
+  const n = played.length;
+  const avg: Record<string, number> = { n, pts: 0, reb: 0, ast: 0, "3pm": 0, pra: 0, pa: 0, pr: 0, ra: 0, min: 0 };
+  const variance: Record<string, number> = { pts: 0, reb: 0, ast: 0, "3pm": 0, pra: 0, pa: 0, pr: 0, ra: 0 };
+
+  if (n === 0) return { played, avg, variance };
+
+  for (const field of ["pts", "reb", "ast", "3pm", "pra", "pa", "pr", "ra", "min"] as const) {
+    avg[field] = played.reduce((sum, game) => sum + (game[field] || 0), 0) / n;
+  }
+
+  for (const field of ["pts", "reb", "ast", "3pm", "pra", "pa", "pr", "ra"] as const) {
+    const fieldAvg = getAvgStat(avg, field as StatType);
+    variance[field] = played.reduce((sum, game) => sum + Math.pow(getStatValue(game, field as StatType) - fieldAvg, 2), 0) / n;
+  }
+
+  return { played, avg, variance };
 }
 
 function detectReturnRisk(recent: GameLog[]): { returnRisk: boolean; daysSinceLastGame: number; hasReturnGame: boolean } {
@@ -213,13 +251,19 @@ export function runSimulation(
   const player = data.players[playerName];
   if (!player) throw new Error(`Player "${playerName}" not found`);
 
-  const { avg, variance, recent, vs_opp } = player;
+  const { recent, vs_opp } = player;
+  const recentWindow = getRecentWindowGames(recent, data.data_end_date);
+  const windowSummary = summarizePlayerWindow(recent, stat, data.data_end_date);
+  const avg = windowSummary.avg as any;
+  const variance = windowSummary.variance as any;
   const leagueAvg = data.league_avg;
   const leagueOpp = data.opp_defense[opponent];
   const oppData = vs_opp[opponent];
 
+  if (avg.n === 0) throw new Error(`No recent game data available for ${playerName}`);
+
   // Filter out 0-minute DNP games for all calculations
-  const recentPlayed = recent.filter(g => g.min > 0);
+  const recentPlayed = windowSummary.played;
 
   // Minutes estimation
   const baseMins = avg.min;
@@ -399,7 +443,7 @@ export function runSimulation(
     oppModifier: Math.round(oppModifier * 1000) / 1000,
     oppNote,
     paceMultiplier: Math.round(paceMultiplier * 1000) / 1000,
-    recentGames: recent.slice(0, 10),
+    recentGames: recentWindow.slice(0, 10),
     gameCount: avg.n,
     rotationTier: tier,
     blowoutMultiplier: Math.round(blowoutMultiplier * 1000) / 1000,
