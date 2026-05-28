@@ -38,6 +38,7 @@ function parseMade(val: string): number {
 
 const STAT_FIELDS = ["pts", "reb", "ast", "3pm", "pra", "pa", "pr", "ra"];
 const AVG_FIELDS = [...STAT_FIELDS, "min"];
+const RECENT_WINDOW_DAYS = 28;
 
 // --- Name matching helpers (inline since we can't import from src/) ---
 function normalizeName(name: string): string {
@@ -113,6 +114,19 @@ Deno.serve(async (req) => {
   }
 
   try {
+    let resetRecentWindow = false;
+    let maxDates = 7;
+
+    if (req.method !== "GET") {
+      try {
+        const body = await req.json();
+        resetRecentWindow = body?.resetRecentWindow === true;
+        if (resetRecentWindow) maxDates = RECENT_WINDOW_DAYS;
+      } catch (_) {
+        // Cron calls do not send a body; keep normal incremental behavior.
+      }
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -131,7 +145,7 @@ Deno.serve(async (req) => {
     const teamsSet = new Set<string>();
 
     // Load existing game logs from current data
-    if (existingRow?.data) {
+    if (existingRow?.data && !resetRecentWindow) {
       const existing = existingRow.data as any;
       for (const [name, pData] of Object.entries(existing.players || {})) {
         const pd = pData as any;
@@ -159,12 +173,16 @@ Deno.serve(async (req) => {
     const yesterday = new Date();
     yesterday.setUTCDate(yesterday.getUTCDate() - 1);
 
-    const startDate = new Date(lastDate);
-    startDate.setUTCDate(startDate.getUTCDate() + 1);
+    const startDate = resetRecentWindow ? new Date(yesterday) : new Date(lastDate);
+    if (resetRecentWindow) {
+      startDate.setUTCDate(startDate.getUTCDate() - (RECENT_WINDOW_DAYS - 1));
+    } else {
+      startDate.setUTCDate(startDate.getUTCDate() + 1);
+    }
 
     const datesToFetch: Date[] = [];
     const cursor = new Date(startDate);
-    for (let i = 0; i < 7 && cursor <= yesterday; i++) {
+    for (let i = 0; i < maxDates && cursor <= yesterday; i++) {
       const ds = fmtDate(cursor);
       if (ds !== ALL_STAR_DATE) datesToFetch.push(new Date(cursor));
       cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -300,7 +318,14 @@ Deno.serve(async (req) => {
     console.log(`Found ${newGamesCount} new game logs, recalculating...`);
 
     // 5. Sort all games by date descending
+    const cutoff = new Date(yesterday);
+    cutoff.setUTCDate(cutoff.getUTCDate() - (RECENT_WINDOW_DAYS - 1));
+    const cutoffStr = fmtDate(cutoff);
+
     for (const games of Object.values(playerGames)) {
+      const recentWindowGames = games.filter((g: any) => g.d >= cutoffStr);
+      games.length = 0;
+      games.push(...recentWindowGames);
       games.sort(
         (a: any, b: any) =>
           new Date(b.d).getTime() - new Date(a.d).getTime()
@@ -392,6 +417,9 @@ Deno.serve(async (req) => {
       opp_defense,
       rosters,
       player_teams: playerTeamMap,
+      recent_window_days: RECENT_WINDOW_DAYS,
+      data_start_date: cutoffStr,
+      data_end_date: fmtDate(yesterday),
     };
 
     // 7. Save
