@@ -57,19 +57,20 @@ function median(values: number[]): number {
   return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-function getRecentWindowGames(recent: GameLog[]): GameLog[] {
+function getRecentWindowGames(recent: GameLog[], referenceDate?: string): GameLog[] {
   const datedGames = recent.filter(g => parseGameDate(g.d));
   if (datedGames.length === 0) return recent;
 
-  const newestTime = Math.max(...datedGames.map(g => parseGameDate(g.d)!.getTime()));
+  const reference = referenceDate ? parseGameDate(referenceDate) : null;
+  const newestTime = reference?.getTime() ?? Math.max(...datedGames.map(g => parseGameDate(g.d)!.getTime()));
   const cutoff = new Date(newestTime);
   cutoff.setUTCDate(cutoff.getUTCDate() - (NBA_SIMULATION_WINDOW_DAYS - 1));
 
   return datedGames.filter(g => parseGameDate(g.d)!.getTime() >= cutoff.getTime());
 }
 
-function summarizePlayerWindow(recent: GameLog[], stat: StatType) {
-  const played = getRecentWindowGames(recent).filter(g => g.min > 0);
+function summarizePlayerWindow(recent: GameLog[], stat: StatType, referenceDate?: string) {
+  const played = getRecentWindowGames(recent, referenceDate).filter(g => g.min > 0);
   const n = played.length;
   const avg: Record<string, number> = { n, pts: 0, reb: 0, ast: 0, "3pm": 0, pra: 0, pa: 0, pr: 0, ra: 0, min: 0 };
   const variance: Record<string, number> = { pts: 0, reb: 0, ast: 0, "3pm": 0, pra: 0, pa: 0, pr: 0, ra: 0 };
@@ -251,8 +252,8 @@ export function runSimulation(
   if (!player) throw new Error(`Player "${playerName}" not found`);
 
   const { recent, vs_opp } = player;
-  const recentWindow = getRecentWindowGames(recent);
-  const windowSummary = summarizePlayerWindow(recent, stat);
+  const recentWindow = getRecentWindowGames(recent, data.data_end_date);
+  const windowSummary = summarizePlayerWindow(recent, stat, data.data_end_date);
   const avg = windowSummary.avg as any;
   const variance = windowSummary.variance as any;
   const leagueAvg = data.league_avg;
