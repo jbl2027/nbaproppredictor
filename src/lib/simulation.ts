@@ -40,6 +40,10 @@ function clamp(val: number, min: number, max: number): number {
 }
 
 function parseGameDate(d: string): Date | null {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    const [year, month, day] = d.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day));
+  }
   const date = parseISO(d);
   if (isValid(date)) return date;
   const fallback = new Date(d);
@@ -59,7 +63,7 @@ function getRecentWindowGames(recent: GameLog[]): GameLog[] {
 
   const newestTime = Math.max(...datedGames.map(g => parseGameDate(g.d)!.getTime()));
   const cutoff = new Date(newestTime);
-  cutoff.setDate(cutoff.getDate() - (NBA_SIMULATION_WINDOW_DAYS - 1));
+  cutoff.setUTCDate(cutoff.getUTCDate() - (NBA_SIMULATION_WINDOW_DAYS - 1));
 
   return datedGames.filter(g => parseGameDate(g.d)!.getTime() >= cutoff.getTime());
 }
