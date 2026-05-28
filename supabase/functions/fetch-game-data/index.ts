@@ -422,18 +422,6 @@ Deno.serve(async (req) => {
       data_end_date: fmtDate(yesterday),
     };
 
-    // 7. Save
-    await supabase
-      .from("game_data")
-      .delete()
-      .neq("id", "00000000-0000-0000-0000-000000000000");
-
-    const { error } = await supabase
-      .from("game_data")
-      .insert({ data: nbaData as any, uploaded_by: null });
-
-    if (error) throw error;
-
     const playerCount = Object.keys(players).length;
     if (playerCount === 0 && newGamesCount > 0) {
       console.warn(
@@ -449,6 +437,18 @@ Deno.serve(async (req) => {
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    // 7. Save
+    await supabase
+      .from("game_data")
+      .delete()
+      .neq("id", "00000000-0000-0000-0000-000000000000");
+
+    const { error } = await supabase
+      .from("game_data")
+      .insert({ data: nbaData as any, uploaded_by: null });
+
+    if (error) throw error;
 
     console.log(
       `Done: ${newGamesCount} new games added, ${playerCount} total players`
