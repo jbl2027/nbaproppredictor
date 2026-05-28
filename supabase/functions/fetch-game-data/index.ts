@@ -435,6 +435,21 @@ Deno.serve(async (req) => {
     if (error) throw error;
 
     const playerCount = Object.keys(players).length;
+    if (playerCount === 0 && newGamesCount > 0) {
+      console.warn(
+        `Skipped save: fetched ${newGamesCount} game logs, but none were inside ${cutoffStr} through ${fmtDate(yesterday)}`
+      );
+      return new Response(
+        JSON.stringify({
+          success: true,
+          skippedSave: true,
+          reason: "Fetched games were outside the active 4-week simulation window",
+          datesFetched: datesToFetch.map(fmtDate),
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     console.log(
       `Done: ${newGamesCount} new games added, ${playerCount} total players`
     );
