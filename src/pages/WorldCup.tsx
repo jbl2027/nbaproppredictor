@@ -5,7 +5,7 @@ import { WorldCupTab } from "@/components/worldcup/WorldCupTab";
 import { supabase } from "@/integrations/supabase/client";
 import { HOME_ADVANTAGE_KEY, DRAW_CORRECTION_KEY } from "@/lib/worldcup/csvParser";
 import type { TeamRating, ModelConstants, WorldCupFixture } from "@/lib/worldcup/types";
-import fixturesData from "@/lib/worldcup/fixtures.json";
+import { FIXTURES } from "@/lib/worldcup/fixtures";
 import logo from "@/assets/logo.png";
 import { Seo } from "@/components/Seo";
 import { Instagram } from "lucide-react";
