@@ -67,40 +67,68 @@ export function predict(
 
 // Per-match analysis: most likely outcomes + placeholder market/best bet.
 // Market % is a placeholder (model minus a small offset) until the live odds
-// API is connected in STEP 3.
+// Per-match analysis: most likely outcome per market, with live odds, edge,
+// and the gated Best Pick. Pass odds=null and the market cells fall back to
+// model-only (no edge / no best pick).
 export function analyse(
   fx: WorldCupFixture,
   ratings: Record<string, TeamRating>,
   consts: ModelConstants,
+  odds: MatchOdds | null = null,
+  hostOverride?: boolean,
+  eventId: string | null = null,
 ): MatchAnalysis | null {
   const home = ratings[fx.home];
   const away = ratings[fx.away];
   if (!home || !away) return null;
 
-  const host = !!(fx.host_team && fx.host_team.trim() !== "");
+  const host = hostOverride !== undefined
+    ? hostOverride
+    : !!(fx.host_team && fx.host_team.trim() !== "");
   const r = predict(home, away, host, consts.homeAdv, consts.rho);
 
-  const o1x2 = [
-    { k: "home", label: fx.home, p: r.homeWin },
-    { k: "draw", label: "Draw", p: r.draw },
-    { k: "away", label: fx.away, p: r.awayWin },
+  // helper: build a market cell from model prob + (optional) decimal odds
+  const cell = (label: string, p: number, dec: number | null): MarketCell => {
+    const implied = dec && dec > 0 ? 1 / dec : null;
+    const edge = implied != null ? (p - implied) * 100 : null;
+    return { label, p, odds: dec ?? null, implied, edge };
+  };
+
+  // most likely 1X2 outcome
+  const o1x2options = [
+    { label: fx.home, p: r.homeWin, dec: odds?.home ?? null },
+    { label: "Draw", p: r.draw, dec: odds?.draw ?? null },
+    { label: fx.away, p: r.awayWin, dec: odds?.away ?? null },
   ].sort((a, b) => b.p - a.p)[0];
+  const o1x2 = cell(o1x2options.label, o1x2options.p, o1x2options.dec);
 
   const ou = r.over >= r.under
-    ? { label: "Over 2.5", p: r.over } : { label: "Under 2.5", p: r.under };
+    ? cell("Over 2.5", r.over, odds?.over ?? null)
+    : cell("Under 2.5", r.under, odds?.under ?? null);
+
   const btts = r.bttsY >= r.bttsN
-    ? { label: "BTTS Yes", p: r.bttsY } : { label: "BTTS No", p: r.bttsN };
+    ? cell("BTTS Yes", r.bttsY, odds?.bttsYes ?? null)
+    : cell("BTTS No", r.bttsN, odds?.bttsNo ?? null);
 
-  // PLACEHOLDER market %: model minus a small offset, just so edge has a value
-  const mkt = (p: number) => p - 0.03;
-  const edge = (p: number) => (p - mkt(p)) * 100;
-  const best = [
-    { name: o1x2.label + " (1X2)", p: o1x2.p, e: edge(o1x2.p) },
-    { name: ou.label, p: ou.p, e: edge(ou.p) },
-    { name: btts.label, p: btts.p, e: edge(btts.p) },
-  ].sort((a, b) => b.e - a.e)[0];
+  // Best Pick gate: of the three model-top outcomes, keep those with decimal
+  // odds roughly 1.5-3.0, then flag the one where the model most exceeds the
+  // market implied probability. If none qualify -> null ("no qualifying edge").
+  const candidates = [
+    { name: o1x2.label + " (1X2)", cell: o1x2 },
+    { name: ou.label, cell: ou },
+    { name: btts.label, cell: btts },
+  ].filter((c) =>
+    c.cell.odds != null && c.cell.odds >= 1.5 && c.cell.odds <= 3.0 &&
+    c.cell.edge != null && c.cell.edge > 0,
+  );
 
-  return { fixture: fx, r, o1x2, ou, btts, best, ratingsAvailable: true };
+  let best: MatchAnalysis["best"] = null;
+  if (candidates.length > 0) {
+    const top = candidates.sort((a, b) => (b.cell.edge! - a.cell.edge!))[0];
+    best = { name: top.name, p: top.cell.p, edge: top.cell.edge! };
+  }
+
+  return { fixture: fx, eventId, host, r, o1x2, ou, btts, best };
 }
 
 export function pct(x: number): string {
