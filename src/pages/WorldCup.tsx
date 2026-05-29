@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { AppNavigation } from "@/components/AppNavigation";
 import { AccountMenu } from "@/components/AccountMenu";
-import { WorldCupTab } from "@/components/worldcup/WorldCupTab";
+import { WorldCupTab, type WorldCupRow } from "@/components/worldcup/WorldCupTab";
 import { supabase } from "@/integrations/supabase/client";
 import { HOME_ADVANTAGE_KEY, DRAW_CORRECTION_KEY } from "@/lib/worldcup/csvParser";
 import type { TeamRating, ModelConstants } from "@/lib/worldcup/types";
 import { FIXTURES } from "@/lib/worldcup/fixtures";
+import { matchFixtureToOdds, type OddsDbRow } from "@/lib/worldcup/matchOdds";
 import logo from "@/assets/logo.png";
 import { Seo } from "@/components/Seo";
 import { Instagram } from "lucide-react";
@@ -14,20 +15,28 @@ import { Instagram } from "lucide-react";
 export default function WorldCup() {
   const [ratings, setRatings] = useState<Record<string, TeamRating> | null>(null);
   const [consts, setConsts] = useState<ModelConstants | null>(null);
+  const [rows, setRows] = useState<WorldCupRow[]>([]);
+  const [oddsConnected, setOddsConnected] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       try {
-        const { data, error } = await supabase
-          .from("worldcup_teams")
-          .select("team, attack, defense");
-        if (error) throw error;
+        const [teamsRes, oddsRes, settingsRes] = await Promise.all([
+          supabase.from("worldcup_teams").select("team, attack, defense"),
+          supabase
+            .from("worldcup_odds")
+            .select(
+              "event_id, home_team, away_team, home_decimal, draw_decimal, away_decimal, over_decimal, under_decimal, total_point, btts_yes_decimal, btts_no_decimal, bookmaker",
+            ),
+          supabase.from("worldcup_match_settings").select("event_id, host_advantage"),
+        ]);
+        if (teamsRes.error) throw teamsRes.error;
 
         const map: Record<string, TeamRating> = {};
         let homeAdv = 0;
         let rho = 0;
-        (data ?? []).forEach((row) => {
+        (teamsRes.data ?? []).forEach((row) => {
           if (row.team === HOME_ADVANTAGE_KEY) {
             homeAdv = Number(row.attack) || 0;
           } else if (row.team === DRAW_CORRECTION_KEY) {
@@ -36,12 +45,33 @@ export default function WorldCup() {
             map[row.team] = { attack: Number(row.attack), defense: Number(row.defense) };
           }
         });
+
+        const oddsRows = (oddsRes.data ?? []) as OddsDbRow[];
+        const ratingNames = Object.keys(map);
+        const settingsMap = new Map<string, boolean>();
+        (settingsRes.data ?? []).forEach((s) =>
+          settingsMap.set(s.event_id, s.host_advantage),
+        );
+
+        const builtRows: WorldCupRow[] = FIXTURES.map((fx) => {
+          const { eventId, odds } = matchFixtureToOdds(fx, oddsRows, ratingNames);
+          const defaultHost = !!(fx.host_team && fx.host_team.trim() !== "");
+          const hostOverride =
+            eventId != null && settingsMap.has(eventId)
+              ? settingsMap.get(eventId)!
+              : defaultHost;
+          return { fixture: fx, eventId, odds, hostOverride };
+        });
+
         setRatings(map);
         setConsts({ homeAdv, rho });
+        setRows(builtRows);
+        setOddsConnected(oddsRows.some((r) => r.home_decimal != null));
       } catch (err) {
-        console.error("Failed to load World Cup ratings:", err);
+        console.error("Failed to load World Cup data:", err);
         setRatings({});
         setConsts({ homeAdv: 0, rho: 0 });
+        setRows([]);
       }
       setLoading(false);
     }
