@@ -10,6 +10,7 @@ import Landing from "./pages/Landing";
 import Pricing from "./pages/Pricing";
 import NCAAB from "./pages/NCAAB";
 import MLB from "./pages/MLB";
+import WorldCup from "./pages/WorldCup";
 import Results from "./pages/Results";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="/mlb" element={<ProtectedRoute><MLB /></ProtectedRoute>} />
             <Route path="/ncaab" element={<ProtectedRoute><NCAAB /></ProtectedRoute>} />
+            <Route path="/worldcup" element={<ProtectedRoute><WorldCup /></ProtectedRoute>} />
             <Route path="/pricing" element={<ProtectedRoute><Pricing /></ProtectedRoute>} />
             <Route path="/results" element={<ProtectedRoute><Results /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
