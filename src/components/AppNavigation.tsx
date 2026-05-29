@@ -4,6 +4,7 @@ const tabs = [
   { label: "MLB", path: "/mlb" },
   { label: "NBA", path: "/" },
   { label: "NCAAB", path: "/ncaab" },
+  { label: "World Cup", path: "/worldcup" },
   { label: "Pricing", path: "/pricing" },
   { label: "Results", path: "/results" },
 ];
