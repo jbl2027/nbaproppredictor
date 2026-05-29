@@ -695,6 +695,36 @@ export type Database = {
         }
         Relationships: []
       }
+      worldcup_teams: {
+        Row: {
+          attack: number | null
+          created_at: string
+          defense: number | null
+          id: string
+          in_world_cup: boolean
+          matches_used: number | null
+          team: string
+        }
+        Insert: {
+          attack?: number | null
+          created_at?: string
+          defense?: number | null
+          id?: string
+          in_world_cup?: boolean
+          matches_used?: number | null
+          team: string
+        }
+        Update: {
+          attack?: number | null
+          created_at?: string
+          defense?: number | null
+          id?: string
+          in_world_cup?: boolean
+          matches_used?: number | null
+          team?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

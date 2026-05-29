@@ -1,0 +1,122 @@
+import { useState, useRef, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { parseWorldCupTeamsCSV, WorldCupTeamRow } from "@/lib/worldcup/csvParser";
+
+export function AdminWorldCupDataTab() {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [currentCount, setCurrentCount] = useState<number | null>(null);
+
+  const loadCount = useCallback(async () => {
+    const { count } = await supabase
+      .from("worldcup_teams")
+      .select("*", { count: "exact", head: true });
+    setCurrentCount(count ?? 0);
+  }, []);
+
+  useEffect(() => {
+    loadCount();
+  }, [loadCount]);
+
+  const handleFileSelect = (file: File | undefined) => {
+    if (!file) return;
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const rows = parseWorldCupTeamsCSV(text);
+        setPreview(`${rows.length} rows found`);
+      } catch (err: any) {
+        setPreview("Parse error: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleUpload = async () => {
+    const file = fileRef.current?.files?.[0];
+    if (!file) return toast.error("Select a file first");
+    setUploading(true);
+    try {
+      const text = await file.text();
+      const rows: WorldCupTeamRow[] = parseWorldCupTeamsCSV(text);
+      if (rows.length === 0) throw new Error("No rows parsed from CSV");
+
+      // Replace table contents: clear then insert
+      const { error: delError } = await supabase
+        .from("worldcup_teams")
+        .delete()
+        .not("id", "is", null);
+      if (delError) throw delError;
+
+      const { error: insError } = await supabase
+        .from("worldcup_teams")
+        .insert(rows as any);
+      if (insError) throw insError;
+
+      toast.success(`Uploaded ${rows.length} team rows — table replaced`);
+      setFileName("");
+      setPreview(null);
+      if (fileRef.current) fileRef.current.value = "";
+      loadCount();
+    } catch (err: any) {
+      toast.error("Upload failed: " + err.message);
+    }
+    setUploading(false);
+  };
+
+  return (
+    <div className="bg-card border border-border rounded-2xl p-7 space-y-6">
+      <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3">
+        World Cup 2026 Data
+      </div>
+
+      <div>
+        <p className="text-sm text-text2 mb-2">
+          <span className="text-foreground font-medium">Team Strength Ratings</span> — team ratings CSV
+          <span className="text-text3 text-xs ml-2">
+            (team, attack, defense, matches_used, in_world_cup)
+          </span>
+        </p>
+        <p className="text-text3 text-xs mb-3">
+          Includes the special rows <code className="text-accent">_HOME_ADVANTAGE_</code> and{" "}
+          <code className="text-accent">_DRAW_CORRECTION_</code>. Uploading replaces all existing rows.
+          {currentCount !== null && (
+            <span className="ml-1">Currently stored: {currentCount} rows.</span>
+          )}
+        </p>
+        <div
+          onClick={() => fileRef.current?.click()}
+          className="border-2 border-dashed border-border2 rounded-xl p-5 text-center cursor-pointer hover:border-primary/50 transition-colors"
+        >
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".csv"
+            className="hidden"
+            onChange={(e) => handleFileSelect(e.target.files?.[0])}
+          />
+          {fileName ? (
+            <div>
+              <div className="text-foreground font-medium text-sm">{fileName}</div>
+              {preview && <div className="text-text3 text-xs mt-1">{preview}</div>}
+            </div>
+          ) : (
+            <div className="text-text3 text-sm">Click to select team ratings CSV</div>
+          )}
+        </div>
+        <button
+          onClick={handleUpload}
+          disabled={!fileName || uploading}
+          className="w-full mt-2 py-2.5 border-none rounded-xl text-sm font-semibold cursor-pointer bg-gradient-to-br from-primary to-[hsl(24,90%,42%)] text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {uploading ? "Uploading..." : "Upload & Replace Team Ratings"}
+        </button>
+      </div>
+    </div>
+  );
+}
