@@ -12,6 +12,8 @@ import type {
   ModelConstants,
   MatchPrediction,
   MatchAnalysis,
+  MatchOdds,
+  MarketCell,
   WorldCupFixture,
 } from "./types";
 
