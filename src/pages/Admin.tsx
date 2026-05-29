@@ -27,7 +27,7 @@ export default function Admin() {
   const [uploading, setUploading] = useState(false);
   const [fileName, setFileName] = useState("");
   const [preview, setPreview] = useState<{ players: number; teams: number } | null>(null);
-  const [activeTab, setActiveTab] = useState<"upload" | "users" | "injuries" | "exclusions" | "referrals" | "ncaab" | "results" | "mlb" | "mlb-perf">("upload");
+  const [activeTab, setActiveTab] = useState<"upload" | "users" | "injuries" | "exclusions" | "referrals" | "ncaab" | "results" | "mlb" | "mlb-perf" | "worldcup">("upload");
   const [users, setUsers] = useState<AppUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [passwordUnlocked, setPasswordUnlocked] = useState(false);
