@@ -695,6 +695,87 @@ export type Database = {
         }
         Relationships: []
       }
+      worldcup_match_settings: {
+        Row: {
+          created_at: string
+          event_id: string
+          host_advantage: boolean
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          host_advantage?: boolean
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          host_advantage?: boolean
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      worldcup_odds: {
+        Row: {
+          away_decimal: number | null
+          away_team: string
+          bookmaker: string | null
+          btts_no_decimal: number | null
+          btts_yes_decimal: number | null
+          commence_time: string
+          created_at: string
+          draw_decimal: number | null
+          event_id: string
+          fetched_at: string
+          home_decimal: number | null
+          home_team: string
+          id: string
+          over_decimal: number | null
+          total_point: number | null
+          under_decimal: number | null
+        }
+        Insert: {
+          away_decimal?: number | null
+          away_team: string
+          bookmaker?: string | null
+          btts_no_decimal?: number | null
+          btts_yes_decimal?: number | null
+          commence_time: string
+          created_at?: string
+          draw_decimal?: number | null
+          event_id: string
+          fetched_at?: string
+          home_decimal?: number | null
+          home_team: string
+          id?: string
+          over_decimal?: number | null
+          total_point?: number | null
+          under_decimal?: number | null
+        }
+        Update: {
+          away_decimal?: number | null
+          away_team?: string
+          bookmaker?: string | null
+          btts_no_decimal?: number | null
+          btts_yes_decimal?: number | null
+          commence_time?: string
+          created_at?: string
+          draw_decimal?: number | null
+          event_id?: string
+          fetched_at?: string
+          home_decimal?: number | null
+          home_team?: string
+          id?: string
+          over_decimal?: number | null
+          total_point?: number | null
+          under_decimal?: number | null
+        }
+        Relationships: []
+      }
       worldcup_teams: {
         Row: {
           attack: number | null

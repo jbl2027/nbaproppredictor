@@ -1,43 +1,67 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { analyse, pct } from "@/lib/worldcup/engine";
-import type { WorldCupFixture, TeamRating, ModelConstants, MatchAnalysis } from "@/lib/worldcup/types";
+import type { WorldCupFixture, TeamRating, ModelConstants, MatchOdds, MatchAnalysis, MarketCell } from "@/lib/worldcup/types";
 import { Heatmap } from "./Heatmap";
 import { GoalDist } from "./GoalDist";
 
+export interface WorldCupRow {
+  fixture: WorldCupFixture;
+  eventId: string | null;
+  odds: MatchOdds | null;
+  hostOverride: boolean;
+}
+
 interface WorldCupTabProps {
-  fixtures: WorldCupFixture[];
+  rows: WorldCupRow[];
   ratings: Record<string, TeamRating>;
   consts: ModelConstants;
+  oddsConnected: boolean;
 }
 
 type SortKey = "match" | "model1x2" | "modelou" | "modelbtts" | "best";
 
-// 11-column grid: Match | Mkt1X2 | Model1X2 | Edge | MktO/U | ModelO/U | Edge | MktBTTS | ModelBTTS | BestPick | expand
-const GRID_COLS =
-  "minmax(150px,1.6fr) repeat(9, minmax(64px,1fr)) 40px";
+const GRID_COLS = "minmax(150px,1.6fr) repeat(9, minmax(64px,1fr)) 40px";
 
 function fmtDate(d: string) {
-  // Parse 'yyyy-MM-dd' without timezone offset.
   const [y, m, day] = d.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, day || 1);
   return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-// greyed dashed placeholder for not-yet-live market data
+function odds(n: number | null | undefined) {
+  return n != null ? n.toFixed(2) : null;
+}
+
 function Ph() {
   return <span className="text-text3 border-b border-dashed border-text3">—</span>;
+}
+
+// Market odds cell (decimal) or placeholder.
+function MktCell({ value }: { value: number | null }) {
+  const v = odds(value);
+  return v ? <span className="text-[13px] text-muted-foreground">{v}</span> : <Ph />;
+}
+
+// Edge cell: model% - implied%, green positive / red negative.
+function EdgeCell({ cell }: { cell: MarketCell }) {
+  if (cell.edge == null) return <Ph />;
+  const pos = cell.edge >= 0;
+  return (
+    <span
+      className="text-[13px] font-semibold"
+      style={{ color: pos ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}
+    >
+      {pos ? "+" : ""}{cell.edge.toFixed(1)}%
+    </span>
+  );
 }
 
 function HeaderCell({
   label, sortKey, active, dir, onSort, align = "center",
 }: {
-  label: string;
-  sortKey?: SortKey;
-  active: boolean;
-  dir: "asc" | "desc";
-  onSort: (k: SortKey) => void;
-  align?: "left" | "center";
+  label: string; sortKey?: SortKey; active: boolean; dir: "asc" | "desc";
+  onSort: (k: SortKey) => void; align?: "left" | "center";
 }) {
   const clickable = !!sortKey;
   return (
@@ -51,8 +75,7 @@ function HeaderCell({
         active ? "text-foreground" : "text-muted-foreground"
       }`}
     >
-      {label}
-      {active && <span className="ml-1">{dir === "asc" ? "▲" : "▼"}</span>}
+      {label}{active && <span className="ml-1">{dir === "asc" ? "▲" : "▼"}</span>}
     </button>
   );
 }
@@ -68,35 +91,45 @@ function MatchBox({ a, expanded, onToggle }: { a: MatchAnalysis; expanded: boole
       >
         {/* Match */}
         <div className="px-3 py-4">
-          <div className="text-[11px] text-accent tracking-wide uppercase">{fmtDate(fx.date)}</div>
+          <div className="text-[11px] text-accent tracking-wide uppercase">
+            {fmtDate(fx.date)}{a.host && <span className="ml-1 text-text3">· host</span>}
+          </div>
           <div className="text-[15px] font-bold text-foreground leading-tight">{fx.home}</div>
           <div className="text-[15px] font-bold text-foreground leading-tight">{fx.away}</div>
           <div className="text-[11px] text-muted-foreground mt-0.5">{fx.venue_country}</div>
         </div>
         {/* 1X2 */}
-        <div className="px-2 py-4 text-center"><Ph /></div>
+        <div className="px-2 py-4 text-center"><MktCell value={o1x2.odds} /></div>
         <div className="px-2 py-4 text-center">
           <div className="text-[14px] text-foreground">{o1x2.label}</div>
           <div className="text-[13px] font-bold text-foreground">{pct(o1x2.p)}</div>
         </div>
-        <div className="px-2 py-4 text-center"><Ph /></div>
+        <div className="px-2 py-4 text-center"><EdgeCell cell={o1x2} /></div>
         {/* O/U */}
-        <div className="px-2 py-4 text-center"><Ph /></div>
+        <div className="px-2 py-4 text-center"><MktCell value={ou.odds} /></div>
         <div className="px-2 py-4 text-center">
           <div className="text-[14px] text-foreground">{ou.label}</div>
           <div className="text-[13px] font-bold text-foreground">{pct(ou.p)}</div>
         </div>
-        <div className="px-2 py-4 text-center"><Ph /></div>
+        <div className="px-2 py-4 text-center"><EdgeCell cell={ou} /></div>
         {/* BTTS */}
-        <div className="px-2 py-4 text-center"><Ph /></div>
+        <div className="px-2 py-4 text-center"><MktCell value={btts.odds} /></div>
         <div className="px-2 py-4 text-center">
           <div className="text-[14px] text-foreground">{btts.label}</div>
           <div className="text-[13px] font-bold text-foreground">{pct(btts.p)}</div>
         </div>
         {/* Best Pick */}
         <div className="px-2 py-4 text-center">
-          <div className="text-[14px] font-bold text-foreground">{best.name}</div>
-          <div className="text-[12px]" style={{ color: "hsl(var(--nba-green))" }}>Model {pct(best.p)}</div>
+          {best ? (
+            <>
+              <div className="text-[14px] font-bold text-foreground">{best.name}</div>
+              <div className="text-[12px]" style={{ color: "hsl(var(--nba-green))" }}>
+                +{best.edge.toFixed(1)}% edge
+              </div>
+            </>
+          ) : (
+            <div className="text-[12px] text-text3">no qualifying edge</div>
+          )}
         </div>
         {/* expand control */}
         <div className="px-2 py-4 flex items-center justify-center text-muted-foreground">
@@ -117,25 +150,22 @@ function MatchBox({ a, expanded, onToggle }: { a: MatchAnalysis; expanded: boole
             <Heatmap grid={r.grid} home={fx.home} away={fx.away} />
             <GoalDist dist={r.goalDist} />
           </div>
-          <div className="text-[10px] text-text3 mt-4 italic">
-            Market columns and edge are placeholders — they activate when the live odds API is connected.
-          </div>
         </div>
       )}
     </div>
   );
 }
 
-export function WorldCupTab({ fixtures, ratings, consts }: WorldCupTabProps) {
+export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTabProps) {
   const [open, setOpen] = useState<number | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("match");
   const [dir, setDir] = useState<"asc" | "desc">("asc");
 
   const analyses = useMemo(() => {
-    return fixtures
-      .map((fx) => analyse(fx, ratings, consts))
+    return rows
+      .map((row) => analyse(row.fixture, ratings, consts, row.odds, row.hostOverride, row.eventId))
       .filter((a): a is MatchAnalysis => a !== null);
-  }, [fixtures, ratings, consts]);
+  }, [rows, ratings, consts]);
 
   const sorted = useMemo(() => {
     const arr = [...analyses];
@@ -148,7 +178,7 @@ export function WorldCupTab({ fixtures, ratings, consts }: WorldCupTabProps) {
         case "model1x2": return mult * (a.o1x2.p - b.o1x2.p);
         case "modelou": return mult * (a.ou.p - b.ou.p);
         case "modelbtts": return mult * (a.btts.p - b.btts.p);
-        case "best": return mult * (a.best.p - b.best.p);
+        case "best": return mult * ((a.best?.edge ?? -999) - (b.best?.edge ?? -999));
         default: return 0;
       }
     });
@@ -160,7 +190,7 @@ export function WorldCupTab({ fixtures, ratings, consts }: WorldCupTabProps) {
     else { setSortKey(k); setDir(k === "match" ? "asc" : "desc"); }
   };
 
-  const skipped = fixtures.length - analyses.length;
+  const skipped = rows.length - analyses.length;
 
   if (analyses.length === 0) {
     return (
@@ -183,16 +213,20 @@ export function WorldCupTab({ fixtures, ratings, consts }: WorldCupTabProps) {
             {skipped > 0 && <span className="text-text3"> · {skipped} hidden (no ratings)</span>}
           </div>
         </div>
-        <div className="bg-card text-muted-foreground text-[12px] px-3 py-1.5 rounded-md border border-border">
-          Odds: not connected
+        <div
+          className="text-[12px] px-3 py-1.5 rounded-md border"
+          style={{
+            background: "hsl(var(--card))",
+            borderColor: "hsl(var(--border))",
+            color: oddsConnected ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))",
+          }}
+        >
+          {oddsConnected ? "Odds: live" : "Odds: not connected"}
         </div>
       </div>
 
       {/* sortable header row */}
-      <div
-        className="grid bg-card border border-border rounded-xl mb-3"
-        style={{ gridTemplateColumns: GRID_COLS }}
-      >
+      <div className="grid bg-card border border-border rounded-xl mb-3" style={{ gridTemplateColumns: GRID_COLS }}>
         <HeaderCell label="Match" sortKey="match" active={sortKey === "match"} dir={dir} onSort={handleSort} align="left" />
         <HeaderCell label="Mkt 1X2" active={false} dir={dir} onSort={handleSort} />
         <HeaderCell label="Model 1X2" sortKey="model1x2" active={sortKey === "model1x2"} dir={dir} onSort={handleSort} />
@@ -206,7 +240,6 @@ export function WorldCupTab({ fixtures, ratings, consts }: WorldCupTabProps) {
         <div />
       </div>
 
-      {/* one separated box per game */}
       <div className="flex flex-col gap-2.5">
         {sorted.map((a, i) => (
           <MatchBox
@@ -219,8 +252,8 @@ export function WorldCupTab({ fixtures, ratings, consts }: WorldCupTabProps) {
       </div>
 
       <div className="text-text3 text-[11px] mt-4 leading-relaxed">
-        Model percentages are live (Dixon-Coles engine on uploaded team ratings).
-        Market columns, edge, and the best-pick gate activate once the odds API is connected.
+        Model percentages run on the Dixon-Coles engine over uploaded team ratings.
+        Market odds, edge (model % − implied %), and the best-pick gate use live odds refreshed daily.
         Click any row for the scoreline heatmap and total-goals distribution.
       </div>
     </div>

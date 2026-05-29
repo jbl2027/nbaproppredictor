@@ -19,6 +19,19 @@ export interface ModelConstants {
   rho: number;           // _DRAW_CORRECTION_ attack value
 }
 
+// Decimal odds for one match (any field may be null if not offered).
+export interface MatchOdds {
+  bookmaker: string | null;
+  home: number | null;
+  draw: number | null;
+  away: number | null;
+  over: number | null;
+  under: number | null;
+  totalPoint: number | null;
+  bttsYes: number | null;
+  bttsNo: number | null;
+}
+
 // Output of the Dixon-Coles predict() for one match.
 export interface MatchPrediction {
   homeWin: number;
@@ -34,12 +47,22 @@ export interface MatchPrediction {
   goalDist: number[];
 }
 
+// A single market outcome surfaced in a row.
+export interface MarketCell {
+  label: string;
+  p: number;             // model probability
+  odds: number | null;   // decimal market odds for this outcome
+  implied: number | null;// market implied probability (1/odds)
+  edge: number | null;   // model% - implied% (percentage points)
+}
+
 export interface MatchAnalysis {
   fixture: WorldCupFixture;
+  eventId: string | null;
+  host: boolean;
   r: MatchPrediction;
-  o1x2: { k: string; label: string; p: number };
-  ou: { label: string; p: number };
-  btts: { label: string; p: number };
-  best: { name: string; p: number; e: number };
-  ratingsAvailable: boolean;
+  o1x2: MarketCell;
+  ou: MarketCell;
+  btts: MarketCell;
+  best: { name: string; p: number; edge: number } | null; // null => no qualifying edge
 }
