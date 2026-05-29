@@ -131,7 +131,7 @@ export default function WorldCup() {
         )}
 
         {!loading && hasData && ratings && consts && (
-          <WorldCupTab fixtures={FIXTURES} ratings={ratings} consts={consts} />
+          <WorldCupTab rows={rows} ratings={ratings} consts={consts} oddsConnected={oddsConnected} />
         )}
       </div>
     </>
