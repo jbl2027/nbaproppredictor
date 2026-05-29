@@ -1,7 +1,16 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { parseWorldCupTeamsCSV, WorldCupTeamRow } from "@/lib/worldcup/csvParser";
+import { parseWorldCupTeamsCSV, WorldCupTeamRow, HOME_ADVANTAGE_KEY, DRAW_CORRECTION_KEY } from "@/lib/worldcup/csvParser";
+import { FIXTURES } from "@/lib/worldcup/fixtures";
+import { matchFixtureToOdds, type OddsDbRow } from "@/lib/worldcup/matchOdds";
+import type { WorldCupFixture } from "@/lib/worldcup/types";
+
+interface HostFixtureRow {
+  fixture: WorldCupFixture;
+  eventId: string | null;
+  host: boolean;
+}
 
 export function AdminWorldCupDataTab() {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -10,6 +19,10 @@ export function AdminWorldCupDataTab() {
   const [uploading, setUploading] = useState(false);
   const [currentCount, setCurrentCount] = useState<number | null>(null);
 
+  const [refreshing, setRefreshing] = useState(false);
+  const [oddsCount, setOddsCount] = useState<number | null>(null);
+  const [hostRows, setHostRows] = useState<HostFixtureRow[]>([]);
+
   const loadCount = useCallback(async () => {
     const { count } = await supabase
       .from("worldcup_teams")
@@ -17,9 +30,73 @@ export function AdminWorldCupDataTab() {
     setCurrentCount(count ?? 0);
   }, []);
 
+  const loadOddsAndHosts = useCallback(async () => {
+    const [teamsRes, oddsRes, settingsRes] = await Promise.all([
+      supabase.from("worldcup_teams").select("team"),
+      supabase
+        .from("worldcup_odds")
+        .select(
+          "event_id, home_team, away_team, home_decimal, draw_decimal, away_decimal, over_decimal, under_decimal, total_point, btts_yes_decimal, btts_no_decimal, bookmaker",
+        ),
+      supabase.from("worldcup_match_settings").select("event_id, host_advantage"),
+    ]);
+
+    const oddsRows = (oddsRes.data ?? []) as OddsDbRow[];
+    setOddsCount(oddsRows.filter((r) => r.home_decimal != null).length);
+
+    const ratingNames = (teamsRes.data ?? [])
+      .map((t) => t.team)
+      .filter((t) => t !== HOME_ADVANTAGE_KEY && t !== DRAW_CORRECTION_KEY);
+
+    const settingsMap = new Map<string, boolean>();
+    (settingsRes.data ?? []).forEach((s) => settingsMap.set(s.event_id, s.host_advantage));
+
+    const rows: HostFixtureRow[] = FIXTURES.map((fx) => {
+      const { eventId } = matchFixtureToOdds(fx, oddsRows, ratingNames);
+      const defaultHost = !!(fx.host_team && fx.host_team.trim() !== "");
+      const host =
+        eventId != null && settingsMap.has(eventId) ? settingsMap.get(eventId)! : defaultHost;
+      return { fixture: fx, eventId, host };
+    });
+    setHostRows(rows);
+  }, []);
+
   useEffect(() => {
     loadCount();
-  }, [loadCount]);
+    loadOddsAndHosts();
+  }, [loadCount, loadOddsAndHosts]);
+
+  const handleRefreshOdds = async () => {
+    setRefreshing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("fetch-worldcup-odds");
+      if (error) throw error;
+      toast.success(data?.message ?? "Odds refreshed");
+      await loadOddsAndHosts();
+    } catch (err: any) {
+      toast.error("Odds refresh failed: " + err.message);
+    }
+    setRefreshing(false);
+  };
+
+  const toggleHost = async (row: HostFixtureRow) => {
+    if (!row.eventId) {
+      toast.error("No live odds matched for this match yet — refresh odds first");
+      return;
+    }
+    const next = !row.host;
+    const { error } = await supabase
+      .from("worldcup_match_settings")
+      .upsert({ event_id: row.eventId, host_advantage: next }, { onConflict: "event_id" });
+    if (error) {
+      toast.error("Failed to save: " + error.message);
+      return;
+    }
+    setHostRows((prev) =>
+      prev.map((r) => (r.eventId === row.eventId ? { ...r, host: next } : r)),
+    );
+  };
+
 
   const handleFileSelect = (file: File | undefined) => {
     if (!file) return;
