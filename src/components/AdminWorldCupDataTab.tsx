@@ -194,6 +194,63 @@ export function AdminWorldCupDataTab() {
           {uploading ? "Uploading..." : "Upload & Replace Team Ratings"}
         </button>
       </div>
+
+      {/* Live odds refresh */}
+      <div className="border-t border-border pt-6">
+        <p className="text-sm text-text2 mb-1">
+          <span className="text-foreground font-medium">Live Odds</span> — 1X2, Over/Under 2.5, BTTS
+        </p>
+        <p className="text-text3 text-xs mb-3">
+          Refreshes automatically every day at noon ET.
+          {oddsCount !== null && <span className="ml-1">Currently cached: {oddsCount} matches with odds.</span>}
+        </p>
+        <button
+          onClick={handleRefreshOdds}
+          disabled={refreshing}
+          className="py-2 px-4 border border-border rounded-xl text-sm font-semibold cursor-pointer bg-secondary text-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:bg-secondary/70"
+        >
+          {refreshing ? "Refreshing odds..." : "Refresh Odds Now"}
+        </button>
+      </div>
+
+      {/* Per-match host advantage */}
+      <div className="border-t border-border pt-6">
+        <p className="text-sm text-text2 mb-1">
+          <span className="text-foreground font-medium">Host Advantage Override</span>
+        </p>
+        <p className="text-text3 text-xs mb-3">
+          Toggle home-field boost per match. Matches need matched live odds before overrides can be saved.
+        </p>
+        <div className="max-h-[360px] overflow-y-auto rounded-xl border border-border divide-y divide-border">
+          {hostRows.map((row) => (
+            <div
+              key={`${row.fixture.date}-${row.fixture.home}-${row.fixture.away}`}
+              className="flex items-center justify-between px-3 py-2 gap-3"
+            >
+              <div className="min-w-0">
+                <div className="text-[13px] text-foreground truncate">
+                  {row.fixture.home} vs {row.fixture.away}
+                </div>
+                <div className="text-[11px] text-text3">
+                  {row.fixture.date} · {row.fixture.venue_country}
+                  {!row.eventId && <span className="ml-1 text-text3">· no odds match</span>}
+                </div>
+              </div>
+              <button
+                onClick={() => toggleHost(row)}
+                disabled={!row.eventId}
+                className={`shrink-0 text-[11px] font-semibold px-3 py-1 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                  row.host
+                    ? "bg-primary/20 text-primary border border-primary/40"
+                    : "bg-secondary text-text3 border border-border"
+                }`}
+              >
+                {row.host ? "Host: ON" : "Host: OFF"}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
