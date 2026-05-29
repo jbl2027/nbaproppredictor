@@ -205,7 +205,7 @@ export default function Admin() {
 
         {/* Tab switcher */}
         <div className="flex gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit flex-wrap">
-          {(["upload", "injuries", "exclusions", "users", "referrals", "ncaab", "mlb", "mlb-perf", "results"] as const).map((tab) => (
+          {(["upload", "injuries", "exclusions", "users", "referrals", "ncaab", "mlb", "mlb-perf", "worldcup", "results"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -215,7 +215,7 @@ export default function Admin() {
                   : "text-text2 hover:text-foreground bg-transparent"
               }`}
             >
-              {tab === "upload" ? "Upload Data" : tab === "injuries" ? "Injuries" : tab === "exclusions" ? "Exclusions" : tab === "referrals" ? "Referrals" : tab === "ncaab" ? "NCAAB Data" : tab === "mlb" ? "MLB Data" : tab === "mlb-perf" ? "MLB Performance" : tab === "results" ? "Results" : "Users"}
+              {tab === "upload" ? "Upload Data" : tab === "injuries" ? "Injuries" : tab === "exclusions" ? "Exclusions" : tab === "referrals" ? "Referrals" : tab === "ncaab" ? "NCAAB Data" : tab === "mlb" ? "MLB Data" : tab === "mlb-perf" ? "MLB Performance" : tab === "worldcup" ? "World Cup" : tab === "results" ? "Results" : "Users"}
             </button>
           ))}
         </div>
