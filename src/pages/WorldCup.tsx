@@ -10,7 +10,6 @@ import logo from "@/assets/logo.png";
 import { Seo } from "@/components/Seo";
 import { Instagram } from "lucide-react";
 
-const FIXTURES = fixturesData as WorldCupFixture[];
 
 export default function WorldCup() {
   const [ratings, setRatings] = useState<Record<string, TeamRating> | null>(null);
