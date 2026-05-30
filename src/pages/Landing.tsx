@@ -16,9 +16,23 @@ export default function Landing() {
   return (
     <>
       <Seo
-        title="Prop Predictor — AI-Powered Player Prop Projections"
-        description="Find +EV NBA, MLB, and NCAAB player props in seconds. Monte Carlo simulations rank every prop by edge, probability, and expected value."
+        title="Prop Predictor — AI Sports Predictions & World Cup 2026 Model"
+        description="Find +EV NBA, MLB & NCAAB player props plus FIFA World Cup 2026 match predictions. Monte Carlo simulations and a Dixon-Coles model rank every prop and match by edge, probability, and expected value."
         path="/"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "SportsEvent",
+          name: "FIFA World Cup 2026",
+          sport: "Soccer",
+          startDate: "2026-06-11",
+          endDate: "2026-07-19",
+          description:
+            "World Cup 2026 match predictions powered by a Dixon-Coles model with Bayesian shrinkage — match results, totals, both teams to score, live odds and daily value picks.",
+          location: {
+            "@type": "Place",
+            name: "United States, Canada & Mexico",
+          },
+        }}
       />
       <div className="noise-overlay" />
       <div className="glow-orb glow-orb-orange" />
@@ -70,7 +84,7 @@ export default function Landing() {
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30 mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
             <span className="text-xs font-semibold text-primary tracking-wide">
-              NBA · MLB · NCAAB — full coverage
+              NBA · MLB · NCAAB · <span className="text-foreground font-bold">⚽ WORLD CUP 2026</span>
             </span>
           </div>
 
@@ -78,7 +92,7 @@ export default function Landing() {
             Find +EV player props in seconds.
           </h1>
           <p className="text-text2 text-base md:text-lg max-w-2xl mx-auto leading-relaxed mb-8">
-            Monte Carlo simulations rank every NBA, MLB, and NCAAB prop by edge, probability, and expected value — so you can stop guessing and start finding real edges.
+            Monte Carlo simulations rank every NBA, MLB, and NCAAB prop by edge, probability, and expected value — plus <span className="text-foreground font-semibold">new World Cup 2026 match predictions</span> powered by a Dixon-Coles model. Stop guessing and start finding real edges.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mb-3">
@@ -158,14 +172,25 @@ export default function Landing() {
           <div className="text-center mb-10">
             <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-primary mb-2">Coverage</p>
             <h2 className="font-serif text-3xl md:text-4xl gradient-title mb-3">
-              Three sports. One model engine.
+              Four sports. One model engine.
             </h2>
             <p className="text-text3 text-sm md:text-base max-w-xl mx-auto">
               Every projection runs through 10,000+ Monte Carlo simulations on top of a Bayesian-weighted model tuned for each sport.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <SportCard
+              emoji="⚽"
+              title="World Cup 2026"
+              tagline="Match predictions, all tournament"
+              bullets={[
+                "Match result, totals, both teams to score",
+                "Dixon-Coles model with Bayesian shrinkage",
+                "Live odds, value flags, daily picks",
+              ]}
+              free
+            />
             <SportCard
               emoji="🏀"
               title="NBA"
