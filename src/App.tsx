@@ -11,6 +11,7 @@ import Pricing from "./pages/Pricing";
 import NCAAB from "./pages/NCAAB";
 import MLB from "./pages/MLB";
 import WorldCup from "./pages/WorldCup";
+import WorldCupPreview from "./pages/WorldCupPreview";
 import Results from "./pages/Results";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -36,6 +37,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<PublicOrAuthRoute publicElement={<Landing />} authElement={<NBAPage />} />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/world-cup-2026" element={<WorldCupPreview />} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="/mlb" element={<ProtectedRoute><MLB /></ProtectedRoute>} />
             <Route path="/ncaab" element={<ProtectedRoute><NCAAB /></ProtectedRoute>} />
