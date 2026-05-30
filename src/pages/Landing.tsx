@@ -222,6 +222,11 @@ export default function Landing() {
               ]}
             />
           </div>
+          <div className="text-center mt-6">
+            <Link to="/world-cup-2026" className="text-sm font-semibold text-primary hover:underline">
+              Explore the World Cup 2026 model →
+            </Link>
+          </div>
         </section>
 
         {/* ── How it works ── */}
