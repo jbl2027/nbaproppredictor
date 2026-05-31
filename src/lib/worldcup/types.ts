@@ -61,8 +61,8 @@ export interface MatchAnalysis {
   eventId: string | null;
   host: boolean;
   r: MatchPrediction;
-  o1x2: MarketCell;
-  ou: MarketCell;
-  btts: MarketCell;
+  o1x2: MarketCell[]; // [home, draw, away]
+  ou: MarketCell[];   // [over, under]
+  btts: MarketCell[]; // [yes, no]
   best: { name: string; p: number; edge: number } | null; // null => no qualifying edge
 }
