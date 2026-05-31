@@ -164,16 +164,34 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
 
       {expanded && (
         <div className="border-t border-border px-8 pt-5 pb-6 bg-background/40">
-          <div className="text-[12px] text-muted-foreground mb-4">
-            Model expected goals:{" "}
-            <b className="text-foreground">{fx.home} {r.xgH.toFixed(2)}</b>
-            {"  —  "}
-            <b className="text-foreground">{fx.away} {r.xgA.toFixed(2)}</b>
-            {"   ·   "}1X2: {fx.home} {pct(r.homeWin)} / Draw {pct(r.draw)} / {fx.away} {pct(r.awayWin)}
-          </div>
-          <div className="flex gap-12 flex-wrap">
+          <div className="flex gap-12 flex-wrap items-start">
             <Heatmap grid={r.grid} home={fx.home} away={fx.away} />
-            <GoalDist dist={r.goalDist} />
+            <div className="flex-1 min-w-[260px] flex flex-col">
+              <GoalDist dist={r.goalDist} height={236} />
+            </div>
+            <div className="min-w-[200px] flex flex-col justify-center gap-4">
+              <div>
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+                  Model expected goals
+                </div>
+                <div className="text-2xl font-bold text-foreground leading-tight">
+                  {fx.home} {r.xgH.toFixed(2)}
+                </div>
+                <div className="text-2xl font-bold text-foreground leading-tight">
+                  {fx.away} {r.xgA.toFixed(2)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+                  1X2 win probability
+                </div>
+                <div className="text-[15px] text-foreground leading-relaxed">
+                  <div>{fx.home} <b>{pct(r.homeWin)}</b></div>
+                  <div>Draw <b>{pct(r.draw)}</b></div>
+                  <div>{fx.away} <b>{pct(r.awayWin)}</b></div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
