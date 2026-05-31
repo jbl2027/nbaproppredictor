@@ -94,29 +94,32 @@ export function analyse(
     return { label, p, odds: dec ?? null, implied, edge };
   };
 
-  // most likely 1X2 outcome
-  const o1x2options = [
-    { label: fx.home, p: r.homeWin, dec: odds?.home ?? null },
-    { label: "Draw", p: r.draw, dec: odds?.draw ?? null },
-    { label: fx.away, p: r.awayWin, dec: odds?.away ?? null },
-  ].sort((a, b) => b.p - a.p)[0];
-  const o1x2 = cell(o1x2options.label, o1x2options.p, o1x2options.dec);
+  // All three 1X2 outcomes (home, draw, away).
+  const o1x2 = [
+    cell(fx.home, r.homeWin, odds?.home ?? null),
+    cell("Draw", r.draw, odds?.draw ?? null),
+    cell(fx.away, r.awayWin, odds?.away ?? null),
+  ];
 
-  const ou = r.over >= r.under
-    ? cell("Over 2.5", r.over, odds?.over ?? null)
-    : cell("Under 2.5", r.under, odds?.under ?? null);
+  // Both totals outcomes (over, under).
+  const ou = [
+    cell("Over 2.5", r.over, odds?.over ?? null),
+    cell("Under 2.5", r.under, odds?.under ?? null),
+  ];
 
-  const btts = r.bttsY >= r.bttsN
-    ? cell("BTTS Yes", r.bttsY, odds?.bttsYes ?? null)
-    : cell("BTTS No", r.bttsN, odds?.bttsNo ?? null);
+  // Both BTTS outcomes (yes, no).
+  const btts = [
+    cell("BTTS Yes", r.bttsY, odds?.bttsYes ?? null),
+    cell("BTTS No", r.bttsN, odds?.bttsNo ?? null),
+  ];
 
-  // Best Pick gate: of the three model-top outcomes, keep those with decimal
-  // odds roughly 1.5-3.0, then flag the one where the model most exceeds the
-  // market implied probability. If none qualify -> null ("no qualifying edge").
+  // Best Pick gate: across every outcome, keep those with decimal odds roughly
+  // 1.5-3.0 and a positive edge, then flag the one where the model most exceeds
+  // the market implied probability. If none qualify -> null.
   const candidates = [
-    { name: o1x2.label + " (1X2)", cell: o1x2 },
-    { name: ou.label, cell: ou },
-    { name: btts.label, cell: btts },
+    ...o1x2.map((c) => ({ name: `${c.label} (1X2)`, cell: c })),
+    ...ou.map((c) => ({ name: c.label, cell: c })),
+    ...btts.map((c) => ({ name: c.label, cell: c })),
   ].filter((c) =>
     c.cell.odds != null && c.cell.odds >= 1.5 && c.cell.odds <= 3.0 &&
     c.cell.edge != null && c.cell.edge > 0,
