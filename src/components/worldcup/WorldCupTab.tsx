@@ -20,8 +20,9 @@ interface WorldCupTabProps {
 }
 
 type SortKey = "match" | "model1x2" | "modelou" | "modelbtts" | "best";
+type OddsFormat = "american" | "decimal";
 
-const GRID_COLS = "minmax(150px,1.6fr) repeat(9, minmax(64px,1fr)) 40px";
+const GRID_COLS = "minmax(150px,1.5fr) repeat(10, minmax(58px,1fr)) 40px";
 
 function fmtDate(d: string) {
   const [y, m, day] = d.split("-").map(Number);
@@ -29,31 +30,67 @@ function fmtDate(d: string) {
   return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function odds(n: number | null | undefined) {
-  return n != null ? n.toFixed(2) : null;
+// Format decimal odds into the requested display format.
+function fmtOdds(dec: number | null | undefined, format: OddsFormat): string | null {
+  if (dec == null || dec <= 1) return null;
+  if (format === "decimal") return dec.toFixed(2);
+  if (dec >= 2) return "+" + Math.round((dec - 1) * 100);
+  return "" + Math.round(-100 / (dec - 1));
+}
+
+// max model probability across a market's outcomes (used for sorting)
+function topP(cells: MarketCell[]) {
+  return cells.reduce((m, c) => Math.max(m, c.p), 0);
 }
 
 function Ph() {
   return <span className="text-text3 border-b border-dashed border-text3">—</span>;
 }
 
-// Market odds cell (decimal) or placeholder.
-function MktCell({ value }: { value: number | null }) {
-  const v = odds(value);
-  return v ? <span className="text-[13px] text-muted-foreground">{v}</span> : <Ph />;
+// Market odds cell (formatted) or placeholder.
+function MktCell({ value, format }: { value: number | null; format: OddsFormat }) {
+  const v = fmtOdds(value, format);
+  return v ? <span className="text-[13px] text-muted-foreground tabular-nums">{v}</span> : <Ph />;
 }
 
-// Edge cell: model% - implied%, green positive / red negative.
+// Edge cell: model% - implied%, green positive / muted negative.
 function EdgeCell({ cell }: { cell: MarketCell }) {
   if (cell.edge == null) return <Ph />;
   const pos = cell.edge >= 0;
   return (
     <span
-      className="text-[13px] font-semibold"
+      className="text-[13px] font-semibold tabular-nums"
       style={{ color: pos ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}
     >
       {pos ? "+" : ""}{cell.edge.toFixed(1)}%
     </span>
+  );
+}
+
+// A market group: three stacked sub-columns (Mkt odds | Model label+prob | Edge),
+// one row per outcome, aligned across the columns.
+function MarketGroup({ cells, format }: { cells: MarketCell[]; format: OddsFormat }) {
+  return (
+    <>
+      <div className="px-2 py-4 flex flex-col gap-2 items-center justify-center">
+        {cells.map((c) => (
+          <div key={c.label} className="h-[18px] flex items-center"><MktCell value={c.odds} format={format} /></div>
+        ))}
+      </div>
+      <div className="px-2 py-4 flex flex-col gap-2 justify-center">
+        {cells.map((c) => (
+          <div key={c.label} className="h-[18px] flex items-center justify-between gap-1.5 text-[13px] leading-none">
+            <span className="text-muted-foreground truncate">{c.label}</span>
+            <span className="font-bold text-foreground tabular-nums">{pct(c.p)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="px-2 py-4 flex flex-col gap-2 items-center justify-center">
+        {cells.map((c) => (
+          <div key={c.label} className="h-[18px] flex items-center"><EdgeCell cell={c} /></div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -80,7 +117,7 @@ function HeaderCell({
   );
 }
 
-function MatchBox({ a, expanded, onToggle }: { a: MatchAnalysis; expanded: boolean; onToggle: () => void }) {
+function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format: OddsFormat; expanded: boolean; onToggle: () => void }) {
   const { fixture: fx, r, o1x2, ou, btts, best } = a;
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -98,26 +135,14 @@ function MatchBox({ a, expanded, onToggle }: { a: MatchAnalysis; expanded: boole
           <div className="text-[15px] font-bold text-foreground leading-tight">{fx.away}</div>
           <div className="text-[11px] text-muted-foreground mt-0.5">{fx.venue_country}</div>
         </div>
+
         {/* 1X2 */}
-        <div className="px-2 py-4 text-center"><MktCell value={o1x2.odds} /></div>
-        <div className="px-2 py-4 text-center">
-          <div className="text-[14px] text-foreground">{o1x2.label}</div>
-          <div className="text-[13px] font-bold text-foreground">{pct(o1x2.p)}</div>
-        </div>
-        <div className="px-2 py-4 text-center"><EdgeCell cell={o1x2} /></div>
+        <MarketGroup cells={o1x2} format={format} />
         {/* O/U */}
-        <div className="px-2 py-4 text-center"><MktCell value={ou.odds} /></div>
-        <div className="px-2 py-4 text-center">
-          <div className="text-[14px] text-foreground">{ou.label}</div>
-          <div className="text-[13px] font-bold text-foreground">{pct(ou.p)}</div>
-        </div>
-        <div className="px-2 py-4 text-center"><EdgeCell cell={ou} /></div>
+        <MarketGroup cells={ou} format={format} />
         {/* BTTS */}
-        <div className="px-2 py-4 text-center"><MktCell value={btts.odds} /></div>
-        <div className="px-2 py-4 text-center">
-          <div className="text-[14px] text-foreground">{btts.label}</div>
-          <div className="text-[13px] font-bold text-foreground">{pct(btts.p)}</div>
-        </div>
+        <MarketGroup cells={btts} format={format} />
+
         {/* Best Pick */}
         <div className="px-2 py-4 text-center">
           {best ? (
@@ -160,6 +185,7 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
   const [open, setOpen] = useState<number | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("match");
   const [dir, setDir] = useState<"asc" | "desc">("asc");
+  const [format, setFormat] = useState<OddsFormat>("american");
 
   const analyses = useMemo(() => {
     return rows
@@ -175,9 +201,9 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
         case "match":
           return mult * (a.fixture.date.localeCompare(b.fixture.date) ||
             a.fixture.home.localeCompare(b.fixture.home));
-        case "model1x2": return mult * (a.o1x2.p - b.o1x2.p);
-        case "modelou": return mult * (a.ou.p - b.ou.p);
-        case "modelbtts": return mult * (a.btts.p - b.btts.p);
+        case "model1x2": return mult * (topP(a.o1x2) - topP(b.o1x2));
+        case "modelou": return mult * (topP(a.ou) - topP(b.ou));
+        case "modelbtts": return mult * (topP(a.btts) - topP(b.btts));
         case "best": return mult * ((a.best?.edge ?? -999) - (b.best?.edge ?? -999));
         default: return 0;
       }
@@ -213,15 +239,32 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
             {skipped > 0 && <span className="text-text3"> · {skipped} hidden (no ratings)</span>}
           </div>
         </div>
-        <div
-          className="text-[12px] px-3 py-1.5 rounded-md border"
-          style={{
-            background: "hsl(var(--card))",
-            borderColor: "hsl(var(--border))",
-            color: oddsConnected ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))",
-          }}
-        >
-          {oddsConnected ? "Odds: live" : "Odds: not connected"}
+        <div className="flex items-center gap-2">
+          {/* odds format toggle */}
+          <div className="flex rounded-md border border-border overflow-hidden text-[11px] font-semibold uppercase tracking-wider">
+            {(["american", "decimal"] as OddsFormat[]).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFormat(f)}
+                className={`px-3 py-1.5 transition-colors ${
+                  format === f ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {f === "american" ? "American" : "Decimal"}
+              </button>
+            ))}
+          </div>
+          <div
+            className="text-[12px] px-3 py-1.5 rounded-md border"
+            style={{
+              background: "hsl(var(--card))",
+              borderColor: "hsl(var(--border))",
+              color: oddsConnected ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))",
+            }}
+          >
+            {oddsConnected ? "Odds: live" : "Odds: not connected"}
+          </div>
         </div>
       </div>
 
@@ -236,6 +279,7 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
         <HeaderCell label="Edge" active={false} dir={dir} onSort={handleSort} />
         <HeaderCell label="Mkt BTTS" active={false} dir={dir} onSort={handleSort} />
         <HeaderCell label="Model BTTS" sortKey="modelbtts" active={sortKey === "modelbtts"} dir={dir} onSort={handleSort} />
+        <HeaderCell label="Edge" active={false} dir={dir} onSort={handleSort} />
         <HeaderCell label="Best Pick" sortKey="best" active={sortKey === "best"} dir={dir} onSort={handleSort} />
         <div />
       </div>
@@ -245,6 +289,7 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
           <MatchBox
             key={`${a.fixture.date}-${a.fixture.home}-${a.fixture.away}`}
             a={a}
+            format={format}
             expanded={open === i}
             onToggle={() => setOpen(open === i ? null : i)}
           />
@@ -253,7 +298,8 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
 
       <div className="text-text3 text-[11px] mt-4 leading-relaxed">
         Model percentages run on the Dixon-Coles engine over uploaded team ratings.
-        Market odds, edge (model % − implied %), and the best-pick gate use live odds refreshed daily.
+        Each market shows all outcomes with market odds (American by default — toggle to decimal),
+        model probability, and edge (model % − implied %). The best-pick gate uses live odds refreshed daily.
         Click any row for the scoreline heatmap and total-goals distribution.
       </div>
     </div>
