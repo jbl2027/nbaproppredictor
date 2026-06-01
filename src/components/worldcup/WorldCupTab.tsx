@@ -148,8 +148,12 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
           <div className="text-[11px] text-accent tracking-wide uppercase">
             {fmtDate(fx.date)}{a.host && <span className="ml-1 text-text3">· host</span>}
           </div>
-          <div className="text-[15px] font-bold text-foreground leading-tight">{fx.home}</div>
-          <div className="text-[15px] font-bold text-foreground leading-tight">{fx.away}</div>
+          <div className="text-[15px] font-bold text-foreground leading-tight flex items-center gap-1.5">
+            <FlagImg team={fx.home} size={16} /> {fx.home}
+          </div>
+          <div className="text-[15px] font-bold text-foreground leading-tight flex items-center gap-1.5">
+            <FlagImg team={fx.away} size={16} /> {fx.away}
+          </div>
           <div className="text-[11px] text-muted-foreground mt-0.5">{fx.venue_country}</div>
         </div>
 
