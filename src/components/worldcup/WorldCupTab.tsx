@@ -195,11 +195,11 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
                 <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
                   Model expected goals
                 </div>
-                <div className="text-2xl font-bold text-foreground leading-tight">
-                  {fx.home} {r.xgH.toFixed(2)}
+                <div className="text-2xl font-bold text-foreground leading-tight flex items-center gap-2">
+                  <FlagImg team={fx.home} size={22} /> {fx.home} {r.xgH.toFixed(2)}
                 </div>
-                <div className="text-2xl font-bold text-foreground leading-tight">
-                  {fx.away} {r.xgA.toFixed(2)}
+                <div className="text-2xl font-bold text-foreground leading-tight flex items-center gap-2">
+                  <FlagImg team={fx.away} size={22} /> {fx.away} {r.xgA.toFixed(2)}
                 </div>
               </div>
               <div>
