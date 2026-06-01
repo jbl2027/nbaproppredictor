@@ -216,7 +216,9 @@ export default function WorldCupPreview() {
                     <tr key={`${f.date}-${f.home}-${f.away}-${i}`} className="border-b border-border/40 last:border-0">
                       <td className="py-3 px-4 text-text2 whitespace-nowrap">{formatMatchDate(f.date)}</td>
                       <td className="py-3 px-2 text-foreground font-medium">
-                        {f.home} <span className="text-text3">vs</span> {f.away}
+                        <span className="inline-flex items-center gap-1"><PreviewFlag team={f.home} /> {f.home}</span>
+                        <span className="text-text3 mx-1">vs</span>
+                        <span className="inline-flex items-center gap-1"><PreviewFlag team={f.away} /> {f.away}</span>
                       </td>
                       <td className="py-3 px-2 text-text3 hidden sm:table-cell">{f.venue_country}</td>
                     </tr>
