@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { analyse, pct } from "@/lib/worldcup/engine";
 import type { WorldCupFixture, TeamRating, ModelConstants, MatchOdds, MatchAnalysis, MarketCell } from "@/lib/worldcup/types";
+import { getFlagUrl } from "@/lib/worldcup/countryFlags";
 import { Heatmap } from "./Heatmap";
 import { GoalDist } from "./GoalDist";
 
@@ -45,6 +46,22 @@ function topP(cells: MarketCell[]) {
 
 function Ph() {
   return <span className="text-text3 border-b border-dashed border-text3">—</span>;
+}
+
+function FlagImg({ team, size = 18 }: { team: string; size?: number }) {
+  const url = getFlagUrl(team);
+  if (!url) return null;
+  return (
+    <img
+      src={url}
+      alt={`${team} flag`}
+      width={size}
+      height={size}
+      className="inline-block rounded-sm object-cover shrink-0"
+      style={{ width: size, height: size }}
+      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+    />
+  );
 }
 
 // Market odds cell (formatted) or placeholder.
@@ -131,8 +148,12 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
           <div className="text-[11px] text-accent tracking-wide uppercase">
             {fmtDate(fx.date)}{a.host && <span className="ml-1 text-text3">· host</span>}
           </div>
-          <div className="text-[15px] font-bold text-foreground leading-tight">{fx.home}</div>
-          <div className="text-[15px] font-bold text-foreground leading-tight">{fx.away}</div>
+          <div className="text-[15px] font-bold text-foreground leading-tight flex items-center gap-1.5">
+            <FlagImg team={fx.home} size={16} /> {fx.home}
+          </div>
+          <div className="text-[15px] font-bold text-foreground leading-tight flex items-center gap-1.5">
+            <FlagImg team={fx.away} size={16} /> {fx.away}
+          </div>
           <div className="text-[11px] text-muted-foreground mt-0.5">{fx.venue_country}</div>
         </div>
 
@@ -174,11 +195,11 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
                 <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
                   Model expected goals
                 </div>
-                <div className="text-2xl font-bold text-foreground leading-tight">
-                  {fx.home} {r.xgH.toFixed(2)}
+                <div className="text-2xl font-bold text-foreground leading-tight flex items-center gap-2">
+                  <FlagImg team={fx.home} size={22} /> {fx.home} {r.xgH.toFixed(2)}
                 </div>
-                <div className="text-2xl font-bold text-foreground leading-tight">
-                  {fx.away} {r.xgA.toFixed(2)}
+                <div className="text-2xl font-bold text-foreground leading-tight flex items-center gap-2">
+                  <FlagImg team={fx.away} size={22} /> {fx.away} {r.xgA.toFixed(2)}
                 </div>
               </div>
               <div>
@@ -186,9 +207,9 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
                   1X2 win probability
                 </div>
                 <div className="text-[15px] text-foreground leading-relaxed">
-                  <div>{fx.home} <b>{pct(r.homeWin)}</b></div>
+                  <div className="flex items-center gap-1.5"><FlagImg team={fx.home} size={16} /> {fx.home} <b>{pct(r.homeWin)}</b></div>
                   <div>Draw <b>{pct(r.draw)}</b></div>
-                  <div>{fx.away} <b>{pct(r.awayWin)}</b></div>
+                  <div className="flex items-center gap-1.5"><FlagImg team={fx.away} size={16} /> {fx.away} <b>{pct(r.awayWin)}</b></div>
                 </div>
               </div>
             </div>

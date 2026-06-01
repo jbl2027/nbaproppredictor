@@ -1,8 +1,25 @@
 import { Link } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { FIXTURES } from "@/lib/worldcup/fixtures";
+import { getFlagUrl } from "@/lib/worldcup/countryFlags";
 import logo from "@/assets/logo.png";
 import { Instagram, Target, BarChart3, Zap, Lock } from "lucide-react";
+
+function PreviewFlag({ team, size = 16 }: { team: string; size?: number }) {
+  const url = getFlagUrl(team);
+  if (!url) return null;
+  return (
+    <img
+      src={url}
+      alt={`${team} flag`}
+      width={size}
+      height={size}
+      className="inline-block rounded-sm object-cover shrink-0 align-text-bottom"
+      style={{ width: size, height: size }}
+      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+    />
+  );
+}
 
 const TOURNAMENT_START = "2026-06-11";
 const TOURNAMENT_END = "2026-07-19";
@@ -199,7 +216,9 @@ export default function WorldCupPreview() {
                     <tr key={`${f.date}-${f.home}-${f.away}-${i}`} className="border-b border-border/40 last:border-0">
                       <td className="py-3 px-4 text-text2 whitespace-nowrap">{formatMatchDate(f.date)}</td>
                       <td className="py-3 px-2 text-foreground font-medium">
-                        {f.home} <span className="text-text3">vs</span> {f.away}
+                        <span className="inline-flex items-center gap-1"><PreviewFlag team={f.home} /> {f.home}</span>
+                        <span className="text-text3 mx-1">vs</span>
+                        <span className="inline-flex items-center gap-1"><PreviewFlag team={f.away} /> {f.away}</span>
                       </td>
                       <td className="py-3 px-2 text-text3 hidden sm:table-cell">{f.venue_country}</td>
                     </tr>
