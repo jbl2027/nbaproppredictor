@@ -48,6 +48,22 @@ function Ph() {
   return <span className="text-text3 border-b border-dashed border-text3">—</span>;
 }
 
+function FlagImg({ team, size = 18 }: { team: string; size?: number }) {
+  const url = getFlagUrl(team);
+  if (!url) return null;
+  return (
+    <img
+      src={url}
+      alt={`${team} flag`}
+      width={size}
+      height={size}
+      className="inline-block rounded-sm object-cover shrink-0"
+      style={{ width: size, height: size }}
+      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+    />
+  );
+}
+
 // Market odds cell (formatted) or placeholder.
 function MktCell({ value, format }: { value: number | null; format: OddsFormat }) {
   const v = fmtOdds(value, format);
