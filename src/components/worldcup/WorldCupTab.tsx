@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { analyse, pct } from "@/lib/worldcup/engine";
 import type { WorldCupFixture, TeamRating, ModelConstants, MatchOdds, MatchAnalysis, MarketCell } from "@/lib/worldcup/types";
+import { getFlagUrl } from "@/lib/worldcup/countryFlags";
 import { Heatmap } from "./Heatmap";
 import { GoalDist } from "./GoalDist";
 
