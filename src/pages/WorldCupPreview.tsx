@@ -5,6 +5,22 @@ import { getFlagUrl } from "@/lib/worldcup/countryFlags";
 import logo from "@/assets/logo.png";
 import { Instagram, Target, BarChart3, Zap, Lock } from "lucide-react";
 
+function PreviewFlag({ team, size = 16 }: { team: string; size?: number }) {
+  const url = getFlagUrl(team);
+  if (!url) return null;
+  return (
+    <img
+      src={url}
+      alt={`${team} flag`}
+      width={size}
+      height={size}
+      className="inline-block rounded-sm object-cover shrink-0 align-text-bottom"
+      style={{ width: size, height: size }}
+      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+    />
+  );
+}
+
 const TOURNAMENT_START = "2026-06-11";
 const TOURNAMENT_END = "2026-07-19";
 
