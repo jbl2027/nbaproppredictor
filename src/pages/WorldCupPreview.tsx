@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { FIXTURES } from "@/lib/worldcup/fixtures";
+import { getFlagUrl } from "@/lib/worldcup/countryFlags";
 import logo from "@/assets/logo.png";
 import { Instagram, Target, BarChart3, Zap, Lock } from "lucide-react";
 
