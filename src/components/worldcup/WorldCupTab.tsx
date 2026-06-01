@@ -207,9 +207,9 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
                   1X2 win probability
                 </div>
                 <div className="text-[15px] text-foreground leading-relaxed">
-                  <div>{fx.home} <b>{pct(r.homeWin)}</b></div>
+                  <div className="flex items-center gap-1.5"><FlagImg team={fx.home} size={16} /> {fx.home} <b>{pct(r.homeWin)}</b></div>
                   <div>Draw <b>{pct(r.draw)}</b></div>
-                  <div>{fx.away} <b>{pct(r.awayWin)}</b></div>
+                  <div className="flex items-center gap-1.5"><FlagImg team={fx.away} size={16} /> {fx.away} <b>{pct(r.awayWin)}</b></div>
                 </div>
               </div>
             </div>
