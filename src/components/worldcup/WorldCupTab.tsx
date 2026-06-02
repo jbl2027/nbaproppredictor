@@ -164,17 +164,17 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
         {/* BTTS */}
         <MarketGroup cells={btts} format={format} />
 
-        {/* Best Pick */}
+        {/* Biggest Edge */}
         <div className="px-2 py-4 text-center">
           {best ? (
             <>
               <div className="text-[14px] font-bold text-foreground">{best.name}</div>
-              <div className="text-[12px]" style={{ color: "hsl(var(--nba-green))" }}>
-                +{best.edge.toFixed(1)}% edge
+              <div className="text-[12px] font-semibold" style={{ color: best.edge >= 0 ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}>
+                {best.edge >= 0 ? "+" : ""}{best.edge.toFixed(1)}% edge
               </div>
             </>
           ) : (
-            <div className="text-[12px] text-text3">no qualifying edge</div>
+            <div className="text-[12px] text-text3">no odds</div>
           )}
         </div>
         {/* expand control */}
@@ -319,7 +319,7 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
         <HeaderCell label="Mkt BTTS" active={false} dir={dir} onSort={handleSort} />
         <HeaderCell label="Model BTTS" sortKey="modelbtts" active={sortKey === "modelbtts"} dir={dir} onSort={handleSort} />
         <HeaderCell label="Edge" active={false} dir={dir} onSort={handleSort} />
-        <HeaderCell label="Best Pick" sortKey="best" active={sortKey === "best"} dir={dir} onSort={handleSort} />
+        <HeaderCell label="Biggest Edge" sortKey="best" active={sortKey === "best"} dir={dir} onSort={handleSort} />
         <div />
       </div>
 
@@ -338,7 +338,7 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
       <div className="text-text3 text-[11px] mt-4 leading-relaxed">
         Model percentages run on the Dixon-Coles engine over uploaded team ratings.
         Each market shows all outcomes with market odds (American by default — toggle to decimal),
-        model probability, and edge (model % − implied %). The best-pick gate uses live odds refreshed daily.
+        model probability, and edge (model % − implied %). The biggest edge column picks the largest edge across all 7 outcomes. Odds are refreshed daily.
         Click any row for the scoreline heatmap and total-goals distribution.
       </div>
     </div>

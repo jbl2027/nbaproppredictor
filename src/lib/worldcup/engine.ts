@@ -113,17 +113,13 @@ export function analyse(
     cell("BTTS No", r.bttsN, odds?.bttsNo ?? null),
   ];
 
-  // Best Pick gate: across every outcome, keep those with decimal odds roughly
-  // 1.5-3.0 and a positive edge, then flag the one where the model most exceeds
-  // the market implied probability. If none qualify -> null.
+  // Biggest edge: across every outcome with available odds, pick the one with
+  // the largest absolute edge (model% − implied%).
   const candidates = [
     ...o1x2.map((c) => ({ name: `${c.label} (1X2)`, cell: c })),
     ...ou.map((c) => ({ name: c.label, cell: c })),
     ...btts.map((c) => ({ name: c.label, cell: c })),
-  ].filter((c) =>
-    c.cell.odds != null && c.cell.odds >= 1.5 && c.cell.odds <= 3.0 &&
-    c.cell.edge != null && c.cell.edge > 0,
-  );
+  ].filter((c) => c.cell.odds != null && c.cell.edge != null);
 
   let best: MatchAnalysis["best"] = null;
   if (candidates.length > 0) {
