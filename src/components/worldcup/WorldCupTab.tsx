@@ -338,7 +338,7 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
       <div className="text-text3 text-[11px] mt-4 leading-relaxed">
         Model percentages run on the Dixon-Coles engine over uploaded team ratings.
         Each market shows all outcomes with market odds (American by default — toggle to decimal),
-        model probability, and edge (model % − implied %). The best-pick gate uses live odds refreshed daily.
+        model probability, and edge (model % − implied %). The biggest edge column picks the largest edge across all 7 outcomes. Odds are refreshed daily.
         Click any row for the scoreline heatmap and total-goals distribution.
       </div>
     </div>
