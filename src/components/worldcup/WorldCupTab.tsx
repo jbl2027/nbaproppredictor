@@ -319,7 +319,7 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
         <HeaderCell label="Mkt BTTS" active={false} dir={dir} onSort={handleSort} />
         <HeaderCell label="Model BTTS" sortKey="modelbtts" active={sortKey === "modelbtts"} dir={dir} onSort={handleSort} />
         <HeaderCell label="Edge" active={false} dir={dir} onSort={handleSort} />
-        <HeaderCell label="Best Pick" sortKey="best" active={sortKey === "best"} dir={dir} onSort={handleSort} />
+        <HeaderCell label="Biggest Edge" sortKey="best" active={sortKey === "best"} dir={dir} onSort={handleSort} />
         <div />
       </div>
 
