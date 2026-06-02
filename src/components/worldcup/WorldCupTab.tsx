@@ -164,17 +164,17 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
         {/* BTTS */}
         <MarketGroup cells={btts} format={format} />
 
-        {/* Best Pick */}
+        {/* Biggest Edge */}
         <div className="px-2 py-4 text-center">
           {best ? (
             <>
               <div className="text-[14px] font-bold text-foreground">{best.name}</div>
-              <div className="text-[12px]" style={{ color: "hsl(var(--nba-green))" }}>
-                +{best.edge.toFixed(1)}% edge
+              <div className="text-[12px] font-semibold" style={{ color: best.edge >= 0 ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}>
+                {best.edge >= 0 ? "+" : ""}{best.edge.toFixed(1)}% edge
               </div>
             </>
           ) : (
-            <div className="text-[12px] text-text3">no qualifying edge</div>
+            <div className="text-[12px] text-text3">no odds</div>
           )}
         </div>
         {/* expand control */}
