@@ -1,6 +1,10 @@
 import { useState, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData, type MLBLineupDataMap } from "@/hooks/useMLBLineupData";
+import { useSubscription } from "@/hooks/useSubscription";
+import { useMLBSimulationUsage } from "@/hooks/useMLBSimulationUsage";
+import { MLB_FREE_DAILY_SIMS } from "@/lib/subscription";
 import { buildPrediction } from "@/lib/mlb/simulation";
 import { TEAMS, TEAM_NAMES, normalizeTeam } from "@/lib/mlb/constants";
 import type { MLBPrediction, GameLog } from "@/lib/mlb/types";
