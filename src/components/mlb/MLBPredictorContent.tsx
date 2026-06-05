@@ -215,6 +215,9 @@ export interface MLBPredictorInitial {
 }
 
 export default function MLBPredictorContent({ initial }: { initial?: MLBPredictorInitial | null }) {
+  const navigate = useNavigate();
+  const { tier } = useSubscription();
+  const { remaining, increment } = useMLBSimulationUsage();
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting } = useMLBTeamBatting();
   const { data: gameLogs } = useMLBGameLogs();
@@ -240,9 +243,18 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
     } else setShowSugg(false);
   };
 
-  const handlePredict = () => {
+  const handlePredict = async () => {
     setError("");
     if (!pitcher || !pitcherData) return setError("Enter a pitcher name and upload data first.");
+
+    if (tier === 'free') {
+      if (remaining <= 0) {
+        navigate('/pricing');
+        return;
+      }
+      await increment();
+    }
+
     const lineupInput = getLineupInputForMatchup(lineupData, pitcherTeam, oppTeam);
     const pred = buildPrediction(pitcher, pitcherTeam, oppTeam, "", pitcherData, teamBatting?.kRates ?? null, teamBatting?.hRates ?? null, gameLogs, lineupInput);
     if (!pred) return setError(`"${pitcher}" not found in data.`);
