@@ -34,6 +34,7 @@ export const EXTRA_SIMS = {
 
 export const FREE_DAILY_SIMS = 5;
 export const NCAAB_FREE_DAILY_SIMS = 3;
+export const MLB_FREE_DAILY_SIMS = 3;
 
 export function tierFromProductId(productId: string | null): SubscriptionTier {
   if (productId === TIERS.pro.product_id) return 'pro';

@@ -622,6 +622,7 @@ export type Database = {
           bonus_sims: number
           created_at: string
           id: string
+          mlb_sim_count: number
           ncaab_sim_count: number
           sim_count: number
           usage_date: string
@@ -631,6 +632,7 @@ export type Database = {
           bonus_sims?: number
           created_at?: string
           id?: string
+          mlb_sim_count?: number
           ncaab_sim_count?: number
           sim_count?: number
           usage_date?: string
@@ -640,6 +642,7 @@ export type Database = {
           bonus_sims?: number
           created_at?: string
           id?: string
+          mlb_sim_count?: number
           ncaab_sim_count?: number
           sim_count?: number
           usage_date?: string
@@ -818,6 +821,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_mlb_sim_count: { Args: never; Returns: number }
       increment_nba_sim_count: { Args: never; Returns: number }
       increment_ncaab_sim_count: { Args: never; Returns: number }
     }

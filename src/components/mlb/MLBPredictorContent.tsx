@@ -1,6 +1,10 @@
 import { useState, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData, type MLBLineupDataMap } from "@/hooks/useMLBLineupData";
+import { useSubscription } from "@/hooks/useSubscription";
+import { useMLBSimulationUsage } from "@/hooks/useMLBSimulationUsage";
+import { MLB_FREE_DAILY_SIMS } from "@/lib/subscription";
 import { buildPrediction } from "@/lib/mlb/simulation";
 import { TEAMS, TEAM_NAMES, normalizeTeam } from "@/lib/mlb/constants";
 import type { MLBPrediction, GameLog } from "@/lib/mlb/types";
@@ -211,6 +215,9 @@ export interface MLBPredictorInitial {
 }
 
 export default function MLBPredictorContent({ initial }: { initial?: MLBPredictorInitial | null }) {
+  const navigate = useNavigate();
+  const { tier } = useSubscription();
+  const { remaining, increment } = useMLBSimulationUsage();
   const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
   const { data: teamBatting } = useMLBTeamBatting();
   const { data: gameLogs } = useMLBGameLogs();
@@ -236,9 +243,18 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
     } else setShowSugg(false);
   };
 
-  const handlePredict = () => {
+  const handlePredict = async () => {
     setError("");
     if (!pitcher || !pitcherData) return setError("Enter a pitcher name and upload data first.");
+
+    if (tier === 'free') {
+      if (remaining <= 0) {
+        navigate('/pricing');
+        return;
+      }
+      await increment();
+    }
+
     const lineupInput = getLineupInputForMatchup(lineupData, pitcherTeam, oppTeam);
     const pred = buildPrediction(pitcher, pitcherTeam, oppTeam, "", pitcherData, teamBatting?.kRates ?? null, teamBatting?.hRates ?? null, gameLogs, lineupInput);
     if (!pred) return setError(`"${pitcher}" not found in data.`);
@@ -280,6 +296,13 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
 
   return (
     <div className="space-y-5">
+      {tier === 'free' && (
+        <div className="text-center">
+          <span className="text-xs text-text3 bg-secondary px-3 py-1 rounded-full">
+            Sims remaining today: <span className="text-foreground font-medium">{remaining}</span> / {MLB_FREE_DAILY_SIMS}
+          </span>
+        </div>
+      )}
       <div className="bg-card border border-border rounded-2xl p-7">
         <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-5">Run Prediction</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

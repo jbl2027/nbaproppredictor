@@ -1,8 +1,12 @@
 import { useState, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { useMLBPitcherData, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBBatterGameLogs } from "@/hooks/useMLBBatterGameLogs";
+import { useSubscription } from "@/hooks/useSubscription";
+import { useMLBSimulationUsage } from "@/hooks/useMLBSimulationUsage";
+import { MLB_FREE_DAILY_SIMS } from "@/lib/subscription";
 import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateForBatterProp } from "@/lib/mlb/batterSimulation";
 import { TEAMS, TEAM_NAMES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS, DEFAULT_K_PARK_FACTORS } from "@/lib/mlb/constants";
 import { BATTER_STAT_LABELS, type BatterStatType, type BatterSimulationResult } from "@/lib/mlb/batterTypes";
@@ -17,6 +21,9 @@ export interface MLBBatterPredictorInitial {
 }
 
 export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBatterPredictorInitial | null }) {
+  const navigate = useNavigate();
+  const { tier } = useSubscription();
+  const { remaining, increment } = useMLBSimulationUsage();
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
   const { data: pitcherData } = useMLBPitcherData();
   const { data: gameLogs } = useMLBGameLogs();
@@ -142,6 +149,21 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
     }
   };
 
+  const handleRunClick = async () => {
+    setError("");
+    if (!batterName || !batterData) return setError("Enter a batter name and wait for data to load.");
+    if (tier === 'free') {
+      if (remaining <= 0) {
+        navigate('/pricing');
+        return;
+      }
+      await increment();
+    }
+    runSim();
+  };
+
+
+
   useEffect(() => {
     if (initial && batterData && !autoRan) {
       setBatterName(initial.batterName);
@@ -175,6 +197,13 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
 
   return (
     <div className="space-y-5">
+      {tier === 'free' && (
+        <div className="text-center">
+          <span className="text-xs text-text3 bg-secondary px-3 py-1 rounded-full">
+            Sims remaining today: <span className="text-foreground font-medium">{remaining}</span> / {MLB_FREE_DAILY_SIMS}
+          </span>
+        </div>
+      )}
       <div className="bg-card border border-border rounded-2xl p-7">
         <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-5">Run Batter Simulation</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -244,7 +273,7 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
           </div>
         </div>
         <button
-          onClick={() => runSim()}
+          onClick={handleRunClick}
           disabled={!batterName}
           className="w-full mt-4 py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-accent to-[hsl(var(--accent)/0.7)] text-accent-foreground tracking-wide transition-all hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
         >
