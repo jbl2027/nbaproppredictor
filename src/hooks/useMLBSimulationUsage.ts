@@ -30,7 +30,7 @@ export function useMLBSimulationUsage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return false;
 
-    const { data, error } = await supabase.rpc('increment_mlb_sim_count');
+    const { data, error } = await (supabase as any).rpc('increment_mlb_sim_count');
     if (error) return false;
     if (typeof data === 'number') setMlbSimCount(data);
     return true;
