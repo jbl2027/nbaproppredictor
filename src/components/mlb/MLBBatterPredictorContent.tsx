@@ -21,6 +21,9 @@ export interface MLBBatterPredictorInitial {
 }
 
 export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBatterPredictorInitial | null }) {
+  const navigate = useNavigate();
+  const { tier } = useSubscription();
+  const { remaining, increment } = useMLBSimulationUsage();
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
   const { data: pitcherData } = useMLBPitcherData();
   const { data: gameLogs } = useMLBGameLogs();
