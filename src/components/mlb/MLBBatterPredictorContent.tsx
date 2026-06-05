@@ -273,7 +273,7 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
           </div>
         </div>
         <button
-          onClick={() => runSim()}
+          onClick={handleRunClick}
           disabled={!batterName}
           className="w-full mt-4 py-3.5 border-none rounded-xl text-base font-semibold cursor-pointer bg-gradient-to-br from-accent to-[hsl(var(--accent)/0.7)] text-accent-foreground tracking-wide transition-all hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
         >
