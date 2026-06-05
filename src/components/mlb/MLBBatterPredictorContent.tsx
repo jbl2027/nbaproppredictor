@@ -1,8 +1,12 @@
 import { useState, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { useMLBPitcherData, useMLBGameLogs } from "@/hooks/useMLBData";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBBatterGameLogs } from "@/hooks/useMLBBatterGameLogs";
+import { useSubscription } from "@/hooks/useSubscription";
+import { useMLBSimulationUsage } from "@/hooks/useMLBSimulationUsage";
+import { MLB_FREE_DAILY_SIMS } from "@/lib/subscription";
 import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateForBatterProp } from "@/lib/mlb/batterSimulation";
 import { TEAMS, TEAM_NAMES, DEFAULT_PARK_FACTORS, DEFAULT_HIT_PARK_FACTORS, DEFAULT_K_PARK_FACTORS } from "@/lib/mlb/constants";
 import { BATTER_STAT_LABELS, type BatterStatType, type BatterSimulationResult } from "@/lib/mlb/batterTypes";
