@@ -149,6 +149,21 @@ export default function MLBBatterPredictorContent({ initial }: { initial?: MLBBa
     }
   };
 
+  const handleRunClick = async () => {
+    setError("");
+    if (!batterName || !batterData) return setError("Enter a batter name and wait for data to load.");
+    if (tier === 'free') {
+      if (remaining <= 0) {
+        navigate('/pricing');
+        return;
+      }
+      await increment();
+    }
+    runSim();
+  };
+
+
+
   useEffect(() => {
     if (initial && batterData && !autoRan) {
       setBatterName(initial.batterName);
