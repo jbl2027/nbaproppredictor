@@ -296,6 +296,13 @@ export default function MLBPredictorContent({ initial }: { initial?: MLBPredicto
 
   return (
     <div className="space-y-5">
+      {tier === 'free' && (
+        <div className="text-center">
+          <span className="text-xs text-text3 bg-secondary px-3 py-1 rounded-full">
+            Sims remaining today: <span className="text-foreground font-medium">{remaining}</span> / {MLB_FREE_DAILY_SIMS}
+          </span>
+        </div>
+      )}
       <div className="bg-card border border-border rounded-2xl p-7">
         <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-5">Run Prediction</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
