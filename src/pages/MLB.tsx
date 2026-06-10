@@ -6,6 +6,7 @@ import logo from "@/assets/logo.png";
 import MLBBestBetsContent from "@/components/mlb/MLBBestBetsContent";
 import MLBPredictorContent from "@/components/mlb/MLBPredictorContent";
 import MLBBatterPredictorContent from "@/components/mlb/MLBBatterPredictorContent";
+import MLBParlayBuilderContent from "@/components/mlb/MLBParlayBuilderContent";
 import HRModelTab from "@/components/mlb/HRModelTab";
 import type { MLBPredictorInitial } from "@/components/mlb/MLBPredictorContent";
 import type { MLBBatterPredictorInitial } from "@/components/mlb/MLBBatterPredictorContent";
