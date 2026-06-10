@@ -6,6 +6,7 @@ import logo from "@/assets/logo.png";
 import MLBBestBetsContent from "@/components/mlb/MLBBestBetsContent";
 import MLBPredictorContent from "@/components/mlb/MLBPredictorContent";
 import MLBBatterPredictorContent from "@/components/mlb/MLBBatterPredictorContent";
+import MLBParlayBuilderContent from "@/components/mlb/MLBParlayBuilderContent";
 import HRModelTab from "@/components/mlb/HRModelTab";
 import type { MLBPredictorInitial } from "@/components/mlb/MLBPredictorContent";
 import type { MLBBatterPredictorInitial } from "@/components/mlb/MLBBatterPredictorContent";
@@ -14,7 +15,7 @@ import type { BatterStatType } from "@/lib/mlb/batterTypes";
 import { Seo } from "@/components/Seo";
 
 const MLB = () => {
-  const [activeTab, setActiveTab] = useState<"best-bets" | "predictor" | "batter-predictor" | "home-runs">("best-bets");
+  const [activeTab, setActiveTab] = useState<"best-bets" | "predictor" | "batter-predictor" | "home-runs" | "parlay-builder">("best-bets");
   const [predictorInitial, setPredictorInitial] = useState<MLBPredictorInitial | null>(null);
   const [batterPredictorInitial, setBatterPredictorInitial] = useState<MLBBatterPredictorInitial | null>(null);
 
@@ -74,6 +75,7 @@ const MLB = () => {
               { id: "best-bets", label: "⚾ Best Bets" },
               { id: "predictor", label: "🎯 Pitcher Predictor" },
               { id: "batter-predictor", label: "⚾ Batter Predictor" },
+              { id: "parlay-builder", label: "🎰 Parlay Builder" },
               { id: "home-runs", label: "💣 Home Runs" },
             ] as const).map((tab) => (
               <button
@@ -101,6 +103,7 @@ const MLB = () => {
         {activeTab === "best-bets" && <MLBBestBetsContent onRowClick={handleRowClick} />}
         {activeTab === "predictor" && <MLBPredictorContent initial={predictorInitial} />}
         {activeTab === "batter-predictor" && <MLBBatterPredictorContent initial={batterPredictorInitial} />}
+        {activeTab === "parlay-builder" && <MLBParlayBuilderContent />}
         {activeTab === "home-runs" && <HRModelTab />}
       </div>
     </>

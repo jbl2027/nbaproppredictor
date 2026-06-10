@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.fetch-mlb-weather]
 verify_jwt = false
+
+[functions.fetch-mlb-alt-hit-odds]
+verify_jwt = false
