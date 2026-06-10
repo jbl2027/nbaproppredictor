@@ -5,6 +5,7 @@ import type { WorldCupFixture, TeamRating, ModelConstants, MatchOdds, MatchAnaly
 import { getFlagUrl } from "@/lib/worldcup/countryFlags";
 import { Heatmap } from "./Heatmap";
 import { GoalDist } from "./GoalDist";
+import { BracketSimulator } from "./BracketSimulator";
 
 export interface WorldCupRow {
   fixture: WorldCupFixture;
