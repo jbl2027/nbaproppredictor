@@ -222,10 +222,12 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
 }
 
 export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTabProps) {
+  const [mainTab, setMainTab] = useState<"table" | "bracket">("table");
   const [open, setOpen] = useState<number | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("match");
   const [dir, setDir] = useState<"asc" | "desc">("asc");
   const [format, setFormat] = useState<OddsFormat>("american");
+
 
   const analyses = useMemo(() => {
     return rows
