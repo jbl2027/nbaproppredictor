@@ -23,7 +23,7 @@ const MATCHUPS: [number, number][] = [
   [8, 9], [10, 11], [12, 13], [14, 15], // bottom half
 ];
 
-function MatchColumn({ matchups, champion }: { matchups: BracketMatchup[]; champion: string }) {
+function MatchColumn({ matchups }: { matchups: BracketMatchup[] }) {
   return (
     <div className="flex flex-col justify-around gap-2 shrink-0">
       {matchups.map((m, i) => (
