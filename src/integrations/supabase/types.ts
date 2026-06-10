@@ -176,6 +176,45 @@ export type Database = {
         }
         Relationships: []
       }
+      mlb_alt_hit_odds: {
+        Row: {
+          away_team: string
+          bookmaker: string | null
+          commence_time: string | null
+          event_id: string
+          fetched_at: string
+          home_team: string
+          id: string
+          line: number
+          over_odds: number | null
+          player_name: string
+        }
+        Insert: {
+          away_team: string
+          bookmaker?: string | null
+          commence_time?: string | null
+          event_id: string
+          fetched_at?: string
+          home_team: string
+          id?: string
+          line: number
+          over_odds?: number | null
+          player_name: string
+        }
+        Update: {
+          away_team?: string
+          bookmaker?: string | null
+          commence_time?: string | null
+          event_id?: string
+          fetched_at?: string
+          home_team?: string
+          id?: string
+          line?: number
+          over_odds?: number | null
+          player_name?: string
+        }
+        Relationships: []
+      }
       mlb_batter_data: {
         Row: {
           created_at: string
