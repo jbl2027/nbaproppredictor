@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { NCAABCard, BracketSlot, ProbBar, SimCountPicker, ProgressBar } from "@/components/ncaab/shared";
 import {
-  R16_SLOT_LABELS,
+  R32_SLOT_LABELS,
   DEFAULT_BRACKET_TEAMS,
   runBracketSimChunk,
   generateOptimalBracket,
@@ -17,10 +17,10 @@ interface Props {
   consts: ModelConstants;
 }
 
-// The 8 Round-of-16 matchups, expressed as pairs of slot indices.
+// The 16 Round-of-32 matchups, expressed as pairs of slot indices.
 const MATCHUPS: [number, number][] = [
-  [0, 1], [2, 3], [4, 5], [6, 7],   // top half
-  [8, 9], [10, 11], [12, 13], [14, 15], // bottom half
+  [0, 1], [2, 3], [4, 5], [6, 7], [8, 9], [10, 11], [12, 13], [14, 15],     // top half
+  [16, 17], [18, 19], [20, 21], [22, 23], [24, 25], [26, 27], [28, 29], [30, 31], // bottom half
 ];
 
 function MatchColumn({ matchups }: { matchups: BracketMatchup[] }) {
@@ -43,7 +43,7 @@ export function BracketSimulator({ ratings, consts }: Props) {
   const availableTeams = useMemo(() => Object.keys(ratings).sort(), [ratings]);
 
   const [teams, setTeams] = useState<string[]>(() =>
-    DEFAULT_BRACKET_TEAMS.map((t) => (ratings[t] ? t : "")),
+    DEFAULT_BRACKET_TEAMS.map((t) => (t && ratings[t] ? t : "")),
   );
   const [sims, setSims] = useState(5000);
   const [results, setResults] = useState<Record<string, BracketProbabilities> | null>(null);
@@ -72,7 +72,7 @@ export function BracketSimulator({ ratings, consts }: Props) {
     setResults(null);
 
     const counts: Record<string, SimCounts> = {};
-    teams.forEach((t) => { counts[t] = { qf: 0, sf: 0, final: 0, champ: 0 }; });
+    teams.forEach((t) => { counts[t] = { r16: 0, qf: 0, sf: 0, final: 0, champ: 0 }; });
 
     const chunkSize = 250;
     const total = sims;
@@ -90,6 +90,7 @@ export function BracketSimulator({ ratings, consts }: Props) {
         teams.forEach((t) => {
           const c = counts[t];
           res[t] = {
+            r16Pct: c.r16 / total,
             qfPct: c.qf / total,
             sfPct: c.sf / total,
             finalPct: c.final / total,
@@ -145,8 +146,8 @@ export function BracketSimulator({ ratings, consts }: Props) {
         <div>
           <div className="grid grid-cols-2 gap-4 mb-6">
             {[
-              { title: "TOP HALF", matchups: MATCHUPS.slice(0, 4) },
-              { title: "BOTTOM HALF", matchups: MATCHUPS.slice(4, 8) },
+              { title: "TOP HALF", matchups: MATCHUPS.slice(0, 8) },
+              { title: "BOTTOM HALF", matchups: MATCHUPS.slice(8, 16) },
             ].map((half) => (
               <NCAABCard key={half.title} className="p-4">
                 <div className="font-mono text-[13px] font-bold text-accent mb-3 tracking-wide">{half.title}</div>
@@ -155,13 +156,13 @@ export function BracketSimulator({ ratings, consts }: Props) {
                     <div key={mi} className="flex flex-col gap-1.5">
                       {[a, b].map((slot) => (
                         <div key={slot} className="flex items-center gap-1.5">
-                          <span className="font-mono text-[10px] text-muted-foreground w-6 text-right">{R16_SLOT_LABELS[slot]}</span>
+                          <span className="font-mono text-[9px] text-muted-foreground w-[88px] text-right shrink-0 truncate">{R32_SLOT_LABELS[slot]}</span>
                           <select
                             value={teams[slot]}
                             onChange={(e) => updateTeam(slot, e.target.value)}
-                            className="flex-1 bg-card border border-border rounded-lg px-1.5 py-1 font-mono text-[11px] text-foreground outline-none focus:border-primary"
+                            className="flex-1 min-w-0 bg-card border border-border rounded-lg px-1.5 py-1 font-mono text-[11px] text-foreground outline-none focus:border-primary"
                           >
-                            <option value="">{R16_SLOT_LABELS[slot]}...</option>
+                            <option value="">Select team...</option>
                             {availableTeams.map((t) => <option key={t} value={t}>{t}</option>)}
                           </select>
                         </div>
@@ -175,7 +176,7 @@ export function BracketSimulator({ ratings, consts }: Props) {
 
           {!allFilled && (
             <div className="text-center font-mono text-[11px] text-yellow-400 mb-4">
-              Fill all 16 Round of 16 slots to simulate
+              Fill all 32 Round of 32 slots to simulate
             </div>
           )}
 
@@ -240,6 +241,7 @@ export function BracketSimulator({ ratings, consts }: Props) {
               <NCAABCard className="p-4 overflow-x-auto">
                 <div className="flex justify-center items-stretch gap-2 text-[9px] font-mono min-w-fit">
                   {/* Left half */}
+                  <MatchColumn matchups={optimal.r32.slice(0, 8)} />
                   <MatchColumn matchups={optimal.r16.slice(0, 4)} />
                   <MatchColumn matchups={optimal.qf.slice(0, 2)} />
                   <MatchColumn matchups={optimal.sf.slice(0, 1)} />
@@ -260,6 +262,7 @@ export function BracketSimulator({ ratings, consts }: Props) {
                   <MatchColumn matchups={optimal.sf.slice(1, 2)} />
                   <MatchColumn matchups={optimal.qf.slice(2, 4)} />
                   <MatchColumn matchups={optimal.r16.slice(4, 8)} />
+                  <MatchColumn matchups={optimal.r32.slice(8, 16)} />
                 </div>
               </NCAABCard>
             </div>
@@ -286,7 +289,7 @@ export function BracketSimulator({ ratings, consts }: Props) {
                 <table className="w-full font-mono text-[11px]">
                   <thead>
                     <tr className="border-b border-border">
-                      {["#", "TEAM", "QF", "SF", "FINAL", "🏆"].map((h) => (
+                      {["#", "TEAM", "R16", "QF", "SF", "FINAL", "🏆"].map((h) => (
                         <th key={h} className={`py-2.5 px-3 text-muted-foreground font-semibold text-[10px] tracking-wide ${h === "TEAM" ? "text-left" : "text-center"}`}>{h}</th>
                       ))}
                     </tr>
@@ -300,12 +303,12 @@ export function BracketSimulator({ ratings, consts }: Props) {
                           <td className={`py-2 px-3 font-bold ${idx === 0 ? "text-yellow-400" : idx < 3 ? "text-accent" : "text-foreground"}`}>
                             {idx === 0 ? "🏆 " : ""}{team}
                           </td>
-                          {[data.qfPct, data.sfPct, data.finalPct, data.champPct].map((p, i) => (
+                          {[data.r16Pct, data.qfPct, data.sfPct, data.finalPct, data.champPct].map((p, i) => (
                             <td key={i} className="py-2 px-3 text-center">
                               <div className={`${p > 0.5 ? "text-accent font-bold" : p > 0.2 ? "text-foreground" : "text-muted-foreground"}`}>
                                 {(p * 100).toFixed(1)}%
                               </div>
-                              <ProbBar pct={p} color={i === 3 ? "bg-yellow-400" : i >= 2 ? "bg-accent" : "bg-primary"} />
+                              <ProbBar pct={p} color={i === 4 ? "bg-yellow-400" : i >= 3 ? "bg-accent" : "bg-primary"} />
                             </td>
                           ))}
                         </tr>
