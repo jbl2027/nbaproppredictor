@@ -15,7 +15,7 @@ import type { BatterStatType } from "@/lib/mlb/batterTypes";
 import { Seo } from "@/components/Seo";
 
 const MLB = () => {
-  const [activeTab, setActiveTab] = useState<"best-bets" | "predictor" | "batter-predictor" | "home-runs">("best-bets");
+  const [activeTab, setActiveTab] = useState<"best-bets" | "predictor" | "batter-predictor" | "home-runs" | "parlay-builder">("best-bets");
   const [predictorInitial, setPredictorInitial] = useState<MLBPredictorInitial | null>(null);
   const [batterPredictorInitial, setBatterPredictorInitial] = useState<MLBBatterPredictorInitial | null>(null);
 
