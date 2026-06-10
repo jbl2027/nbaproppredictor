@@ -1,42 +1,49 @@
 // ============================================================
 // World Cup 2026 — 32-team knockout bracket simulator.
-// 32 teams enter the Round of 16. Uses the same Dixon-Coles
-// team ratings loaded on the World Cup page. Knockout matches
-// have no draws: level scores are broken by a coin-flip
-// (extra-time / penalties).
+// 48 teams play 12 groups of 4. The top 2 from each group (24)
+// plus the 8 best third-place finishers advance, giving 32 teams
+// in the knockout bracket. Rounds: Round of 32 -> Round of 16 ->
+// Quarterfinals -> Semifinals -> Final. Uses the same Dixon-Coles
+// team ratings loaded on the World Cup page. Knockout matches have
+// no draws: level scores are broken by a coin-flip (extra-time /
+// penalties).
 // ============================================================
 
 import { predict } from "./engine";
 import type { TeamRating, ModelConstants } from "./types";
 
-// The 16 Round-of-16 slots, in bracket order. Top half = slots 0-7,
-// bottom half = slots 8-15. Matchups pair adjacent entries.
-export const R16_SLOT_LABELS = [
-  "A1", "B2", "C1", "D2", "E1", "F2", "G1", "H2", // top half
-  "B1", "A2", "D1", "C2", "F1", "E2", "H1", "G2", // bottom half
+// The 32 Round-of-32 slots, in bracket order. Top half = slots 0-15,
+// bottom half = slots 16-31. Matchups pair adjacent entries.
+// 24 slots are group winners / runners-up; 8 are best third-place
+// finishers (TBD until the group stage concludes — FIFA has 495
+// preset scenarios, so the user fills these manually).
+export const R32_SLOT_LABELS = [
+  // ---- Top half (feeds the left side of the bracket) ----
+  "Group A Winner", "3rd Place (TBD)",        // M1
+  "Group C Winner", "Group D Runner-up",      // M2
+  "Group E Winner", "3rd Place (TBD)",        // M3
+  "Group G Winner", "Group H Runner-up",      // M4
+  "Group I Winner", "3rd Place (TBD)",        // M5
+  "Group K Winner", "Group L Runner-up",      // M6
+  "Group A Runner-up", "Group C Runner-up",   // M7
+  "Group I Runner-up", "Group K Runner-up",   // M8
+  // ---- Bottom half (feeds the right side of the bracket) ----
+  "Group B Winner", "3rd Place (TBD)",        // M9
+  "Group D Winner", "Group E Runner-up",      // M10
+  "Group F Winner", "3rd Place (TBD)",        // M11
+  "Group H Winner", "Group J Runner-up",      // M12
+  "Group J Winner", "3rd Place (TBD)",        // M13
+  "Group L Winner", "Group B Runner-up",      // M14
+  "Group F Runner-up", "3rd Place (TBD)",     // M15
+  "Group G Runner-up", "3rd Place (TBD)",     // M16
 ] as const;
 
-// Default seeding using inferred World Cup 2026 group standings.
-export const DEFAULT_BRACKET_TEAMS: string[] = [
-  "Mexico",                  // A1
-  "Bosnia and Herzegovina",  // B2
-  "United States",           // C1
-  "Morocco",                 // D2
-  "Netherlands",             // E1
-  "Ivory Coast",             // F2
-  "Belgium",                 // G1
-  "Uruguay",                 // H2
-  "Switzerland",             // B1
-  "South Korea",             // A2
-  "Brazil",                  // D1
-  "Paraguay",                // C2
-  "Germany",                 // F1
-  "Sweden",                  // E2
-  "Spain",                   // H1
-  "Iran",                    // G2
-];
+// Default seeding: the group stage is still in progress, so leave every
+// slot blank for the user to fill in once results are known.
+export const DEFAULT_BRACKET_TEAMS: string[] = Array(32).fill("");
 
 export interface BracketProbabilities {
+  r16Pct: number;
   qfPct: number;
   sfPct: number;
   finalPct: number;
@@ -54,6 +61,7 @@ export interface OptimalBracket {
   champion: string;
   finalTwo: [string, string];
   semifinalists: string[];
+  r32: BracketMatchup[]; // 16
   r16: BracketMatchup[]; // 8
   qf: BracketMatchup[];  // 4
   sf: BracketMatchup[];  // 2
@@ -114,6 +122,7 @@ function winProb(
 }
 
 export interface SimCounts {
+  r16: number;
   qf: number;
   sf: number;
   final: number;
@@ -121,7 +130,7 @@ export interface SimCounts {
 }
 
 // Run a chunk of Monte-Carlo simulations, mutating `counts` in place.
-// `teams` is the 16-entry Round-of-16 slot order.
+// `teams` is the 32-entry Round-of-32 slot order.
 export function runBracketSimChunk(
   teams: string[],
   ratings: Record<string, TeamRating>,
@@ -130,10 +139,17 @@ export function runBracketSimChunk(
   end: number,
 ): void {
   for (let s = start; s < end; s++) {
+    // Round of 32 -> 16 R16 teams
+    const r16: string[] = [];
+    for (let i = 0; i < 32; i += 2) {
+      const w = simMatch(teams[i], teams[i + 1], ratings);
+      r16.push(w);
+      if (counts[w]) counts[w].r16++;
+    }
     // Round of 16 -> 8 QF teams
     const qf: string[] = [];
     for (let i = 0; i < 16; i += 2) {
-      const w = simMatch(teams[i], teams[i + 1], ratings);
+      const w = simMatch(r16[i], r16[i + 1], ratings);
       qf.push(w);
       if (counts[w]) counts[w].qf++;
     }
@@ -169,8 +185,11 @@ export function generateOptimalBracket(
     return { t1, t2, winner, pct: p >= 0.5 ? p : 1 - p };
   };
 
+  const r32: BracketMatchup[] = [];
+  for (let i = 0; i < 32; i += 2) r32.push(decide(teams[i], teams[i + 1]));
+
   const r16: BracketMatchup[] = [];
-  for (let i = 0; i < 16; i += 2) r16.push(decide(teams[i], teams[i + 1]));
+  for (let i = 0; i < 16; i += 2) r16.push(decide(r32[i].winner, r32[i + 1].winner));
 
   const qf: BracketMatchup[] = [];
   for (let i = 0; i < 8; i += 2) qf.push(decide(r16[i].winner, r16[i + 1].winner));
@@ -184,6 +203,7 @@ export function generateOptimalBracket(
     champion: final.winner,
     finalTwo: [sf[0].winner, sf[1].winner],
     semifinalists: qf.map((m) => m.winner),
+    r32,
     r16,
     qf,
     sf,
