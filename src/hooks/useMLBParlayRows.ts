@@ -1,0 +1,310 @@
+import { useMemo } from "react";
+import { useMLBPitcherData, useMLBTeamBatting, useMLBGameLogs } from "@/hooks/useMLBData";
+import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
+import { useMLBLineupData } from "@/hooks/useMLBLineupData";
+import { useMLBBatterData } from "@/hooks/useMLBBatterData";
+import { useMLBAltHitOdds } from "@/hooks/useMLBAltHitOdds";
+import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateForBatterProp } from "@/lib/mlb/batterSimulation";
+import { normalizeTeam, TEAM_ALIASES, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
+
+function normalizeOddsTeamToAbbr(team: string): string {
+  if (TEAM_ALIASES[team]) return TEAM_ALIASES[team];
+  return normalizeTeam(team);
+}
+
+function jaroWinkler(s1: string, s2: string): number {
+  const a = s1.toLowerCase();
+  const b = s2.toLowerCase();
+  if (a === b) return 1;
+  const range = Math.max(0, Math.floor(Math.max(a.length, b.length) / 2) - 1);
+  const aMatches = new Array(a.length).fill(false);
+  const bMatches = new Array(b.length).fill(false);
+  let matches = 0, transpositions = 0;
+  for (let i = 0; i < a.length; i++) {
+    const lo = Math.max(0, i - range);
+    const hi = Math.min(b.length - 1, i + range);
+    for (let j = lo; j <= hi; j++) {
+      if (bMatches[j] || a[i] !== b[j]) continue;
+      aMatches[i] = bMatches[j] = true;
+      matches++;
+      break;
+    }
+  }
+  if (matches === 0) return 0;
+  let k = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (!aMatches[i]) continue;
+    while (!bMatches[k]) k++;
+    if (a[i] !== b[k]) transpositions++;
+    k++;
+  }
+  const jaro = (matches / a.length + matches / b.length + (matches - transpositions / 2) / matches) / 3;
+  let prefix = 0;
+  for (let i = 0; i < Math.min(4, Math.min(a.length, b.length)); i++) {
+    if (a[i] === b[i]) prefix++;
+    else break;
+  }
+  return jaro + prefix * 0.1 * (1 - jaro);
+}
+
+function findBestPitcherMatch(apiName: string, pitcherNames: string[], pitcherData: Record<string, any>, h: string, a: string): string | null {
+  let bestName: string | null = null;
+  let bestScore = 0;
+  const homeAbbr = normalizeOddsTeamToAbbr(h);
+  const awayAbbr = normalizeOddsTeamToAbbr(a);
+  for (const name of pitcherNames) {
+    const score = jaroWinkler(apiName, name);
+    if (score < 0.85) continue;
+    const seasons = pitcherData[name];
+    const latestTeam = [...seasons].sort((x: any, y: any) => y.season - x.season)[0]?.team || "";
+    const teamMatch = normalizeOddsTeamToAbbr(latestTeam) === homeAbbr || normalizeOddsTeamToAbbr(latestTeam) === awayAbbr;
+    const adj = teamMatch ? score + 0.1 : score;
+    if (adj > bestScore) { bestScore = adj; bestName = name; }
+  }
+  return bestName;
+}
+
+function findBestBatterMatch(apiName: string, batterNames: string[], batterData: Record<string, any>, h: string, a: string): string | null {
+  let bestName: string | null = null;
+  let bestScore = 0;
+  const homeAbbr = normalizeOddsTeamToAbbr(h);
+  const awayAbbr = normalizeOddsTeamToAbbr(a);
+  for (const name of batterNames) {
+    const score = jaroWinkler(apiName, name);
+    if (score < 0.85) continue;
+    const team = normalizeOddsTeamToAbbr(batterData[name]?.team || "");
+    const teamMatch = team === homeAbbr || team === awayAbbr;
+    const adj = teamMatch ? score + 0.1 : score;
+    if (adj > bestScore) { bestScore = adj; bestName = name; }
+  }
+  return bestName;
+}
+
+function formatGameDate(dateStr: string): string {
+  const d = new Date(dateStr);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const gameDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((gameDay.getTime() - today.getTime()) / 86400000);
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Tomorrow";
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+function americanToImpliedProb(odds: number): number {
+  if (odds === 0) return 0;
+  return odds < 0 ? Math.abs(odds) / (Math.abs(odds) + 100) : 100 / (odds + 100);
+}
+function devigTwoSided(pickOdds: number, otherOdds: number): number {
+  const rawPick = americanToImpliedProb(pickOdds);
+  const rawOther = americanToImpliedProb(otherOdds);
+  const total = rawPick + rawOther;
+  return total <= 0 ? rawPick : rawPick / total;
+}
+
+export interface ParlayRow {
+  batterName: string;
+  apiName: string;
+  team: string;
+  oppTeam: string;
+  game: string;
+  gameDate: string;
+  oppPitcher: string | null;
+  oppPitcherHand: "L" | "R" | null;
+  lineupSlot: number | null;
+  usedLineup: boolean;
+  platoonUsed: boolean;
+  projected: number;       // projected hits (mean)
+  hitProb: number;         // model P(1+ hit)
+  bookLine: number;        // original book hits line (0.5 / 1.5)
+  oddsSource: "main" | "alt" | null;
+  overOdds: number | null; // american odds for 1+ hit (over 0.5)
+  impliedProb: number | null; // devigged implied prob of 1+ hit
+  ev: number | null;       // EV %
+  edgePct: number | null;  // model prob - implied prob (pct points)
+}
+
+export interface ParlayRowsState {
+  rows: ParlayRow[];
+  isLoading: boolean;
+  error: unknown;
+  oddsUpdatedAt: string | null;
+}
+
+export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
+  const { data: pitcherData, isLoading: pdLoading } = useMLBPitcherData();
+  const { data: teamBatting } = useMLBTeamBatting();
+  const { data: gameLogs, isLoading: glLoading } = useMLBGameLogs();
+  const { data: propsData, isLoading: propsLoading, error: propsError } = useMLBDailyProps();
+  const { data: lineupData, isLoading: lineupLoading } = useMLBLineupData();
+  const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
+  const { data: altOdds, isLoading: altLoading } = useMLBAltHitOdds();
+
+  const rows = useMemo<ParlayRow[]>(() => {
+    if (!enabled) return [];
+    if (!batterData || !propsData?.batterProps?.length) return [];
+
+    const results: ParlayRow[] = [];
+    const batterNames = Object.keys(batterData);
+    const seen = new Set<string>();
+
+    for (const prop of propsData.batterProps) {
+      if (!prop.pitcher_name || prop.stat_type !== "batter_hits" || prop.line == null) continue;
+
+      const matchedName = findBestBatterMatch(prop.pitcher_name, batterNames, batterData, prop.home_team, prop.away_team);
+      if (!matchedName) continue;
+      const batter = batterData[matchedName];
+      if (!batter) continue;
+
+      const dedupeKey = matchedName.toLowerCase();
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+
+      const homeAbbr = normalizeOddsTeamToAbbr(prop.home_team);
+      const awayAbbr = normalizeOddsTeamToAbbr(prop.away_team);
+      const batterTeam = normalizeOddsTeamToAbbr(batter.team);
+      const oppTeam = batterTeam === homeAbbr ? awayAbbr : homeAbbr;
+
+      let lineupSlot: number | null = null;
+      let oppPitcherName: string | null = null;
+      let oppPitcherHand: "L" | "R" | null = null;
+      let oppPitcherSplits: any | null = null;
+      let usedLineup = false;
+      if (lineupData) {
+        const propDate = prop.commence_time ? new Date(prop.commence_time).toISOString().slice(0, 10) : null;
+        const gameEntry = Object.values(lineupData).find(g => {
+          const teamsMatch = (g.homeTeam === batterTeam && g.awayTeam === oppTeam) || (g.homeTeam === oppTeam && g.awayTeam === batterTeam);
+          if (!teamsMatch) return false;
+          if (!propDate) return true;
+          const gameDate = g.gameDate ? g.gameDate.slice(0, 10) : null;
+          return gameDate === propDate;
+        });
+        if (gameEntry) {
+          const batterIsHome = gameEntry.homeTeam === batterTeam;
+          const lineup = batterIsHome ? gameEntry.homeLineup : gameEntry.awayLineup;
+          oppPitcherName = batterIsHome ? gameEntry.awayPitcher : gameEntry.homePitcher;
+          oppPitcherHand = batterIsHome ? (gameEntry.awayPitcherHand || null) : (gameEntry.homePitcherHand || null);
+          oppPitcherSplits = batterIsHome ? gameEntry.awayPitcherSplits : gameEntry.homePitcherSplits;
+          if (lineup?.confirmed || oppPitcherName || oppPitcherSplits) usedLineup = true;
+          if (lineup?.batters?.length) {
+            const targetLower = matchedName.toLowerCase();
+            const targetLast = matchedName.split(" ").pop()?.toLowerCase() || "";
+            const targetFirst = matchedName.split(" ")[0]?.toLowerCase() || "";
+            let idx = lineup.batters.findIndex(b => b.name.toLowerCase() === targetLower);
+            if (idx < 0 && targetLast.length > 2) {
+              const matches = lineup.batters.map((b, i) => ({ b, i })).filter(({ b }) => {
+                const bLast = b.name.split(" ").pop()?.toLowerCase() || "";
+                const bFirst = b.name.split(" ")[0]?.toLowerCase() || "";
+                return bLast === targetLast && bFirst[0] === targetFirst[0];
+              });
+              if (matches.length === 1) idx = matches[0].i;
+            }
+            if (idx < 0 && targetLast.length > 3) {
+              const matches = lineup.batters.map((b, i) => ({ b, i })).filter(({ b }) => b.name.split(" ").pop()?.toLowerCase() === targetLast);
+              if (matches.length === 1) idx = matches[0].i;
+            }
+            if (idx >= 0) { lineupSlot = idx + 1; usedLineup = true; }
+          }
+        }
+      }
+
+      if (!oppPitcherHand && oppPitcherName) oppPitcherHand = "R";
+
+      let oppPitcherRate: number | null = null;
+      if (oppPitcherName) {
+        oppPitcherRate = getPitcherSplitRateForBatterProp("batter_hits", oppPitcherSplits, batter.batSide, oppPitcherHand);
+      }
+      if (oppPitcherRate == null && oppPitcherName && pitcherData) {
+        const pitcherNames = Object.keys(pitcherData);
+        const matchedPitcher = findBestPitcherMatch(oppPitcherName, pitcherNames, pitcherData, prop.home_team, prop.away_team);
+        if (matchedPitcher) oppPitcherRate = getPitcherRateForBatterProp("batter_hits", pitcherData, matchedPitcher, gameLogs);
+      }
+
+      const parkFactor = DEFAULT_HIT_PARK_FACTORS[homeAbbr] || 100;
+
+      try {
+        // Always simulate the 1+ hit line (over 0.5) regardless of the posted book line.
+        const sim = simulateBatterProp({
+          batter, stat: "batter_hits", line: 0.5, lineupSlot,
+          oppPitcherHand, oppPitcherRateAllowed: oppPitcherRate, parkFactor,
+        });
+
+        const hitProb = sim.overProb;       // P(1+ hit)
+        const projected = sim.projected;    // mean hits
+
+        // ── Resolve 1+ hit odds + devigged implied probability ──
+        const bookLine = prop.line;
+        let overOdds: number | null = null;
+        let impliedProb: number | null = null;
+        let oddsSource: "main" | "alt" | null = null;
+
+        if (Math.abs(bookLine - 0.5) < 0.01) {
+          // Main market already priced at 0.5 → two-sided devig
+          overOdds = prop.over_odds;
+          oddsSource = "main";
+          if (prop.over_odds != null && prop.under_odds != null && prop.over_odds !== 0 && prop.under_odds !== 0) {
+            impliedProb = devigTwoSided(prop.over_odds, prop.under_odds);
+          } else if (prop.over_odds != null && prop.over_odds !== 0) {
+            impliedProb = americanToImpliedProb(prop.over_odds);
+          }
+        } else {
+          // Book line is 1.5+ → use the alternate 1+ hit odds we fetched
+          const game = `${prop.away_team} @ ${prop.home_team}`;
+          const nameKey = (prop.pitcher_name || "").toLowerCase();
+          const alt = altOdds?.byKey[`${nameKey}|${game}`] || altOdds?.byName[nameKey] || null;
+          if (alt?.over_odds != null && alt.over_odds !== 0) {
+            overOdds = alt.over_odds;
+            oddsSource = "alt";
+            const rawImplied = americanToImpliedProb(alt.over_odds);
+            // Strip vig using the overround estimated from the two-sided main (1.5) market
+            let overround = 1.05;
+            if (prop.over_odds != null && prop.under_odds != null && prop.over_odds !== 0 && prop.under_odds !== 0) {
+              overround = americanToImpliedProb(prop.over_odds) + americanToImpliedProb(prop.under_odds);
+            }
+            impliedProb = overround > 0 ? rawImplied / overround : rawImplied;
+          }
+        }
+
+        let ev: number | null = null;
+        let edgePct: number | null = null;
+        if (impliedProb != null && impliedProb > 0) {
+          ev = (hitProb / impliedProb - 1) * 100;
+          edgePct = (hitProb - impliedProb) * 100;
+        }
+
+        results.push({
+          batterName: matchedName,
+          apiName: prop.pitcher_name,
+          team: batterTeam,
+          oppTeam,
+          game: `${prop.away_team} @ ${prop.home_team}`,
+          gameDate: formatGameDate(prop.commence_time),
+          oppPitcher: oppPitcherName,
+          oppPitcherHand,
+          lineupSlot,
+          usedLineup,
+          platoonUsed: sim.platoonAdjusted,
+          projected,
+          hitProb,
+          bookLine,
+          oddsSource,
+          overOdds,
+          impliedProb,
+          ev,
+          edgePct,
+        });
+      } catch { /* skip */ }
+    }
+
+    // Default ranking: raw hit projection descending
+    results.sort((a, b) => b.projected - a.projected);
+    return results;
+  }, [enabled, pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData, altOdds]);
+
+  return {
+    rows,
+    isLoading: enabled && (pdLoading || glLoading || propsLoading || lineupLoading || bdLoading || altLoading),
+    error: propsError,
+    oddsUpdatedAt: altOdds?.lastUpdated ?? null,
+  };
+}
