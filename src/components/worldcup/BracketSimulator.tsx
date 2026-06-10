@@ -240,9 +240,9 @@ export function BracketSimulator({ ratings, consts }: Props) {
               <NCAABCard className="p-4 overflow-x-auto">
                 <div className="flex justify-center items-stretch gap-2 text-[9px] font-mono min-w-fit">
                   {/* Left half */}
-                  <MatchColumn matchups={optimal.r16.slice(0, 4)} champion={optimal.champion} />
-                  <MatchColumn matchups={optimal.qf.slice(0, 2)} champion={optimal.champion} />
-                  <MatchColumn matchups={optimal.sf.slice(0, 1)} champion={optimal.champion} />
+                  <MatchColumn matchups={optimal.r16.slice(0, 4)} />
+                  <MatchColumn matchups={optimal.qf.slice(0, 2)} />
+                  <MatchColumn matchups={optimal.sf.slice(0, 1)} />
 
                   {/* Final / champion center */}
                   <div className="flex flex-col justify-center items-center gap-1 px-2 shrink-0">
@@ -257,9 +257,9 @@ export function BracketSimulator({ ratings, consts }: Props) {
                   </div>
 
                   {/* Right half */}
-                  <MatchColumn matchups={optimal.sf.slice(1, 2)} champion={optimal.champion} />
-                  <MatchColumn matchups={optimal.qf.slice(2, 4)} champion={optimal.champion} />
-                  <MatchColumn matchups={optimal.r16.slice(4, 8)} champion={optimal.champion} />
+                  <MatchColumn matchups={optimal.sf.slice(1, 2)} />
+                  <MatchColumn matchups={optimal.qf.slice(2, 4)} />
+                  <MatchColumn matchups={optimal.r16.slice(4, 8)} />
                 </div>
               </NCAABCard>
             </div>
