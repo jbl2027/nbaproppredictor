@@ -103,6 +103,7 @@ const MLB = () => {
         {activeTab === "best-bets" && <MLBBestBetsContent onRowClick={handleRowClick} />}
         {activeTab === "predictor" && <MLBPredictorContent initial={predictorInitial} />}
         {activeTab === "batter-predictor" && <MLBBatterPredictorContent initial={batterPredictorInitial} />}
+        {activeTab === "parlay-builder" && <MLBParlayBuilderContent />}
         {activeTab === "home-runs" && <HRModelTab />}
       </div>
     </>
