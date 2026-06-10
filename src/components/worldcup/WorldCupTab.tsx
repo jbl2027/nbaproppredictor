@@ -260,19 +260,48 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
 
   const skipped = rows.length - analyses.length;
 
+  const tabBar = (
+    <div className="flex gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit">
+      {([["table", "Match Table"], ["bracket", "32 Team Bracket Simulator"]] as const).map(([id, label]) => (
+        <button
+          key={id}
+          onClick={() => setMainTab(id)}
+          className={`px-4 py-2 rounded-lg text-xs font-mono font-semibold uppercase tracking-wide transition-all border-none cursor-pointer ${
+            mainTab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground bg-transparent"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (mainTab === "bracket") {
+    return (
+      <div>
+        {tabBar}
+        <BracketSimulator ratings={ratings} consts={consts} />
+      </div>
+    );
+  }
+
   if (analyses.length === 0) {
     return (
-      <div className="bg-card border border-border rounded-xl p-8 text-center">
-        <div className="text-3xl mb-3">⚽</div>
-        <p className="text-sm text-muted-foreground">
-          No matches can be modeled yet — upload team ratings in the Admin tab.
-        </p>
+      <div>
+        {tabBar}
+        <div className="bg-card border border-border rounded-xl p-8 text-center">
+          <div className="text-3xl mb-3">⚽</div>
+          <p className="text-sm text-muted-foreground">
+            No matches can be modeled yet — upload team ratings in the Admin tab.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <div>
+      {tabBar}
       <div className="flex justify-between items-start mb-5 flex-wrap gap-3">
         <div>
           <h2 className="text-foreground text-2xl font-semibold mb-1">World Cup 2026</h2>
