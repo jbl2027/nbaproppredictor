@@ -75,6 +75,7 @@ const MLB = () => {
               { id: "best-bets", label: "⚾ Best Bets" },
               { id: "predictor", label: "🎯 Pitcher Predictor" },
               { id: "batter-predictor", label: "⚾ Batter Predictor" },
+              { id: "parlay-builder", label: "🎰 Parlay Builder" },
               { id: "home-runs", label: "💣 Home Runs" },
             ] as const).map((tab) => (
               <button
