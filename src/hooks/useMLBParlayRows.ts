@@ -290,6 +290,13 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           edgePct = (hitProb - impliedProb) * 100;
         }
 
+        // Recent form: games with 1+ hit in last 10 / last 5
+        const playerLogs = logsByBatter.get(matchedName.toLowerCase()) || [];
+        const last10 = playerLogs.slice(0, 10);
+        const last5 = playerLogs.slice(0, 5);
+        const l10 = last10.filter(g => g.hits >= 1).length;
+        const l5 = last5.filter(g => g.hits >= 1).length;
+
         results.push({
           batterName: matchedName,
           apiName: prop.pitcher_name,
@@ -310,6 +317,8 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           impliedProb,
           ev,
           edgePct,
+          l10,
+          l5,
         });
       } catch { /* skip */ }
     }
