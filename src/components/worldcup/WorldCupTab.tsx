@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { analyse, pct } from "@/lib/worldcup/engine";
 import type { WorldCupFixture, TeamRating, ModelConstants, MatchOdds, MatchAnalysis, MarketCell } from "@/lib/worldcup/types";
@@ -6,6 +7,10 @@ import { getFlagUrl } from "@/lib/worldcup/countryFlags";
 import { Heatmap } from "./Heatmap";
 import { GoalDist } from "./GoalDist";
 import { BracketSimulator } from "./BracketSimulator";
+import { PremiumGate } from "@/components/ncaab/PremiumGate";
+import { useSubscription } from "@/hooks/useSubscription";
+
+const BLUR = "blur-[6px] select-none";
 
 export interface WorldCupRow {
   fixture: WorldCupFixture;
@@ -72,12 +77,12 @@ function MktCell({ value, format }: { value: number | null; format: OddsFormat }
 }
 
 // Edge cell: model% - implied%, green positive / muted negative.
-function EdgeCell({ cell }: { cell: MarketCell }) {
+function EdgeCell({ cell, locked }: { cell: MarketCell; locked?: boolean }) {
   if (cell.edge == null) return <Ph />;
   const pos = cell.edge >= 0;
   return (
     <span
-      className="text-[13px] font-semibold tabular-nums"
+      className={`text-[13px] font-semibold tabular-nums ${locked ? BLUR : ""}`}
       style={{ color: pos ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}
     >
       {pos ? "+" : ""}{cell.edge.toFixed(1)}%
@@ -87,7 +92,7 @@ function EdgeCell({ cell }: { cell: MarketCell }) {
 
 // A market group: three stacked sub-columns (Mkt odds | Model label+prob | Edge),
 // one row per outcome, aligned across the columns.
-function MarketGroup({ cells, format }: { cells: MarketCell[]; format: OddsFormat }) {
+function MarketGroup({ cells, format, locked }: { cells: MarketCell[]; format: OddsFormat; locked?: boolean }) {
   return (
     <>
       <div className="px-2 py-4 flex flex-col gap-2 items-center justify-center">
@@ -99,13 +104,13 @@ function MarketGroup({ cells, format }: { cells: MarketCell[]; format: OddsForma
         {cells.map((c) => (
           <div key={c.label} className="h-[18px] flex items-center justify-between gap-1.5 text-[13px] leading-none">
             <span className="text-muted-foreground truncate">{c.label}</span>
-            <span className="font-bold text-foreground tabular-nums">{pct(c.p)}</span>
+            <span className={`font-bold text-foreground tabular-nums ${locked ? BLUR : ""}`}>{pct(c.p)}</span>
           </div>
         ))}
       </div>
       <div className="px-2 py-4 flex flex-col gap-2 items-center justify-center">
         {cells.map((c) => (
-          <div key={c.label} className="h-[18px] flex items-center"><EdgeCell cell={c} /></div>
+          <div key={c.label} className="h-[18px] flex items-center"><EdgeCell cell={c} locked={locked} /></div>
         ))}
       </div>
     </>
@@ -135,7 +140,7 @@ function HeaderCell({
   );
 }
 
-function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format: OddsFormat; expanded: boolean; onToggle: () => void }) {
+function MatchBox({ a, format, expanded, onToggle, locked }: { a: MatchAnalysis; format: OddsFormat; expanded: boolean; onToggle: () => void; locked?: boolean }) {
   const { fixture: fx, r, o1x2, ou, btts, best } = a;
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -159,18 +164,18 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
         </div>
 
         {/* 1X2 */}
-        <MarketGroup cells={o1x2} format={format} />
+        <MarketGroup cells={o1x2} format={format} locked={locked} />
         {/* O/U */}
-        <MarketGroup cells={ou} format={format} />
+        <MarketGroup cells={ou} format={format} locked={locked} />
         {/* BTTS */}
-        <MarketGroup cells={btts} format={format} />
+        <MarketGroup cells={btts} format={format} locked={locked} />
 
         {/* Biggest Edge */}
         <div className="px-2 py-4 text-center">
           {best ? (
             <>
-              <div className="text-[14px] font-bold text-foreground">{best.name}</div>
-              <div className="text-[12px] font-semibold" style={{ color: best.edge >= 0 ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}>
+              <div className={`text-[14px] font-bold text-foreground ${locked ? BLUR : ""}`}>{best.name}</div>
+              <div className={`text-[12px] font-semibold ${locked ? BLUR : ""}`} style={{ color: best.edge >= 0 ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}>
                 {best.edge >= 0 ? "+" : ""}{best.edge.toFixed(1)}% edge
               </div>
             </>
@@ -183,6 +188,7 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
           {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </div>
       </div>
+
 
       {expanded && (
         <div className="border-t border-border px-8 pt-5 pb-6 bg-background/40">
@@ -222,6 +228,8 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
 }
 
 export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTabProps) {
+  const { tier } = useSubscription();
+  const locked = tier !== "premium";
   const [mainTab, setMainTab] = useState<"table" | "bracket">("table");
   const [open, setOpen] = useState<number | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("match");
@@ -280,7 +288,13 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
     return (
       <div>
         {tabBar}
-        <BracketSimulator ratings={ratings} consts={consts} />
+        {locked ? (
+          <PremiumGate>
+            <BracketSimulator ratings={ratings} consts={consts} />
+          </PremiumGate>
+        ) : (
+          <BracketSimulator ratings={ratings} consts={consts} />
+        )}
       </div>
     );
   }
@@ -355,6 +369,20 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
         <div />
       </div>
 
+      {locked && (
+        <div className="bg-card border border-border rounded-xl px-4 py-3 mb-3 flex items-center justify-between gap-3 flex-wrap">
+          <div className="text-[13px] text-muted-foreground">
+            🔒 Model probabilities and edges are blurred. Unlock the full World Cup model with Premium.
+          </div>
+          <Link
+            to="/pricing"
+            className="px-5 py-2 rounded-lg font-mono text-xs font-bold tracking-wide bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-lg hover:-translate-y-0.5 transition-all shrink-0"
+          >
+            UPGRADE TO PREMIUM
+          </Link>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2.5">
         {sorted.map((a, i) => (
           <MatchBox
@@ -363,6 +391,7 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
             format={format}
             expanded={open === i}
             onToggle={() => setOpen(open === i ? null : i)}
+            locked={locked}
           />
         ))}
       </div>
