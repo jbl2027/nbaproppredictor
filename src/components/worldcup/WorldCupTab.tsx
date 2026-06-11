@@ -368,6 +368,20 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
         <div />
       </div>
 
+      {locked && (
+        <div className="bg-card border border-border rounded-xl px-4 py-3 mb-3 flex items-center justify-between gap-3 flex-wrap">
+          <div className="text-[13px] text-muted-foreground">
+            🔒 Model probabilities and edges are blurred. Unlock the full World Cup model with Premium.
+          </div>
+          <Link
+            to="/pricing"
+            className="px-5 py-2 rounded-lg font-mono text-xs font-bold tracking-wide bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-lg hover:-translate-y-0.5 transition-all shrink-0"
+          >
+            UPGRADE TO PREMIUM
+          </Link>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2.5">
         {sorted.map((a, i) => (
           <MatchBox
@@ -376,6 +390,7 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
             format={format}
             expanded={open === i}
             onToggle={() => setOpen(open === i ? null : i)}
+            locked={locked}
           />
         ))}
       </div>
