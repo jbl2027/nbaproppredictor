@@ -287,7 +287,13 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
     return (
       <div>
         {tabBar}
-        <BracketSimulator ratings={ratings} consts={consts} />
+        {locked ? (
+          <PremiumGate>
+            <BracketSimulator ratings={ratings} consts={consts} />
+          </PremiumGate>
+        ) : (
+          <BracketSimulator ratings={ratings} consts={consts} />
+        )}
       </div>
     );
   }
