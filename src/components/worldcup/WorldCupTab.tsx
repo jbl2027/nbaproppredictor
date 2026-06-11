@@ -76,12 +76,12 @@ function MktCell({ value, format }: { value: number | null; format: OddsFormat }
 }
 
 // Edge cell: model% - implied%, green positive / muted negative.
-function EdgeCell({ cell }: { cell: MarketCell }) {
+function EdgeCell({ cell, locked }: { cell: MarketCell; locked?: boolean }) {
   if (cell.edge == null) return <Ph />;
   const pos = cell.edge >= 0;
   return (
     <span
-      className="text-[13px] font-semibold tabular-nums"
+      className={`text-[13px] font-semibold tabular-nums ${locked ? BLUR : ""}`}
       style={{ color: pos ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}
     >
       {pos ? "+" : ""}{cell.edge.toFixed(1)}%
