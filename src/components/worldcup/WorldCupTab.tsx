@@ -91,7 +91,7 @@ function EdgeCell({ cell, locked }: { cell: MarketCell; locked?: boolean }) {
 
 // A market group: three stacked sub-columns (Mkt odds | Model label+prob | Edge),
 // one row per outcome, aligned across the columns.
-function MarketGroup({ cells, format }: { cells: MarketCell[]; format: OddsFormat }) {
+function MarketGroup({ cells, format, locked }: { cells: MarketCell[]; format: OddsFormat; locked?: boolean }) {
   return (
     <>
       <div className="px-2 py-4 flex flex-col gap-2 items-center justify-center">
@@ -103,13 +103,13 @@ function MarketGroup({ cells, format }: { cells: MarketCell[]; format: OddsForma
         {cells.map((c) => (
           <div key={c.label} className="h-[18px] flex items-center justify-between gap-1.5 text-[13px] leading-none">
             <span className="text-muted-foreground truncate">{c.label}</span>
-            <span className="font-bold text-foreground tabular-nums">{pct(c.p)}</span>
+            <span className={`font-bold text-foreground tabular-nums ${locked ? BLUR : ""}`}>{pct(c.p)}</span>
           </div>
         ))}
       </div>
       <div className="px-2 py-4 flex flex-col gap-2 items-center justify-center">
         {cells.map((c) => (
-          <div key={c.label} className="h-[18px] flex items-center"><EdgeCell cell={c} /></div>
+          <div key={c.label} className="h-[18px] flex items-center"><EdgeCell cell={c} locked={locked} /></div>
         ))}
       </div>
     </>
