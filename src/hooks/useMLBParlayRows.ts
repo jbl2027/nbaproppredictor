@@ -4,6 +4,7 @@ import { useMLBDailyProps } from "@/hooks/useMLBDailyProps";
 import { useMLBLineupData } from "@/hooks/useMLBLineupData";
 import { useMLBBatterData } from "@/hooks/useMLBBatterData";
 import { useMLBAltHitOdds } from "@/hooks/useMLBAltHitOdds";
+import { useMLBBatterGameLogs } from "@/hooks/useMLBBatterGameLogs";
 import { simulateBatterProp, getPitcherRateForBatterProp, getPitcherSplitRateForBatterProp } from "@/lib/mlb/batterSimulation";
 import { normalizeTeam, TEAM_ALIASES, DEFAULT_HIT_PARK_FACTORS } from "@/lib/mlb/constants";
 
@@ -122,6 +123,8 @@ export interface ParlayRow {
   impliedProb: number | null; // devigged implied prob of 1+ hit
   ev: number | null;       // EV %
   edgePct: number | null;  // model prob - implied prob (pct points)
+  l10: number;             // games with 1+ hit in last 10
+  l5: number;              // games with 1+ hit in last 5
 }
 
 export interface ParlayRowsState {
@@ -139,10 +142,25 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
   const { data: lineupData, isLoading: lineupLoading } = useMLBLineupData();
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
   const { data: altOdds, isLoading: altLoading } = useMLBAltHitOdds();
+  const { data: batterGameLogs, isLoading: bglLoading } = useMLBBatterGameLogs();
 
   const rows = useMemo<ParlayRow[]>(() => {
     if (!enabled) return [];
     if (!batterData || !propsData?.batterProps?.length) return [];
+
+    // Build a map of batterName -> sorted recent game logs (most recent first)
+    const logsByBatter = new Map<string, typeof batterGameLogs>();
+    if (batterGameLogs?.length) {
+      for (const log of batterGameLogs) {
+        const key = log.name.toLowerCase();
+        if (!logsByBatter.has(key)) logsByBatter.set(key, []);
+        logsByBatter.get(key)!.push(log);
+      }
+      for (const [key, logs] of logsByBatter) {
+        logs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        logsByBatter.set(key, logs);
+      }
+    }
 
     const results: ParlayRow[] = [];
     const batterNames = Object.keys(batterData);
@@ -272,6 +290,13 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           edgePct = (hitProb - impliedProb) * 100;
         }
 
+        // Recent form: games with 1+ hit in last 10 / last 5
+        const playerLogs = logsByBatter.get(matchedName.toLowerCase()) || [];
+        const last10 = playerLogs.slice(0, 10);
+        const last5 = playerLogs.slice(0, 5);
+        const l10 = last10.filter(g => g.hits >= 1).length;
+        const l5 = last5.filter(g => g.hits >= 1).length;
+
         results.push({
           batterName: matchedName,
           apiName: prop.pitcher_name,
@@ -292,6 +317,8 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           impliedProb,
           ev,
           edgePct,
+          l10,
+          l5,
         });
       } catch { /* skip */ }
     }
@@ -299,11 +326,11 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
     // Default ranking: raw hit projection descending
     results.sort((a, b) => b.projected - a.projected);
     return results;
-  }, [enabled, pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData, altOdds]);
+  }, [enabled, pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData, altOdds, batterGameLogs]);
 
   return {
     rows,
-    isLoading: enabled && (pdLoading || glLoading || propsLoading || lineupLoading || bdLoading || altLoading),
+    isLoading: enabled && (pdLoading || glLoading || propsLoading || lineupLoading || bdLoading || altLoading || bglLoading),
     error: propsError,
     oddsUpdatedAt: altOdds?.lastUpdated ?? null,
   };

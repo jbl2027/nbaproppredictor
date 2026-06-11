@@ -17,7 +17,7 @@ function formatAmerican(odds: number | null): string {
   return odds > 0 ? `+${odds}` : `${odds}`;
 }
 
-type SortKey = "projected" | "hitProb" | "ev" | "edge" | "odds" | "implied";
+type SortKey = "projected" | "hitProb" | "ev" | "edge" | "odds" | "implied" | "l10" | "l5";
 
 const evClass = (ev: number | null) =>
   ev == null ? "text-text3" : ev >= 5 ? "text-nba-green" : ev > 0 ? "text-nba-yellow" : "text-nba-red";
@@ -48,6 +48,8 @@ export default function MLBParlayBuilderContent() {
         case "edge": cmp = (b.edgePct ?? -999) - (a.edgePct ?? -999); break;
         case "implied": cmp = (b.impliedProb ?? -999) - (a.impliedProb ?? -999); break;
         case "odds": cmp = (b.overOdds ?? -99999) - (a.overOdds ?? -99999); break;
+        case "l10": cmp = b.l10 - a.l10; break;
+        case "l5": cmp = b.l5 - a.l5; break;
       }
       return sortAsc ? -cmp : cmp;
     });
@@ -140,6 +142,8 @@ export default function MLBParlayBuilderContent() {
                   <SortHeader label="Implied %" sk="implied" className="text-right" />
                   <SortHeader label="Edge%" sk="edge" className="text-right" />
                   <SortHeader label="EV%" sk="ev" className="text-right" />
+                  <SortHeader label="L10" sk="l10" className="text-right" />
+                  <SortHeader label="L5" sk="l5" className="text-right" />
                   <TableHead className="text-center whitespace-nowrap">Slip</TableHead>
                 </TableRow>
               </TableHeader>
@@ -186,6 +190,8 @@ export default function MLBParlayBuilderContent() {
                           <span className={evClass(r.ev)}>{r.ev > 0 ? "+" : ""}{r.ev.toFixed(1)}%</span>
                         ) : "—"}
                       </TableCell>
+                      <TableCell className="text-right tabular-nums text-xs">{r.l10}/10</TableCell>
+                      <TableCell className="text-right tabular-nums text-xs">{r.l5}/5</TableCell>
                       <TableCell className="text-center">
                         <button
                           onClick={() => toggleSlip(r)}
