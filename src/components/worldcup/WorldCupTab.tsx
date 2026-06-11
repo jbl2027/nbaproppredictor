@@ -139,7 +139,7 @@ function HeaderCell({
   );
 }
 
-function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format: OddsFormat; expanded: boolean; onToggle: () => void }) {
+function MatchBox({ a, format, expanded, onToggle, locked }: { a: MatchAnalysis; format: OddsFormat; expanded: boolean; onToggle: () => void; locked?: boolean }) {
   const { fixture: fx, r, o1x2, ou, btts, best } = a;
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -163,18 +163,18 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
         </div>
 
         {/* 1X2 */}
-        <MarketGroup cells={o1x2} format={format} />
+        <MarketGroup cells={o1x2} format={format} locked={locked} />
         {/* O/U */}
-        <MarketGroup cells={ou} format={format} />
+        <MarketGroup cells={ou} format={format} locked={locked} />
         {/* BTTS */}
-        <MarketGroup cells={btts} format={format} />
+        <MarketGroup cells={btts} format={format} locked={locked} />
 
         {/* Biggest Edge */}
         <div className="px-2 py-4 text-center">
           {best ? (
             <>
-              <div className="text-[14px] font-bold text-foreground">{best.name}</div>
-              <div className="text-[12px] font-semibold" style={{ color: best.edge >= 0 ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}>
+              <div className={`text-[14px] font-bold text-foreground ${locked ? BLUR : ""}`}>{best.name}</div>
+              <div className={`text-[12px] font-semibold ${locked ? BLUR : ""}`} style={{ color: best.edge >= 0 ? "hsl(var(--nba-green))" : "hsl(var(--muted-foreground))" }}>
                 {best.edge >= 0 ? "+" : ""}{best.edge.toFixed(1)}% edge
               </div>
             </>
@@ -187,6 +187,7 @@ function MatchBox({ a, format, expanded, onToggle }: { a: MatchAnalysis; format:
           {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </div>
       </div>
+
 
       {expanded && (
         <div className="border-t border-border px-8 pt-5 pb-6 bg-background/40">
