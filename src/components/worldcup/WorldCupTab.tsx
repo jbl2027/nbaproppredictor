@@ -6,6 +6,10 @@ import { getFlagUrl } from "@/lib/worldcup/countryFlags";
 import { Heatmap } from "./Heatmap";
 import { GoalDist } from "./GoalDist";
 import { BracketSimulator } from "./BracketSimulator";
+import { PremiumGate } from "@/components/ncaab/PremiumGate";
+import { useSubscription } from "@/hooks/useSubscription";
+
+const BLUR = "blur-[6px] select-none";
 
 export interface WorldCupRow {
   fixture: WorldCupFixture;
