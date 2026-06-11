@@ -142,6 +142,8 @@ export default function MLBParlayBuilderContent() {
                   <SortHeader label="Implied %" sk="implied" className="text-right" />
                   <SortHeader label="Edge%" sk="edge" className="text-right" />
                   <SortHeader label="EV%" sk="ev" className="text-right" />
+                  <SortHeader label="L10" sk="l10" className="text-right" />
+                  <SortHeader label="L5" sk="l5" className="text-right" />
                   <TableHead className="text-center whitespace-nowrap">Slip</TableHead>
                 </TableRow>
               </TableHeader>
