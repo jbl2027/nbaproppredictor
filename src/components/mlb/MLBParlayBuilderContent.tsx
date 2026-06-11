@@ -190,6 +190,8 @@ export default function MLBParlayBuilderContent() {
                           <span className={evClass(r.ev)}>{r.ev > 0 ? "+" : ""}{r.ev.toFixed(1)}%</span>
                         ) : "—"}
                       </TableCell>
+                      <TableCell className="text-right tabular-nums text-xs">{r.l10}/10</TableCell>
+                      <TableCell className="text-right tabular-nums text-xs">{r.l5}/5</TableCell>
                       <TableCell className="text-center">
                         <button
                           onClick={() => toggleSlip(r)}
