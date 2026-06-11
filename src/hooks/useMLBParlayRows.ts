@@ -326,11 +326,11 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
     // Default ranking: raw hit projection descending
     results.sort((a, b) => b.projected - a.projected);
     return results;
-  }, [enabled, pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData, altOdds]);
+  }, [enabled, pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData, altOdds, batterGameLogs]);
 
   return {
     rows,
-    isLoading: enabled && (pdLoading || glLoading || propsLoading || lineupLoading || bdLoading || altLoading),
+    isLoading: enabled && (pdLoading || glLoading || propsLoading || lineupLoading || bdLoading || altLoading || bglLoading),
     error: propsError,
     oddsUpdatedAt: altOdds?.lastUpdated ?? null,
   };
