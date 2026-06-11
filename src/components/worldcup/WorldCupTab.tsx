@@ -227,6 +227,8 @@ function MatchBox({ a, format, expanded, onToggle, locked }: { a: MatchAnalysis;
 }
 
 export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTabProps) {
+  const { tier } = useSubscription();
+  const locked = tier !== "premium";
   const [mainTab, setMainTab] = useState<"table" | "bracket">("table");
   const [open, setOpen] = useState<number | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("match");
