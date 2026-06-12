@@ -164,6 +164,10 @@ export default function MLBParlayBuilderContent() {
                   <SortHeader label="EV%" sk="ev" className="text-right" />
                   <SortHeader label="L10" sk="l10" className="text-right" />
                   <SortHeader label="L5" sk="l5" className="text-right" />
+                  <TableHead className="text-right whitespace-nowrap">Opp BAA</TableHead>
+                  <TableHead className="text-right whitespace-nowrap">Opp K%</TableHead>
+                  <TableHead className="text-right whitespace-nowrap">Opp BABIP</TableHead>
+                  <SortHeader label="Grade" sk="grade" className="text-right" />
                   <TableHead className="text-center whitespace-nowrap">Slip</TableHead>
                 </TableRow>
               </TableHeader>
