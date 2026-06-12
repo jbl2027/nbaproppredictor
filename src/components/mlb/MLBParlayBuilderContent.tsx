@@ -69,6 +69,7 @@ export default function MLBParlayBuilderContent() {
         case "odds": cmp = (b.overOdds ?? -99999) - (a.overOdds ?? -99999); break;
         case "l10": cmp = b.l10 - a.l10; break;
         case "l5": cmp = b.l5 - a.l5; break;
+        case "grade": cmp = (GRADE_ORDER[b.propGrade] ?? 0) - (GRADE_ORDER[a.propGrade] ?? 0); break;
       }
       return sortAsc ? -cmp : cmp;
     });
