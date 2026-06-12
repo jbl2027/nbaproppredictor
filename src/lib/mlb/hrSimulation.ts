@@ -576,10 +576,11 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
   const hrCol = findCol("home_run", "hr", "home_runs", "homeruns");
   // Baseball Savant pitcher CSVs use "pa" (= batters faced for pitchers); accept bf/tbf too
   const bfCol = findCol("bf", "tbf", "batters_faced", "pa", "plate_appearances");
-  // Optional columns used for the Parlay Builder Opp BAA / K% / BABIP grade
-  const baaCol = findCol("ba", "baa", "batting_avg", "batting_average", "avg", "ba_against");
+  // Optional columns used for the Parlay Builder Opp xBA / K% / regression grade
+  const xbaCol = findCol("xba", "est_ba", "estimated_ba", "expected_ba");
+  const wobaCol = findCol("woba", "wobacon");
+  const xwobaCol2 = findCol("xwoba", "est_woba", "estimated_woba", "expected_woba", "xwoba_percent");
   const kCol = findCol("k_percent", "k_pct", "kpct", "strikeout_percent", "so_percent", "k_rate");
-  const babipCol = findCol("babip", "babip_against", "ba_bip");
 
   if ((nameCol < 0 && lastNameOnlyCol < 0) || hrCol < 0 || bfCol < 0 || fbCol < 0) {
     const missing: string[] = [];
