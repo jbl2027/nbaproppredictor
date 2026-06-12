@@ -17,10 +17,29 @@ function formatAmerican(odds: number | null): string {
   return odds > 0 ? `+${odds}` : `${odds}`;
 }
 
-type SortKey = "projected" | "hitProb" | "ev" | "edge" | "odds" | "implied" | "l10" | "l5";
+type SortKey = "projected" | "hitProb" | "ev" | "edge" | "odds" | "implied" | "l10" | "l5" | "grade";
 
 const evClass = (ev: number | null) =>
   ev == null ? "text-text3" : ev >= 5 ? "text-nba-green" : ev > 0 ? "text-nba-yellow" : "text-nba-red";
+
+const GRADE_ORDER: Record<string, number> = { "A+": 8, A: 7, "B+": 6, B: 5, "C+": 4, C: 3, D: 2, F: 1, "—": 0 };
+
+const oppBaaClass = (v: number | null) =>
+  v == null ? "text-text3" : v >= 0.270 ? "text-nba-green" : v >= 0.250 ? "text-nba-yellow" : "text-nba-red";
+const oppKClass = (v: number | null) =>
+  v == null ? "text-text3" : v <= 0.18 ? "text-nba-green" : v <= 0.25 ? "text-nba-yellow" : "text-nba-red";
+const oppBabipClass = (v: number | null) =>
+  v == null ? "text-text3" : v >= 0.300 ? "text-nba-green" : v >= 0.270 ? "text-nba-yellow" : "text-nba-red";
+
+const fmt3 = (v: number | null) => (v == null ? "—" : v.toFixed(3).replace(/^0/, ""));
+
+const gradePillClass = (g: string) => {
+  if (g === "A+" || g === "A") return "bg-nba-green/15 text-nba-green";
+  if (g === "B+" || g === "B") return "bg-primary/15 text-primary";
+  if (g === "C+" || g === "C") return "bg-nba-yellow/15 text-nba-yellow";
+  if (g === "D" || g === "F") return "bg-nba-red/15 text-nba-red";
+  return "bg-secondary text-text3";
+};
 
 export default function MLBParlayBuilderContent() {
   const { rows, isLoading, error, oddsUpdatedAt } = useMLBParlayRows(true);
