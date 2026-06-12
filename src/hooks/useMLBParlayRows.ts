@@ -462,7 +462,7 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
     // Default ranking: raw hit projection descending
     results.sort((a, b) => b.projected - a.projected);
     return results;
-  }, [enabled, pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData, altOdds, batterGameLogs]);
+  }, [enabled, pitcherData, teamBatting, gameLogs, propsData, lineupData, batterData, altOdds, batterGameLogs, pitcherStatcast]);
 
   return {
     rows,
