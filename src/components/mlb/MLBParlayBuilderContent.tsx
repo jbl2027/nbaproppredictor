@@ -24,12 +24,10 @@ const evClass = (ev: number | null) =>
 
 const GRADE_ORDER: Record<string, number> = { "A+": 8, A: 7, "B+": 6, B: 5, "C+": 4, C: 3, D: 2, F: 1, "—": 0 };
 
-const oppBaaClass = (v: number | null) =>
+const oppXbaClass = (v: number | null) =>
   v == null ? "text-text3" : v >= 0.270 ? "text-nba-green" : v >= 0.250 ? "text-nba-yellow" : "text-nba-red";
 const oppKClass = (v: number | null) =>
   v == null ? "text-text3" : v <= 0.18 ? "text-nba-green" : v <= 0.25 ? "text-nba-yellow" : "text-nba-red";
-const oppBabipClass = (v: number | null) =>
-  v == null ? "text-text3" : v >= 0.300 ? "text-nba-green" : v >= 0.270 ? "text-nba-yellow" : "text-nba-red";
 
 const fmt3 = (v: number | null) => (v == null ? "—" : v.toFixed(3).replace(/^0/, ""));
 
