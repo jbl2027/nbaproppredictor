@@ -60,9 +60,10 @@ export interface PitcherStatcastData {
   hr: number;        // home runs allowed
   bf: number;        // batters faced
   hrPerBF: number;   // = hr / bf
-  baa?: number | null;   // batting average against (0-1 scale)
+  xba?: number | null;   // expected batting average against (0-1 scale)
+  woba?: number | null;  // actual wOBA against (0-1 scale)
+  xwoba?: number | null; // expected wOBA against (0-1 scale)
   kPct?: number | null;  // strikeout rate (0-1 scale)
-  babip?: number | null; // BABIP against (0-1 scale)
 }
 export type PitcherStatcastLookup = Record<string, PitcherStatcastData>;
 
