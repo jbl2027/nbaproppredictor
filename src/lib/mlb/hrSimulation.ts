@@ -631,12 +631,14 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
       const v = parseFloat(cols[idx]?.replace(/[%"]/g, "").trim() || "");
       return isNaN(v) ? null : v;
     };
-    let baa = optNum(baaCol);
-    if (baa != null && baa > 1) baa = baa / 100; // handle .250 vs 25.0 formats
+    let xba = optNum(xbaCol);
+    if (xba != null && xba > 1) xba = xba / 100; // handle .250 vs 25.0 formats
+    let woba = optNum(wobaCol);
+    if (woba != null && woba > 1) woba = woba / 100;
+    let xwoba = optNum(xwobaCol2);
+    if (xwoba != null && xwoba > 1) xwoba = xwoba / 100;
     let kPct = optNum(kCol);
     if (kPct != null && kPct > 1) kPct = kPct / 100; // K% stored as whole number → decimal
-    let babip = optNum(babipCol);
-    if (babip != null && babip > 1) babip = babip / 100;
 
     lookup[pitcherName] = {
       pitcherName,
@@ -644,9 +646,10 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
       hr,
       bf,
       hrPerBF: hr / bf,
-      baa,
+      xba,
+      woba,
+      xwoba,
       kPct,
-      babip,
     };
   }
   return lookup;
