@@ -407,6 +407,28 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
         const l10 = last10.filter(g => g.hits >= 1).length;
         const l5 = last5.filter(g => g.hits >= 1).length;
 
+        // Opposing-pitcher Statcast (platoon split matching batter handedness, else season overall)
+        let oppBAA: number | null = null;
+        let oppK: number | null = null;
+        let oppBabip: number | null = null;
+        if (oppPitcherName && pitcherStatcast) {
+          const scKeys = Object.keys(pitcherStatcast);
+          let bestKey: string | null = null;
+          let bestScore = 0;
+          for (const key of scKeys) {
+            const score = jaroWinkler(oppPitcherName, key);
+            if (score >= 0.85 && score > bestScore) { bestScore = score; bestKey = key; }
+          }
+          if (bestKey) {
+            const extracted = extractOppStatcast(pitcherStatcast[bestKey], batter.batSide);
+            oppBAA = extracted.oppBAA;
+            oppK = extracted.oppK;
+            oppBabip = extracted.oppBabip;
+          }
+        }
+
+        const propGrade = computePropGrade({ ev, l10, l5, oppBAA, oppK, oppBabip });
+
         results.push({
           batterName: matchedName,
           apiName: prop.pitcher_name,
@@ -429,6 +451,10 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           edgePct,
           l10,
           l5,
+          oppBAA,
+          oppK,
+          oppBabip,
+          propGrade,
         });
       } catch { /* skip */ }
     }
