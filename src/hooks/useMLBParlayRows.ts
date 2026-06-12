@@ -441,9 +441,9 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           edgePct,
           l10,
           l5,
-          oppBAA,
+          oppXBA,
           oppK,
-          oppBabip,
+          oppRegFlag,
           propGrade,
         });
       } catch { /* skip */ }
