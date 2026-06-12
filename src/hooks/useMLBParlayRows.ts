@@ -238,6 +238,21 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
   const { data: batterData, isLoading: bdLoading } = useMLBBatterData();
   const { data: altOdds, isLoading: altLoading } = useMLBAltHitOdds();
   const { data: batterGameLogs, isLoading: bglLoading } = useMLBBatterGameLogs();
+  const { data: pitcherStatcast } = useQuery({
+    queryKey: ["mlb-pitcher-statcast"],
+    queryFn: async (): Promise<Record<string, any> | null> => {
+      const { data, error } = await (supabase as any)
+        .from("mlb_pitcher_statcast")
+        .select("data")
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error || !data?.length) return null;
+      return (data[0].data as Record<string, any>) || null;
+    },
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+    enabled,
+  });
 
   const rows = useMemo<ParlayRow[]>(() => {
     if (!enabled) return [];
