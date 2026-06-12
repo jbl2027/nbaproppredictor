@@ -60,9 +60,10 @@ export interface PitcherStatcastData {
   hr: number;        // home runs allowed
   bf: number;        // batters faced
   hrPerBF: number;   // = hr / bf
-  baa?: number | null;   // batting average against (0-1 scale)
+  xba?: number | null;   // expected batting average against (0-1 scale)
+  woba?: number | null;  // actual wOBA against (0-1 scale)
+  xwoba?: number | null; // expected wOBA against (0-1 scale)
   kPct?: number | null;  // strikeout rate (0-1 scale)
-  babip?: number | null; // BABIP against (0-1 scale)
 }
 export type PitcherStatcastLookup = Record<string, PitcherStatcastData>;
 
@@ -575,10 +576,11 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
   const hrCol = findCol("home_run", "hr", "home_runs", "homeruns");
   // Baseball Savant pitcher CSVs use "pa" (= batters faced for pitchers); accept bf/tbf too
   const bfCol = findCol("bf", "tbf", "batters_faced", "pa", "plate_appearances");
-  // Optional columns used for the Parlay Builder Opp BAA / K% / BABIP grade
-  const baaCol = findCol("ba", "baa", "batting_avg", "batting_average", "avg", "ba_against");
+  // Optional columns used for the Parlay Builder Opp xBA / K% / regression grade
+  const xbaCol = findCol("xba", "est_ba", "estimated_ba", "expected_ba");
+  const wobaCol = findCol("woba", "wobacon");
+  const xwobaCol2 = findCol("xwoba", "est_woba", "estimated_woba", "expected_woba", "xwoba_percent");
   const kCol = findCol("k_percent", "k_pct", "kpct", "strikeout_percent", "so_percent", "k_rate");
-  const babipCol = findCol("babip", "babip_against", "ba_bip");
 
   if ((nameCol < 0 && lastNameOnlyCol < 0) || hrCol < 0 || bfCol < 0 || fbCol < 0) {
     const missing: string[] = [];
@@ -629,12 +631,14 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
       const v = parseFloat(cols[idx]?.replace(/[%"]/g, "").trim() || "");
       return isNaN(v) ? null : v;
     };
-    let baa = optNum(baaCol);
-    if (baa != null && baa > 1) baa = baa / 100; // handle .250 vs 25.0 formats
+    let xba = optNum(xbaCol);
+    if (xba != null && xba > 1) xba = xba / 100; // handle .250 vs 25.0 formats
+    let woba = optNum(wobaCol);
+    if (woba != null && woba > 1) woba = woba / 100;
+    let xwoba = optNum(xwobaCol2);
+    if (xwoba != null && xwoba > 1) xwoba = xwoba / 100;
     let kPct = optNum(kCol);
     if (kPct != null && kPct > 1) kPct = kPct / 100; // K% stored as whole number → decimal
-    let babip = optNum(babipCol);
-    if (babip != null && babip > 1) babip = babip / 100;
 
     lookup[pitcherName] = {
       pitcherName,
@@ -642,9 +646,10 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
       hr,
       bf,
       hrPerBF: hr / bf,
-      baa,
+      xba,
+      woba,
+      xwoba,
       kPct,
-      babip,
     };
   }
   return lookup;

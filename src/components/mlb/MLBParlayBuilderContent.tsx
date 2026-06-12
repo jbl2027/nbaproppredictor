@@ -24,12 +24,10 @@ const evClass = (ev: number | null) =>
 
 const GRADE_ORDER: Record<string, number> = { "A+": 8, A: 7, "B+": 6, B: 5, "C+": 4, C: 3, D: 2, F: 1, "—": 0 };
 
-const oppBaaClass = (v: number | null) =>
+const oppXbaClass = (v: number | null) =>
   v == null ? "text-text3" : v >= 0.270 ? "text-nba-green" : v >= 0.250 ? "text-nba-yellow" : "text-nba-red";
 const oppKClass = (v: number | null) =>
   v == null ? "text-text3" : v <= 0.18 ? "text-nba-green" : v <= 0.25 ? "text-nba-yellow" : "text-nba-red";
-const oppBabipClass = (v: number | null) =>
-  v == null ? "text-text3" : v >= 0.300 ? "text-nba-green" : v >= 0.270 ? "text-nba-yellow" : "text-nba-red";
 
 const fmt3 = (v: number | null) => (v == null ? "—" : v.toFixed(3).replace(/^0/, ""));
 
@@ -164,9 +162,8 @@ export default function MLBParlayBuilderContent() {
                   <SortHeader label="EV%" sk="ev" className="text-right" />
                   <SortHeader label="L10" sk="l10" className="text-right" />
                   <SortHeader label="L5" sk="l5" className="text-right" />
-                  <TableHead className="text-right whitespace-nowrap">Opp BAA</TableHead>
+                  <TableHead className="text-right whitespace-nowrap">Opp xBA</TableHead>
                   <TableHead className="text-right whitespace-nowrap">Opp K%</TableHead>
-                  <TableHead className="text-right whitespace-nowrap">Opp BABIP</TableHead>
                   <SortHeader label="Grade" sk="grade" className="text-right" />
                   <TableHead className="text-center whitespace-nowrap">Slip</TableHead>
                 </TableRow>
@@ -216,9 +213,8 @@ export default function MLBParlayBuilderContent() {
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-xs">{r.l10}/10</TableCell>
                       <TableCell className="text-right tabular-nums text-xs">{r.l5}/5</TableCell>
-                      <TableCell className={`text-right tabular-nums text-xs ${oppBaaClass(r.oppBAA)}`}>{fmt3(r.oppBAA)}</TableCell>
+                      <TableCell className={`text-right tabular-nums text-xs ${oppXbaClass(r.oppXBA)}`}>{fmt3(r.oppXBA)}</TableCell>
                       <TableCell className={`text-right tabular-nums text-xs ${oppKClass(r.oppK)}`}>{r.oppK != null ? `${(r.oppK * 100).toFixed(0)}%` : "—"}</TableCell>
-                      <TableCell className={`text-right tabular-nums text-xs ${oppBabipClass(r.oppBabip)}`}>{fmt3(r.oppBabip)}</TableCell>
                       <TableCell className="text-right">
                         <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-bold ${gradePillClass(r.propGrade)}`}>{r.propGrade}</span>
                       </TableCell>

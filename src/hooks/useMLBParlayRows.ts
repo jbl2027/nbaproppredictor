@@ -125,59 +125,49 @@ function readField(obj: any, names: string[]): number | null {
   return null;
 }
 
-const BAA_NAMES = ["baa", "ba", "avg", "average", "battingAverageAgainst", "batting_avg_against", "ba_against", "oppBA", "oppBAA", "battingAverage"];
-const K_NAMES = ["kPct", "kPercent", "k_percent", "kRate", "k_rate", "kPerBF", "k_per_bf", "strikeoutRate", "strikeout_pct", "soPct", "so_pct", "k"];
-const BABIP_NAMES = ["babip", "babipAgainst", "babip_against", "oppBabip", "bABIP"];
+const XBA_NAMES = ["xba", "est_ba", "estimated_ba", "expected_ba"];
+const WOBA_NAMES = ["woba", "wobacon"];
+const XWOBA_NAMES = ["xwoba", "est_woba", "estimated_woba", "expected_woba"];
+const K_NAMES = ["k_percent", "kPercent", "kPct", "kRate", "k_rate", "strikeout_pct", "soPct", "so_pct", "k"];
 
-// Find the split object on a statcast record matching the batter handedness.
-function statcastSplit(record: any, batSide: string): any | null {
-  if (!record || typeof record !== "object") return null;
-  const side = batSide === "L" ? "Left" : batSide === "R" ? "Right" : null;
-  if (!side) return null;
-  const candidates = [
-    record[`vs${side}`],
-    record[`vs_${side.toLowerCase()}`],
-    record.splits?.[`vs${side}`],
-    record.splits?.[batSide === "L" ? "vsLeft" : "vsRight"],
-  ];
-  return candidates.find(c => c && typeof c === "object") || null;
-}
+function extractOppStatcast(record: any): { oppXBA: number | null; oppK: number | null; oppRegFlag: number | null } {
+  if (!record) return { oppXBA: null, oppK: null, oppRegFlag: null };
 
-function extractOppStatcast(record: any, batSide: string): { oppBAA: number | null; oppK: number | null; oppBabip: number | null } {
-  if (!record) return { oppBAA: null, oppK: null, oppBabip: null };
-  const split = statcastSplit(record, batSide);
-  const pick = (names: string[]) => (split ? readField(split, names) : null) ?? readField(record, names);
+  const oppXBA = readField(record, XBA_NAMES);
+  const woba = readField(record, WOBA_NAMES);
+  const xwoba = readField(record, XWOBA_NAMES);
 
-  const oppBAA = pick(BAA_NAMES);
-  const oppBabip = pick(BABIP_NAMES);
-  let oppK = pick(K_NAMES);
-  // K% may be stored as a whole number (18 = 18%) — normalize to decimal.
+  let oppK = readField(record, K_NAMES);
+  // k_percent is stored as a whole number (16.5 = 16.5%) — normalize to decimal.
   if (oppK != null && oppK > 1) oppK = oppK / 100;
 
-  return { oppBAA, oppK, oppBabip };
+  // Positive reg flag = pitcher has been unlucky (xwoba > woba) and is due for more damage.
+  const oppRegFlag = xwoba != null && woba != null ? xwoba - woba : null;
+
+  return { oppXBA, oppK, oppRegFlag };
 }
 
 function computePropGrade(opts: {
   ev: number | null;
   l10: number;
   l5: number;
-  oppBAA: number | null;
+  oppXBA: number | null;
   oppK: number | null;
-  oppBabip: number | null;
+  oppRegFlag: number | null;
 }): string {
-  const { ev, l10, l5, oppBAA, oppK, oppBabip } = opts;
+  const { ev, l10, l5, oppXBA, oppK, oppRegFlag } = opts;
   if (ev == null) return "—";
 
   const evScore = clamp((ev + 5) / 15, 0, 1);
   const formScore = (l10 / 10) * 0.6 + (l5 / 5) * 0.4;
 
   let hitScore: number;
-  if (oppBAA == null && oppBabip == null) {
+  if (oppXBA == null && oppRegFlag == null) {
     hitScore = 0.5;
   } else {
-    const baaPart = oppBAA != null ? clamp((oppBAA - 0.220) / 0.080, 0, 1) : 0.5;
-    const babipPart = oppBabip != null ? clamp((oppBabip - 0.260) / 0.060, 0, 1) : 0.5;
-    hitScore = baaPart * 0.7 + babipPart * 0.3;
+    const xbaPart = oppXBA != null ? clamp((oppXBA - 0.220) / 0.080, 0, 1) : 0.5;
+    const regPart = oppRegFlag != null ? clamp((oppRegFlag + 0.020) / 0.040, 0, 1) : 0.5;
+    hitScore = xbaPart * 0.75 + regPart * 0.25;
   }
 
   const kScore = oppK != null ? clamp(1 - (oppK - 0.15) / 0.17, 0, 1) : 0.5;
@@ -216,9 +206,9 @@ export interface ParlayRow {
   edgePct: number | null;  // model prob - implied prob (pct points)
   l10: number;             // games with 1+ hit in last 10
   l5: number;              // games with 1+ hit in last 5
-  oppBAA: number | null;   // opposing pitcher batting avg against
+  oppXBA: number | null;   // opposing pitcher expected batting avg against (xBA)
   oppK: number | null;     // opposing pitcher K% (decimal, 0.18 = 18%)
-  oppBabip: number | null; // opposing pitcher BABIP against
+  oppRegFlag: number | null; // xwoba - woba (positive = unlucky pitcher, due for damage)
   propGrade: string;       // overall 0-100 derived letter grade
 }
 
@@ -407,10 +397,10 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
         const l10 = last10.filter(g => g.hits >= 1).length;
         const l5 = last5.filter(g => g.hits >= 1).length;
 
-        // Opposing-pitcher Statcast (platoon split matching batter handedness, else season overall)
-        let oppBAA: number | null = null;
+        // Opposing-pitcher Statcast (xBA, K%, regression flag)
+        let oppXBA: number | null = null;
         let oppK: number | null = null;
-        let oppBabip: number | null = null;
+        let oppRegFlag: number | null = null;
         if (oppPitcherName && pitcherStatcast) {
           const scKeys = Object.keys(pitcherStatcast);
           let bestKey: string | null = null;
@@ -420,14 +410,14 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
             if (score >= 0.85 && score > bestScore) { bestScore = score; bestKey = key; }
           }
           if (bestKey) {
-            const extracted = extractOppStatcast(pitcherStatcast[bestKey], batter.batSide);
-            oppBAA = extracted.oppBAA;
+            const extracted = extractOppStatcast(pitcherStatcast[bestKey]);
+            oppXBA = extracted.oppXBA;
             oppK = extracted.oppK;
-            oppBabip = extracted.oppBabip;
+            oppRegFlag = extracted.oppRegFlag;
           }
         }
 
-        const propGrade = computePropGrade({ ev, l10, l5, oppBAA, oppK, oppBabip });
+        const propGrade = computePropGrade({ ev, l10, l5, oppXBA, oppK, oppRegFlag });
 
         results.push({
           batterName: matchedName,
@@ -451,9 +441,9 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           edgePct,
           l10,
           l5,
-          oppBAA,
+          oppXBA,
           oppK,
-          oppBabip,
+          oppRegFlag,
           propGrade,
         });
       } catch { /* skip */ }
