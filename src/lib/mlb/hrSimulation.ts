@@ -623,12 +623,28 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
     const bf = num(bfCol);
     if (bf <= 0) continue;
 
+    // Optional rate stats (only stored if the column exists)
+    const optNum = (idx: number): number | null => {
+      if (idx < 0) return null;
+      const v = parseFloat(cols[idx]?.replace(/[%"]/g, "").trim() || "");
+      return isNaN(v) ? null : v;
+    };
+    let baa = optNum(baaCol);
+    if (baa != null && baa > 1) baa = baa / 100; // handle .250 vs 25.0 formats
+    let kPct = optNum(kCol);
+    if (kPct != null && kPct > 1) kPct = kPct / 100; // K% stored as whole number → decimal
+    let babip = optNum(babipCol);
+    if (babip != null && babip > 1) babip = babip / 100;
+
     lookup[pitcherName] = {
       pitcherName,
       fbPct,
       hr,
       bf,
       hrPerBF: hr / bf,
+      baa,
+      kPct,
+      babip,
     };
   }
   return lookup;
