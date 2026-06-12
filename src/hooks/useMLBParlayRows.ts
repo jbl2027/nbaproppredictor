@@ -216,6 +216,10 @@ export interface ParlayRow {
   edgePct: number | null;  // model prob - implied prob (pct points)
   l10: number;             // games with 1+ hit in last 10
   l5: number;              // games with 1+ hit in last 5
+  oppBAA: number | null;   // opposing pitcher batting avg against
+  oppK: number | null;     // opposing pitcher K% (decimal, 0.18 = 18%)
+  oppBabip: number | null; // opposing pitcher BABIP against
+  propGrade: string;       // overall 0-100 derived letter grade
 }
 
 export interface ParlayRowsState {
