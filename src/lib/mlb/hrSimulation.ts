@@ -60,6 +60,9 @@ export interface PitcherStatcastData {
   hr: number;        // home runs allowed
   bf: number;        // batters faced
   hrPerBF: number;   // = hr / bf
+  baa?: number | null;   // batting average against (0-1 scale)
+  kPct?: number | null;  // strikeout rate (0-1 scale)
+  babip?: number | null; // BABIP against (0-1 scale)
 }
 export type PitcherStatcastLookup = Record<string, PitcherStatcastData>;
 
@@ -572,6 +575,10 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
   const hrCol = findCol("home_run", "hr", "home_runs", "homeruns");
   // Baseball Savant pitcher CSVs use "pa" (= batters faced for pitchers); accept bf/tbf too
   const bfCol = findCol("bf", "tbf", "batters_faced", "pa", "plate_appearances");
+  // Optional columns used for the Parlay Builder Opp BAA / K% / BABIP grade
+  const baaCol = findCol("ba", "baa", "batting_avg", "batting_average", "avg", "ba_against");
+  const kCol = findCol("k_percent", "k_pct", "kpct", "strikeout_percent", "so_percent", "k_rate");
+  const babipCol = findCol("babip", "babip_against", "ba_bip");
 
   if ((nameCol < 0 && lastNameOnlyCol < 0) || hrCol < 0 || bfCol < 0 || fbCol < 0) {
     const missing: string[] = [];
@@ -616,12 +623,28 @@ export function parsePitcherStatcastCSV(csvText: string): PitcherStatcastLookup 
     const bf = num(bfCol);
     if (bf <= 0) continue;
 
+    // Optional rate stats (only stored if the column exists)
+    const optNum = (idx: number): number | null => {
+      if (idx < 0) return null;
+      const v = parseFloat(cols[idx]?.replace(/[%"]/g, "").trim() || "");
+      return isNaN(v) ? null : v;
+    };
+    let baa = optNum(baaCol);
+    if (baa != null && baa > 1) baa = baa / 100; // handle .250 vs 25.0 formats
+    let kPct = optNum(kCol);
+    if (kPct != null && kPct > 1) kPct = kPct / 100; // K% stored as whole number → decimal
+    let babip = optNum(babipCol);
+    if (babip != null && babip > 1) babip = babip / 100;
+
     lookup[pitcherName] = {
       pitcherName,
       fbPct,
       hr,
       bf,
       hrPerBF: hr / bf,
+      baa,
+      kPct,
+      babip,
     };
   }
   return lookup;
