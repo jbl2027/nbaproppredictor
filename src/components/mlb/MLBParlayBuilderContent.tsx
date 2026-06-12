@@ -214,9 +214,8 @@ export default function MLBParlayBuilderContent() {
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-xs">{r.l10}/10</TableCell>
                       <TableCell className="text-right tabular-nums text-xs">{r.l5}/5</TableCell>
-                      <TableCell className={`text-right tabular-nums text-xs ${oppBaaClass(r.oppBAA)}`}>{fmt3(r.oppBAA)}</TableCell>
+                      <TableCell className={`text-right tabular-nums text-xs ${oppXbaClass(r.oppXBA)}`}>{fmt3(r.oppXBA)}</TableCell>
                       <TableCell className={`text-right tabular-nums text-xs ${oppKClass(r.oppK)}`}>{r.oppK != null ? `${(r.oppK * 100).toFixed(0)}%` : "—"}</TableCell>
-                      <TableCell className={`text-right tabular-nums text-xs ${oppBabipClass(r.oppBabip)}`}>{fmt3(r.oppBabip)}</TableCell>
                       <TableCell className="text-right">
                         <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-bold ${gradePillClass(r.propGrade)}`}>{r.propGrade}</span>
                       </TableCell>
