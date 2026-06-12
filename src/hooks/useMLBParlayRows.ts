@@ -397,10 +397,10 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
         const l10 = last10.filter(g => g.hits >= 1).length;
         const l5 = last5.filter(g => g.hits >= 1).length;
 
-        // Opposing-pitcher Statcast (platoon split matching batter handedness, else season overall)
-        let oppBAA: number | null = null;
+        // Opposing-pitcher Statcast (xBA, K%, regression flag)
+        let oppXBA: number | null = null;
         let oppK: number | null = null;
-        let oppBabip: number | null = null;
+        let oppRegFlag: number | null = null;
         if (oppPitcherName && pitcherStatcast) {
           const scKeys = Object.keys(pitcherStatcast);
           let bestKey: string | null = null;
@@ -410,14 +410,14 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
             if (score >= 0.85 && score > bestScore) { bestScore = score; bestKey = key; }
           }
           if (bestKey) {
-            const extracted = extractOppStatcast(pitcherStatcast[bestKey], batter.batSide);
-            oppBAA = extracted.oppBAA;
+            const extracted = extractOppStatcast(pitcherStatcast[bestKey]);
+            oppXBA = extracted.oppXBA;
             oppK = extracted.oppK;
-            oppBabip = extracted.oppBabip;
+            oppRegFlag = extracted.oppRegFlag;
           }
         }
 
-        const propGrade = computePropGrade({ ev, l10, l5, oppBAA, oppK, oppBabip });
+        const propGrade = computePropGrade({ ev, l10, l5, oppXBA, oppK, oppRegFlag });
 
         results.push({
           batterName: matchedName,
