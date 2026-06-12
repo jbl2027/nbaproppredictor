@@ -386,8 +386,11 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
         let ev: number | null = null;
         let edgePct: number | null = null;
         if (impliedProb != null && impliedProb > 0) {
-          ev = (hitProb / impliedProb - 1) * 100;
           edgePct = (hitProb - impliedProb) * 100;
+        }
+        if (overOdds != null && overOdds !== 0) {
+          const dec = overOdds < 0 ? 1 + 100 / Math.abs(overOdds) : 1 + overOdds / 100;
+          ev = (hitProb * dec - 1) * 100;
         }
 
         // Recent form: games with 1+ hit in last 10 / last 5
