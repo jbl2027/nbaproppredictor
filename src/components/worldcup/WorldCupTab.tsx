@@ -238,7 +238,10 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
 
 
   const analyses = useMemo(() => {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     return rows
+      .filter((row) => row.fixture.date >= todayStr)
       .map((row) => analyse(row.fixture, ratings, consts, row.odds, row.hostOverride, row.eventId))
       .filter((a): a is MatchAnalysis => a !== null);
   }, [rows, ratings, consts]);
