@@ -105,6 +105,95 @@ function devigTwoSided(pickOdds: number, otherOdds: number): number {
   return total <= 0 ? rawPick : rawPick / total;
 }
 
+// ── Opposing-pitcher Statcast helpers ──
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+function toNum(v: unknown): number | null {
+  if (v == null || v === "") return null;
+  const n = typeof v === "number" ? v : Number(String(v).replace(/[%"]/g, "").trim());
+  return Number.isFinite(n) ? n : null;
+}
+
+function readField(obj: any, names: string[]): number | null {
+  if (!obj || typeof obj !== "object") return null;
+  for (const n of names) {
+    if (obj[n] != null) {
+      const x = toNum(obj[n]);
+      if (x != null) return x;
+    }
+  }
+  return null;
+}
+
+const BAA_NAMES = ["baa", "ba", "avg", "average", "battingAverageAgainst", "batting_avg_against", "ba_against", "oppBA", "oppBAA", "battingAverage"];
+const K_NAMES = ["kPct", "kPercent", "k_percent", "kRate", "k_rate", "kPerBF", "k_per_bf", "strikeoutRate", "strikeout_pct", "soPct", "so_pct", "k"];
+const BABIP_NAMES = ["babip", "babipAgainst", "babip_against", "oppBabip", "bABIP"];
+
+// Find the split object on a statcast record matching the batter handedness.
+function statcastSplit(record: any, batSide: string): any | null {
+  if (!record || typeof record !== "object") return null;
+  const side = batSide === "L" ? "Left" : batSide === "R" ? "Right" : null;
+  if (!side) return null;
+  const candidates = [
+    record[`vs${side}`],
+    record[`vs_${side.toLowerCase()}`],
+    record.splits?.[`vs${side}`],
+    record.splits?.[batSide === "L" ? "vsLeft" : "vsRight"],
+  ];
+  return candidates.find(c => c && typeof c === "object") || null;
+}
+
+function extractOppStatcast(record: any, batSide: string): { oppBAA: number | null; oppK: number | null; oppBabip: number | null } {
+  if (!record) return { oppBAA: null, oppK: null, oppBabip: null };
+  const split = statcastSplit(record, batSide);
+  const pick = (names: string[]) => (split ? readField(split, names) : null) ?? readField(record, names);
+
+  const oppBAA = pick(BAA_NAMES);
+  const oppBabip = pick(BABIP_NAMES);
+  let oppK = pick(K_NAMES);
+  // K% may be stored as a whole number (18 = 18%) — normalize to decimal.
+  if (oppK != null && oppK > 1) oppK = oppK / 100;
+
+  return { oppBAA, oppK, oppBabip };
+}
+
+function computePropGrade(opts: {
+  ev: number | null;
+  l10: number;
+  l5: number;
+  oppBAA: number | null;
+  oppK: number | null;
+  oppBabip: number | null;
+}): string {
+  const { ev, l10, l5, oppBAA, oppK, oppBabip } = opts;
+  if (ev == null) return "—";
+
+  const evScore = clamp((ev + 5) / 15, 0, 1);
+  const formScore = (l10 / 10) * 0.6 + (l5 / 5) * 0.4;
+
+  let hitScore: number;
+  if (oppBAA == null && oppBabip == null) {
+    hitScore = 0.5;
+  } else {
+    const baaPart = oppBAA != null ? clamp((oppBAA - 0.220) / 0.080, 0, 1) : 0.5;
+    const babipPart = oppBabip != null ? clamp((oppBabip - 0.260) / 0.060, 0, 1) : 0.5;
+    hitScore = baaPart * 0.7 + babipPart * 0.3;
+  }
+
+  const kScore = oppK != null ? clamp(1 - (oppK - 0.15) / 0.17, 0, 1) : 0.5;
+
+  const score = (evScore * 0.35 + formScore * 0.25 + hitScore * 0.25 + kScore * 0.15) * 100;
+
+  if (score >= 88) return "A+";
+  if (score >= 80) return "A";
+  if (score >= 72) return "B+";
+  if (score >= 64) return "B";
+  if (score >= 55) return "C+";
+  if (score >= 45) return "C";
+  if (score >= 35) return "D";
+  return "F";
+}
+
 export interface ParlayRow {
   batterName: string;
   apiName: string;
