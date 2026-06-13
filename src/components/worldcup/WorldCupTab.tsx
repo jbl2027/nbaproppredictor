@@ -202,10 +202,10 @@ function MatchBox({ a, format, expanded, onToggle, locked }: { a: MatchAnalysis;
                 <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
                   Model expected goals
                 </div>
-                <div className="text-2xl font-bold text-foreground leading-tight flex items-center gap-2">
+                <div className={`text-2xl font-bold text-foreground leading-tight flex items-center gap-2 ${locked ? BLUR : ""}`}>
                   <FlagImg team={fx.home} size={22} /> {fx.home} {r.xgH.toFixed(2)}
                 </div>
-                <div className="text-2xl font-bold text-foreground leading-tight flex items-center gap-2">
+                <div className={`text-2xl font-bold text-foreground leading-tight flex items-center gap-2 ${locked ? BLUR : ""}`}>
                   <FlagImg team={fx.away} size={22} /> {fx.away} {r.xgA.toFixed(2)}
                 </div>
               </div>
@@ -213,7 +213,7 @@ function MatchBox({ a, format, expanded, onToggle, locked }: { a: MatchAnalysis;
                 <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
                   1X2 win probability
                 </div>
-                <div className="text-[15px] text-foreground leading-relaxed">
+                <div className={`text-[15px] text-foreground leading-relaxed ${locked ? BLUR : ""}`}>
                   <div className="flex items-center gap-1.5"><FlagImg team={fx.home} size={16} /> {fx.home} <b>{pct(r.homeWin)}</b></div>
                   <div>Draw <b>{pct(r.draw)}</b></div>
                   <div className="flex items-center gap-1.5"><FlagImg team={fx.away} size={16} /> {fx.away} <b>{pct(r.awayWin)}</b></div>
