@@ -12,7 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TeamData } from "@/lib/ncaab/types";
 import logo from "@/assets/logo.png";
 import { Seo } from "@/components/Seo";
-import { Instagram } from "lucide-react";
+import { Instagram, ChevronDown } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type NCAABTab = "todays-games" | "matchup" | "tournament" | "acc" | "sec" | "big10" | "big12";
 
