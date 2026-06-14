@@ -6,7 +6,7 @@ import { CreatorProgramModal } from "@/components/CreatorProgramModal";
 import logo from "@/assets/logo.png";
 import { Instagram, AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import BestBetsContent from "@/components/nba/BestBetsContent";
 import PredictorContent from "@/components/nba/PredictorContent";
 import { Seo } from "@/components/Seo";
@@ -84,14 +84,24 @@ const NBA = () => {
         <AppNavigation />
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="w-full mb-6 bg-card border border-border">
-            <TabsTrigger value="best-bets" className="flex-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              Best Bets
-            </TabsTrigger>
-            <TabsTrigger value="predictor" className="flex-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              Predictor
-            </TabsTrigger>
-          </TabsList>
+          <div className="flex flex-wrap gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit">
+            {([
+              ["best-bets", "Best Bets"],
+              ["predictor", "Predictor"],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setActiveTab(id)}
+                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+                  activeTab === id
+                    ? "bg-primary text-primary-foreground shadow-md"
+                    : "text-muted-foreground hover:text-foreground bg-transparent"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <TabsContent value="best-bets">
             <h2 className="sr-only">NBA Best Bets</h2>
             <BestBetsContent />

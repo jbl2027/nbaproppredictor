@@ -12,7 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TeamData } from "@/lib/ncaab/types";
 import logo from "@/assets/logo.png";
 import { Seo } from "@/components/Seo";
-import { Instagram } from "lucide-react";
+import { Instagram, ChevronDown } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type NCAABTab = "todays-games" | "matchup" | "tournament" | "acc" | "sec" | "big10" | "big12";
 
@@ -77,14 +78,18 @@ export default function NCAAB() {
   const big10Config = useMemo(() => createBig10Config(teamDataMap), [teamDataMap]);
   const big12Config = useMemo(() => createBig12Config(teamDataMap), [teamDataMap]);
 
-  const tabs: {label: string;key: NCAABTab;}[] = [
+  const mainTabs: {label: string;key: NCAABTab;}[] = [
   { label: "Upcoming Games", key: "todays-games" },
   { label: "Matchup", key: "matchup" },
-  { label: "Tournament", key: "tournament" },
+  { label: "Tournament", key: "tournament" }];
+
+  // Conference bracket simulators — add more conferences here to extend the dropdown.
+  const conferenceTabs: {label: string;key: NCAABTab;}[] = [
   { label: "ACC", key: "acc" },
   { label: "SEC", key: "sec" },
   { label: "Big 10", key: "big10" },
   { label: "Big 12", key: "big12" }];
+  const activeConference = conferenceTabs.find((t) => t.key === activeTab);
 
 
   return (
@@ -133,6 +138,9 @@ export default function NCAAB() {
             <p className="text-sm text-muted-foreground">
               NCAAB data is not yet available. Check back soon!
             </p>
+            <p className="text-xs text-muted-foreground/60 mt-3">
+              College basketball runs Nov–Apr. Check back in the fall.
+            </p>
           </div>
         }
 
@@ -148,20 +156,47 @@ export default function NCAAB() {
 
             {/* Sub-tabs for NCAAB */}
             <div className="flex gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit flex-wrap">
-              {tabs.map((tab) =>
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
-              activeTab === tab.key ?
-              "bg-primary text-primary-foreground shadow-md" :
-              "text-muted-foreground hover:text-foreground bg-transparent"}`
-              }>
-              
-                  {tab.label}
-                </button>
+              {mainTabs.map((tab) =>
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+                activeTab === tab.key ?
+                "bg-primary text-primary-foreground shadow-md" :
+                "text-muted-foreground hover:text-foreground bg-transparent"}`
+                }>
+                {tab.label}
+              </button>
             )}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+                    activeConference ?
+                    "bg-primary text-primary-foreground shadow-md" :
+                    "text-muted-foreground hover:text-foreground bg-transparent"}`
+                    }>
+                    {activeConference ? `Conference Brackets · ${activeConference.label}` : "Conference Brackets"}
+                    <ChevronDown size={14} />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-44 p-1">
+                  {conferenceTabs.map((tab) =>
+                  <button
+                    key={tab.key}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`block w-full text-left px-3 py-2 rounded-md text-xs font-medium transition-all border-none cursor-pointer ${
+                    activeTab === tab.key ?
+                    "bg-primary text-primary-foreground" :
+                    "text-muted-foreground hover:text-foreground hover:bg-secondary/60 bg-transparent"}`
+                    }>
+                    {tab.label}
+                  </button>
+                )}
+                </PopoverContent>
+              </Popover>
             </div>
+
 
             {/* Tab content */}
             {activeTab === "todays-games" &&

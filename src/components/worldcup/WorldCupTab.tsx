@@ -272,13 +272,13 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
   const skipped = rows.length - analyses.length;
 
   const tabBar = (
-    <div className="flex gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit">
+    <div className="flex flex-wrap gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit">
       {([["table", "Match Table"], ["bracket", "32 Team Bracket Simulator"]] as const).map(([id, label]) => (
         <button
           key={id}
           onClick={() => setMainTab(id)}
-          className={`px-4 py-2 rounded-lg text-xs font-mono font-semibold uppercase tracking-wide transition-all border-none cursor-pointer ${
-            mainTab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground bg-transparent"
+          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+            mainTab === id ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:text-foreground bg-transparent"
           }`}
         >
           {label}
