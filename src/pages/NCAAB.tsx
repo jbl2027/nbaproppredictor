@@ -77,14 +77,18 @@ export default function NCAAB() {
   const big10Config = useMemo(() => createBig10Config(teamDataMap), [teamDataMap]);
   const big12Config = useMemo(() => createBig12Config(teamDataMap), [teamDataMap]);
 
-  const tabs: {label: string;key: NCAABTab;}[] = [
+  const mainTabs: {label: string;key: NCAABTab;}[] = [
   { label: "Upcoming Games", key: "todays-games" },
   { label: "Matchup", key: "matchup" },
-  { label: "Tournament", key: "tournament" },
+  { label: "Tournament", key: "tournament" }];
+
+  // Conference bracket simulators — add more conferences here to extend the dropdown.
+  const conferenceTabs: {label: string;key: NCAABTab;}[] = [
   { label: "ACC", key: "acc" },
   { label: "SEC", key: "sec" },
   { label: "Big 10", key: "big10" },
   { label: "Big 12", key: "big12" }];
+  const activeConference = conferenceTabs.find((t) => t.key === activeTab);
 
 
   return (
