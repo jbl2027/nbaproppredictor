@@ -471,28 +471,7 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
   return (
     <>
 
-      {/* Prop type toggle */}
-      <div className="flex justify-center gap-1 mb-4">
-        <div className="flex gap-1 bg-secondary/50 border border-border rounded-xl p-1">
-          {([
-            { id: "all", label: "All Props" },
-            { id: "pitcher", label: "⚾ Pitcher" },
-            { id: "batter", label: "⚾ Batter" },
-          ] as const).map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setPropTypeFilter(tab.id)}
-              className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
-                propTypeFilter === tab.id
-                  ? "bg-primary text-primary-foreground"
-                  : "text-text3 hover:text-foreground bg-transparent"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
+
 
       {tier !== 'free' && (
         <div className="bg-card border border-border rounded-2xl p-5 mb-5">
