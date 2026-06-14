@@ -138,6 +138,9 @@ export default function NCAAB() {
             <p className="text-sm text-muted-foreground">
               NCAAB data is not yet available. Check back soon!
             </p>
+            <p className="text-xs text-muted-foreground/60 mt-3">
+              College basketball runs Nov–Apr. Check back in the fall.
+            </p>
           </div>
         }
 
