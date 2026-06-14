@@ -6,7 +6,7 @@ import { CreatorProgramModal } from "@/components/CreatorProgramModal";
 import logo from "@/assets/logo.png";
 import { Instagram, AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import BestBetsContent from "@/components/nba/BestBetsContent";
 import PredictorContent from "@/components/nba/PredictorContent";
 import { Seo } from "@/components/Seo";
