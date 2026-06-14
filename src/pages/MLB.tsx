@@ -69,9 +69,8 @@ const MLB = () => {
 
         <AppNavigation />
 
-        <div className="flex justify-center gap-1 mb-6">
-          <div className="flex gap-1 bg-card border border-border rounded-xl p-1">
-            {([
+        <div className="flex flex-wrap gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit">
+          {([
               { id: "best-bets", label: "⚾ Best Bets" },
               { id: "predictor", label: "🎯 Pitcher Predictor" },
               { id: "batter-predictor", label: "⚾ Batter Predictor" },
