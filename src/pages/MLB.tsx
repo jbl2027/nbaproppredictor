@@ -86,16 +86,15 @@ const MLB = () => {
                     setBatterPredictorInitial(null);
                   }
                 }}
-                className={`px-5 py-2 rounded-lg text-sm font-medium transition-all border-none cursor-pointer ${
+                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
                   activeTab === tab.id
-                    ? "bg-primary text-primary-foreground"
-                    : "text-text2 hover:text-foreground bg-transparent"
+                    ? "bg-primary text-primary-foreground shadow-md"
+                    : "text-muted-foreground hover:text-foreground bg-transparent"
                 }`}
               >
                 {tab.label}
               </button>
             ))}
-          </div>
         </div>
 
         <h2 className="sr-only">MLB Prop Tools</h2>
