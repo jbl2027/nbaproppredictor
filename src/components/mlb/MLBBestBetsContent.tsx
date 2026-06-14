@@ -478,6 +478,28 @@ export default function MLBBestBetsContent({ onRowClick }: { onRowClick?: (row: 
           <div className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-text3 mb-4">Filters</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
+              <label className="block text-xs font-medium text-text2 mb-1.5">Prop Type</label>
+              <div className="flex gap-1 bg-surface2 border border-border rounded-[10px] p-1">
+                {([
+                  { id: "all", label: "All" },
+                  { id: "pitcher", label: "Pitcher" },
+                  { id: "batter", label: "Batter" },
+                ] as const).map(opt => (
+                  <button
+                    key={opt.id}
+                    onClick={() => setPropTypeFilter(opt.id)}
+                    className={`flex-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+                      propTypeFilter === opt.id
+                        ? "bg-primary text-primary-foreground shadow-md"
+                        : "text-muted-foreground hover:text-foreground bg-transparent"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
               <label className="block text-xs font-medium text-text2 mb-1.5">Games</label>
               <MultiSelect
                 options={gameOptions.map(([g, d]) => ({ value: g, label: g, sublabel: d }))}
