@@ -152,20 +152,47 @@ export default function NCAAB() {
 
             {/* Sub-tabs for NCAAB */}
             <div className="flex gap-1 bg-card border border-border rounded-xl p-1 mb-6 w-fit flex-wrap">
-              {tabs.map((tab) =>
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
-              activeTab === tab.key ?
-              "bg-primary text-primary-foreground shadow-md" :
-              "text-muted-foreground hover:text-foreground bg-transparent"}`
-              }>
-              
-                  {tab.label}
-                </button>
+              {mainTabs.map((tab) =>
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+                activeTab === tab.key ?
+                "bg-primary text-primary-foreground shadow-md" :
+                "text-muted-foreground hover:text-foreground bg-transparent"}`
+                }>
+                {tab.label}
+              </button>
             )}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+                    activeConference ?
+                    "bg-primary text-primary-foreground shadow-md" :
+                    "text-muted-foreground hover:text-foreground bg-transparent"}`
+                    }>
+                    {activeConference ? `Conference Brackets · ${activeConference.label}` : "Conference Brackets"}
+                    <ChevronDown size={14} />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-44 p-1">
+                  {conferenceTabs.map((tab) =>
+                  <button
+                    key={tab.key}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`block w-full text-left px-3 py-2 rounded-md text-xs font-medium transition-all border-none cursor-pointer ${
+                    activeTab === tab.key ?
+                    "bg-primary text-primary-foreground" :
+                    "text-muted-foreground hover:text-foreground hover:bg-secondary/60 bg-transparent"}`
+                    }>
+                    {tab.label}
+                  </button>
+                )}
+                </PopoverContent>
+              </Popover>
             </div>
+
 
             {/* Tab content */}
             {activeTab === "todays-games" &&
