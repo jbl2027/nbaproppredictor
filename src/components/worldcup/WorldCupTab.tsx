@@ -277,8 +277,8 @@ export function WorldCupTab({ rows, ratings, consts, oddsConnected }: WorldCupTa
         <button
           key={id}
           onClick={() => setMainTab(id)}
-          className={`px-4 py-2 rounded-lg text-xs font-mono font-semibold uppercase tracking-wide transition-all border-none cursor-pointer ${
-            mainTab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground bg-transparent"
+          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all border-none cursor-pointer ${
+            mainTab === id ? "bg-primary text-primary-foreground shadow-md" : "text-muted-foreground hover:text-foreground bg-transparent"
           }`}
         >
           {label}
