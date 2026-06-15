@@ -1,8 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 
 const tabs = [
-  { label: "MLB", path: "/mlb" },
-  { label: "NBA", path: "/" },
+  { label: "MLB", path: "/" },
+  { label: "NBA", path: "/nba" },
   { label: "NCAAB", path: "/ncaab" },
   { label: "World Cup", path: "/worldcup" },
   { label: "Pricing", path: "/pricing" },
