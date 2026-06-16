@@ -17,6 +17,20 @@ function formatAmerican(odds: number | null): string {
   return odds > 0 ? `+${odds}` : `${odds}`;
 }
 
+const BOOK_NAMES: Record<string, string> = {
+  draftkings: "DraftKings",
+  fanduel: "FanDuel",
+  betmgm: "BetMGM",
+  caesars: "Caesars",
+  betrivers: "BetRivers",
+  pointsbetus: "PointsBet",
+  williamhill_us: "Caesars",
+  bovada: "Bovada",
+  betonlineag: "BetOnline",
+};
+const bookDisplayName = (key: string | null): string =>
+  key ? (BOOK_NAMES[key] || key) : "";
+
 type SortKey = "projected" | "hitProb" | "ev" | "edge" | "odds" | "implied" | "l10" | "l5" | "grade";
 
 const evClass = (ev: number | null) =>
