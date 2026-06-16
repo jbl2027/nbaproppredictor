@@ -149,16 +149,18 @@ function extractOppStatcast(record: any): { oppXBA: number | null; oppK: number 
 
 function computePropGrade(opts: {
   ev: number | null;
+  marketEv: number | null;
   l10: number;
   l5: number;
   oppXBA: number | null;
   oppK: number | null;
   oppRegFlag: number | null;
 }): string {
-  const { ev, l10, l5, oppXBA, oppK, oppRegFlag } = opts;
+  const { ev, marketEv, l10, l5, oppXBA, oppK, oppRegFlag } = opts;
   if (ev == null) return "—";
 
   const evScore = clamp((ev + 5) / 15, 0, 1);
+  const marketEvScore = marketEv != null ? clamp((marketEv + 2) / 6, 0, 1) : 0.5;
   const formScore = (l10 / 10) * 0.6 + (l5 / 5) * 0.4;
 
   let hitScore: number;
@@ -172,7 +174,8 @@ function computePropGrade(opts: {
 
   const kScore = oppK != null ? clamp(1 - (oppK - 0.15) / 0.17, 0, 1) : 0.5;
 
-  const score = (evScore * 0.35 + formScore * 0.25 + hitScore * 0.25 + kScore * 0.15) * 100;
+  const score = (evScore * 0.32 + marketEvScore * 0.15 + formScore * 0.15
+    + hitScore * 0.15 + kScore * 0.23) * 100;
 
   if (score >= 88) return "A+";
   if (score >= 80) return "A";
