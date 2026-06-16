@@ -76,9 +76,11 @@ export default function MLBParlayBuilderContent() {
         case "projected": cmp = b.projected - a.projected; break;
         case "hitProb": cmp = b.hitProb - a.hitProb; break;
         case "ev": cmp = (b.ev ?? -999) - (a.ev ?? -999); break;
+        case "marketEv": cmp = (b.marketEv ?? -999) - (a.marketEv ?? -999); break;
         case "edge": cmp = (b.edgePct ?? -999) - (a.edgePct ?? -999); break;
-        case "implied": cmp = (b.impliedProb ?? -999) - (a.impliedProb ?? -999); break;
+        case "implied": cmp = (b.marketConsensusProb ?? b.impliedProb ?? -999) - (a.marketConsensusProb ?? a.impliedProb ?? -999); break;
         case "odds": cmp = (b.overOdds ?? -99999) - (a.overOdds ?? -99999); break;
+        case "bestOdds": cmp = (b.bestOverOdds ?? -99999) - (a.bestOverOdds ?? -99999); break;
         case "l10": cmp = b.l10 - a.l10; break;
         case "l5": cmp = b.l5 - a.l5; break;
         case "grade": cmp = (GRADE_ORDER[b.propGrade] ?? 0) - (GRADE_ORDER[a.propGrade] ?? 0); break;
