@@ -17,8 +17,12 @@ const MARKET_TO_STAT: Record<string, string> = {
   batter_strikeouts: "batter_strikeouts",
 };
 
+// Alternate batter hits exposes the 1+ hit price (Over 0.5) for players whose
+// main posted hits line is 1.5. Used ONLY to build the 1+ Hit cheatsheet's
+// consensus/best-price pool for ALT players; never mixed with the 1.5 main line.
+const ALT_HIT_MARKET = "batter_hits_alternate";
 const TARGET_HIT_POINT = 0.5;
-const ALL_PROP_MARKETS = Object.keys(MARKET_TO_STAT).join(",");
+const ALL_PROP_MARKETS = [...Object.keys(MARKET_TO_STAT), ALT_HIT_MARKET].join(",");
 
 // Preferred bookmakers in priority order — used only to pick the PRIMARY book for
 // backward compatibility. Consensus aggregates across ALL US books in the response.
