@@ -364,11 +364,20 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
         let impliedProb: number | null = null;
         let oddsSource: "main" | "alt" | null = null;
 
+        // Market consensus fields (top-down, from the props row)
+        const marketConsensusProb = prop.market_consensus_prob ?? null;
+        const bestOverOdds = prop.best_over_odds ?? null;
+        const bestOverBook = prop.best_over_book ?? null;
+        const bookCount = prop.book_count ?? 0;
+
         if (Math.abs(bookLine - 0.5) < 0.01) {
-          // Main market already priced at 0.5 → two-sided devig
+          // Main market already priced at 0.5
           overOdds = prop.over_odds;
           oddsSource = "main";
-          if (prop.over_odds != null && prop.under_odds != null && prop.over_odds !== 0 && prop.under_odds !== 0) {
+          if (marketConsensusProb != null && bookCount >= 2) {
+            // Prefer multi-book consensus fair probability
+            impliedProb = marketConsensusProb;
+          } else if (prop.over_odds != null && prop.under_odds != null && prop.over_odds !== 0 && prop.under_odds !== 0) {
             impliedProb = devigTwoSided(prop.over_odds, prop.under_odds);
           } else if (prop.over_odds != null && prop.over_odds !== 0) {
             impliedProb = americanToImpliedProb(prop.over_odds);
@@ -399,6 +408,13 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
         if (overOdds != null && overOdds !== 0) {
           const dec = overOdds < 0 ? 1 + 100 / Math.abs(overOdds) : 1 + overOdds / 100;
           ev = (hitProb * dec - 1) * 100;
+        }
+
+        // Market EV (top-down): best available price vs consensus fair, model-independent
+        let marketEv: number | null = null;
+        if (marketConsensusProb != null && marketConsensusProb > 0 && bestOverOdds != null && bestOverOdds !== 0) {
+          const dec = bestOverOdds < 0 ? 1 + 100 / Math.abs(bestOverOdds) : 1 + bestOverOdds / 100;
+          marketEv = (marketConsensusProb * dec - 1) * 100;
         }
 
         // Recent form: games with 1+ hit in last 10 / last 5
