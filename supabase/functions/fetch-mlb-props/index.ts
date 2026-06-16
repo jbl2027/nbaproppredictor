@@ -17,6 +17,7 @@ const MARKET_TO_STAT: Record<string, string> = {
   batter_strikeouts: "batter_strikeouts",
 };
 
+const TARGET_HIT_POINT = 0.5;
 const ALL_PROP_MARKETS = Object.keys(MARKET_TO_STAT).join(",");
 
 // Preferred bookmakers in priority order — used only to pick the PRIMARY book for
@@ -35,6 +36,62 @@ function americanToImpliedProb(odds: number): number {
 function americanToDecimal(odds: number): number {
   if (odds === 0) return 0;
   return odds < 0 ? 1 + 100 / Math.abs(odds) : 1 + odds / 100;
+}
+
+function lineKey(line: number): string {
+  return Number(line).toFixed(1);
+}
+
+function isSameLine(line: number, target: number): boolean {
+  return Math.abs(Number(line) - target) < 0.01;
+}
+
+type BookLine = { book: string; line: number; over: number | null; under: number | null };
+
+function summarizeSameLinePool(books: BookLine[], allowOneSidedConsensus = false) {
+  const overBooks = books.filter((b) => b.over != null && b.over !== 0);
+  let devigSum = 0;
+  let twoSidedCount = 0;
+
+  for (const b of books) {
+    if (b.over != null && b.under != null && b.over !== 0 && b.under !== 0) {
+      const rawOver = americanToImpliedProb(b.over);
+      const rawUnder = americanToImpliedProb(b.under);
+      const denom = rawOver + rawUnder;
+      if (denom > 0) {
+        devigSum += rawOver / denom;
+        twoSidedCount++;
+      }
+    }
+  }
+
+  let marketConsensusProb: number | null = twoSidedCount > 0 ? devigSum / twoSidedCount : null;
+  let bookCount = twoSidedCount;
+
+  // Alternate 1+ hit markets may be over-only. When no matching under exists,
+  // use only same-line over prices rather than falling back to the 1.5 market.
+  if (marketConsensusProb == null && allowOneSidedConsensus && overBooks.length > 0) {
+    marketConsensusProb = overBooks.reduce((sum, b) => sum + americanToImpliedProb(b.over!), 0) / overBooks.length;
+    bookCount = overBooks.length;
+  }
+
+  if (marketConsensusProb == null || bookCount === 0) {
+    return { marketConsensusProb: null, bestOverOdds: null, bestOverBook: null, bookCount: 0 };
+  }
+
+  let bestOverOdds: number | null = null;
+  let bestOverBook: string | null = null;
+  let bestDec = -Infinity;
+  for (const b of overBooks) {
+    const dec = americanToDecimal(b.over!);
+    if (dec > bestDec) {
+      bestDec = dec;
+      bestOverOdds = b.over;
+      bestOverBook = b.book;
+    }
+  }
+
+  return { marketConsensusProb, bestOverOdds, bestOverBook, bookCount };
 }
 
 Deno.serve(async (req) => {
@@ -138,9 +195,8 @@ Deno.serve(async (req) => {
           });
         }
 
-        // Aggregate across ALL US books per (statType, player).
-        // Structure: agg[statType][playerName] = { books: [...], propType }
-        type BookLine = { book: string; line: number; over: number | null; under: number | null };
+        // Aggregate across ALL US books per (statType, player). Main market points
+        // stay separated so 1.5 lines cannot leak into a 0.5 pool.
         const agg: Record<string, Record<string, { books: BookLine[]; propType: string }>> = {};
 
         // Priority lookup for selecting the PRIMARY book (backward compatibility)
@@ -156,33 +212,38 @@ Deno.serve(async (req) => {
 
             const propType = statType.startsWith("pitcher_") ? "pitcher_prop" : "batter_prop";
 
-            // Build this book's per-player line for this market
-            const playerMap: Record<string, { line: number; over: number | null; under: number | null }> = {};
+            // Build this book's per-player, per-point line for this market.
+            // Never merge outcomes from different points for the same player.
+            const playerMap: Record<string, Record<string, { line: number; over: number | null; under: number | null }>> = {};
             for (const outcome of market.outcomes) {
               const name = outcome.description;
+              const point = Number(outcome.point);
               if (!name) continue;
-              if (!playerMap[name]) {
-                playerMap[name] = { line: outcome.point, over: null, under: null };
+              const key = lineKey(point);
+              if (!playerMap[name]) playerMap[name] = {};
+              if (!playerMap[name][key]) {
+                playerMap[name][key] = { line: point, over: null, under: null };
               }
               if (outcome.name === "Over") {
-                playerMap[name].over = outcome.price;
-                playerMap[name].line = outcome.point;
+                playerMap[name][key].over = outcome.price;
               } else if (outcome.name === "Under") {
-                playerMap[name].under = outcome.price;
+                playerMap[name][key].under = outcome.price;
               }
             }
 
             if (!agg[statType]) agg[statType] = {};
-            for (const [playerName, data] of Object.entries(playerMap)) {
+            for (const [playerName, lines] of Object.entries(playerMap)) {
               if (!agg[statType][playerName]) {
                 agg[statType][playerName] = { books: [], propType };
               }
-              agg[statType][playerName].books.push({
-                book: bookmaker.key,
-                line: data.line,
-                over: data.over,
-                under: data.under,
-              });
+              for (const data of Object.values(lines)) {
+                agg[statType][playerName].books.push({
+                  book: bookmaker.key,
+                  line: data.line,
+                  over: data.over,
+                  under: data.under,
+                });
+              }
             }
           }
         }
@@ -193,38 +254,13 @@ Deno.serve(async (req) => {
           for (const [playerName, info] of Object.entries(players)) {
             const { books, propType } = info;
 
-            // Consensus: simple average of two-sided devigged OVER probs
-            let devigSum = 0;
-            let bookCount = 0;
-            for (const b of books) {
-              if (b.over != null && b.under != null && b.over !== 0 && b.under !== 0) {
-                const rawOver = americanToImpliedProb(b.over);
-                const rawUnder = americanToImpliedProb(b.under);
-                const denom = rawOver + rawUnder;
-                if (denom > 0) {
-                  devigSum += rawOver / denom;
-                  bookCount++;
-                }
-              }
-            }
-            const marketConsensusProb = bookCount > 0 ? devigSum / bookCount : null;
-
-            // Best (most favorable to bettor) OVER price across ALL books listing an over
-            let bestOverOdds: number | null = null;
-            let bestOverBook: string | null = null;
-            let bestDec = -Infinity;
-            for (const b of books) {
-              if (b.over == null || b.over === 0) continue;
-              const dec = americanToDecimal(b.over);
-              if (dec > bestDec) {
-                bestDec = dec;
-                bestOverOdds = b.over;
-                bestOverBook = b.book;
-              }
-            }
-
             // Primary book (backward compatibility) via PREFERRED_BOOKMAKERS priority
             const primary = [...books].sort((a, b) => bookPriority(a.book) - bookPriority(b.book))[0];
+            const isAltHitRow = statType === "batter_hits" && !isSameLine(primary.line, TARGET_HIT_POINT);
+            const consensusPool = isAltHitRow
+              ? (altHitAgg[playerName] || []).filter((b) => isSameLine(b.line, TARGET_HIT_POINT))
+              : books.filter((b) => isSameLine(b.line, primary.line));
+            const consensus = summarizeSameLinePool(consensusPool, isAltHitRow);
 
             allRows.push({
               event_id: event.id,
@@ -238,10 +274,10 @@ Deno.serve(async (req) => {
               under_odds: primary.under,
               bookmaker: primary.book,
               prop_type: propType,
-              market_consensus_prob: marketConsensusProb,
-              best_over_odds: bestOverOdds,
-              best_over_book: bestOverBook,
-              book_count: bookCount,
+              market_consensus_prob: consensus.marketConsensusProb,
+              best_over_odds: consensus.bestOverOdds,
+              best_over_book: consensus.bestOverBook,
+              book_count: consensus.bookCount,
               fetched_at: now.toISOString(),
             });
 
@@ -249,12 +285,14 @@ Deno.serve(async (req) => {
               eventDebug.push({
                 player: playerName,
                 stat_type: statType,
-                books: books.map((b) => ({ book: b.book, line: b.line, over: b.over, under: b.under })),
-                market_consensus_prob: marketConsensusProb,
-                book_count: bookCount,
-                best_over_odds: bestOverOdds,
-                best_over_book: bestOverBook,
+                consensus_pool: consensusPool.map((b) => ({ book: b.book, line: b.line, over: b.over, under: b.under })),
+                market_consensus_prob: consensus.marketConsensusProb,
+                book_count: consensus.bookCount,
+                best_over_odds: consensus.bestOverOdds,
+                best_over_book: consensus.bestOverBook,
                 primary_book: primary.book,
+                primary_line: primary.line,
+                used_alt_1_plus_pool: isAltHitRow,
               });
             }
           }

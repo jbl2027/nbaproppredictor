@@ -390,13 +390,17 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           if (alt?.over_odds != null && alt.over_odds !== 0) {
             overOdds = alt.over_odds;
             oddsSource = "alt";
-            const rawImplied = americanToImpliedProb(alt.over_odds);
-            // Strip vig using the overround estimated from the two-sided main (1.5) market
-            let overround = 1.05;
-            if (prop.over_odds != null && prop.under_odds != null && prop.over_odds !== 0 && prop.under_odds !== 0) {
-              overround = americanToImpliedProb(prop.over_odds) + americanToImpliedProb(prop.under_odds);
+            if (marketConsensusProb != null && bookCount >= 2) {
+              impliedProb = marketConsensusProb;
+            } else {
+              const rawImplied = americanToImpliedProb(alt.over_odds);
+              // Strip vig using the overround estimated from the two-sided main (1.5) market
+              let overround = 1.05;
+              if (prop.over_odds != null && prop.under_odds != null && prop.over_odds !== 0 && prop.under_odds !== 0) {
+                overround = americanToImpliedProb(prop.over_odds) + americanToImpliedProb(prop.under_odds);
+              }
+              impliedProb = overround > 0 ? rawImplied / overround : rawImplied;
             }
-            impliedProb = overround > 0 ? rawImplied / overround : rawImplied;
           }
         }
 
