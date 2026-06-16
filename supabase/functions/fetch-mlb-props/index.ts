@@ -19,11 +19,23 @@ const MARKET_TO_STAT: Record<string, string> = {
 
 const ALL_PROP_MARKETS = Object.keys(MARKET_TO_STAT).join(",");
 
-// Preferred bookmakers in priority order — search across multiple to find best market coverage
+// Preferred bookmakers in priority order — used only to pick the PRIMARY book for
+// backward compatibility. Consensus aggregates across ALL US books in the response.
 const PREFERRED_BOOKMAKERS = [
   "fanduel", "draftkings", "betmgm", "caesars", "betrivers",
   "pointsbetus", "williamhill_us", "wynnbet", "bovada", "betonlineag",
 ];
+
+// American odds → implied probability
+function americanToImpliedProb(odds: number): number {
+  if (odds === 0) return 0;
+  return odds < 0 ? Math.abs(odds) / (Math.abs(odds) + 100) : 100 / (odds + 100);
+}
+// American odds → decimal payout multiplier
+function americanToDecimal(odds: number): number {
+  if (odds === 0) return 0;
+  return odds < 0 ? 1 + 100 / Math.abs(odds) : 1 + odds / 100;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
