@@ -444,7 +444,7 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           }
         }
 
-        const propGrade = computePropGrade({ ev, l10, l5, oppXBA, oppK, oppRegFlag });
+        const propGrade = computePropGrade({ ev, marketEv, l10, l5, oppXBA, oppK, oppRegFlag });
 
         results.push({
           batterName: matchedName,
@@ -464,6 +464,11 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           oddsSource,
           overOdds,
           impliedProb,
+          marketConsensusProb,
+          bestOverOdds,
+          bestOverBook,
+          bookCount,
+          marketEv,
           ev,
           edgePct,
           l10,
