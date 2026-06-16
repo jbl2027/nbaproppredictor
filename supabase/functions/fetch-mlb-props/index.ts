@@ -200,8 +200,10 @@ Deno.serve(async (req) => {
         }
 
         // Aggregate across ALL US books per (statType, player). Main market points
-        // stay separated so 1.5 lines cannot leak into a 0.5 pool.
+        // stay separated so 1.5 lines cannot leak into a 0.5 pool. Alternate 1+ hit
+        // (Over 0.5) prices are pooled separately for ALT players.
         const agg: Record<string, Record<string, { books: BookLine[]; propType: string }>> = {};
+        const altHitAgg: Record<string, BookLine[]> = {};
 
         // Priority lookup for selecting the PRIMARY book (backward compatibility)
         const bookPriority = (key: string) => {
@@ -211,8 +213,37 @@ Deno.serve(async (req) => {
 
         for (const bookmaker of bookmakers) {
           for (const market of bookmaker.markets || []) {
+            if (market.key === ALT_HIT_MARKET) {
+              // Only the 0.5 (1+ hit) outcome — strictly grouped by point.
+              const playerMap: Record<string, { line: number; over: number | null; under: number | null }> = {};
+              for (const outcome of market.outcomes || []) {
+                const name = outcome.description;
+                const point = Number(outcome.point);
+                if (!name || !isSameLine(point, TARGET_HIT_POINT)) continue;
+                if (!playerMap[name]) {
+                  playerMap[name] = { line: TARGET_HIT_POINT, over: null, under: null };
+                }
+                if (outcome.name === "Over") {
+                  playerMap[name].over = outcome.price;
+                } else if (outcome.name === "Under") {
+                  playerMap[name].under = outcome.price;
+                }
+              }
+              for (const [playerName, data] of Object.entries(playerMap)) {
+                if (!altHitAgg[playerName]) altHitAgg[playerName] = [];
+                altHitAgg[playerName].push({
+                  book: bookmaker.key,
+                  line: data.line,
+                  over: data.over,
+                  under: data.under,
+                });
+              }
+              continue;
+            }
+
             const statType = MARKET_TO_STAT[market.key];
             if (!statType) continue;
+
 
             const propType = statType.startsWith("pitcher_") ? "pitcher_prop" : "batter_prop";
 
