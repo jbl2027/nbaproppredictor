@@ -138,61 +138,130 @@ Deno.serve(async (req) => {
           });
         }
 
-        // For each market type, find the best bookmaker that offers it
-        // Track which (market, player) pairs we've already added to avoid duplicates
-        const seen = new Set<string>();
+        // Aggregate across ALL US books per (statType, player).
+        // Structure: agg[statType][playerName] = { books: [...], propType }
+        type BookLine = { book: string; line: number; over: number | null; under: number | null };
+        const agg: Record<string, Record<string, { books: BookLine[]; propType: string }>> = {};
 
-        // Sort bookmakers by preference
-        const sortedBooks = [...bookmakers].sort((a: any, b: any) => {
-          const ai = PREFERRED_BOOKMAKERS.indexOf(a.key);
-          const bi = PREFERRED_BOOKMAKERS.indexOf(b.key);
-          return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-        });
+        // Priority lookup for selecting the PRIMARY book (backward compatibility)
+        const bookPriority = (key: string) => {
+          const i = PREFERRED_BOOKMAKERS.indexOf(key);
+          return i === -1 ? 999 : i;
+        };
 
-        for (const bookmaker of sortedBooks) {
+        for (const bookmaker of bookmakers) {
           for (const market of bookmaker.markets || []) {
             const statType = MARKET_TO_STAT[market.key];
             if (!statType) continue;
 
-            const playerMap: Record<string, { line: number; over_odds: number | null; under_odds: number | null }> = {};
+            const propType = statType.startsWith("pitcher_") ? "pitcher_prop" : "batter_prop";
 
+            // Build this book's per-player line for this market
+            const playerMap: Record<string, { line: number; over: number | null; under: number | null }> = {};
             for (const outcome of market.outcomes) {
               const name = outcome.description;
               if (!name) continue;
               if (!playerMap[name]) {
-                playerMap[name] = { line: outcome.point, over_odds: null, under_odds: null };
+                playerMap[name] = { line: outcome.point, over: null, under: null };
               }
               if (outcome.name === "Over") {
-                playerMap[name].over_odds = outcome.price;
+                playerMap[name].over = outcome.price;
                 playerMap[name].line = outcome.point;
               } else if (outcome.name === "Under") {
-                playerMap[name].under_odds = outcome.price;
+                playerMap[name].under = outcome.price;
               }
             }
 
-            const propType = statType.startsWith("pitcher_") ? "pitcher_prop" : "batter_prop";
-
+            if (!agg[statType]) agg[statType] = {};
             for (const [playerName, data] of Object.entries(playerMap)) {
-              const dedupeKey = `${statType}|${playerName}`;
-              if (seen.has(dedupeKey)) continue;
-              seen.add(dedupeKey);
-
-              allRows.push({
-                event_id: event.id,
-                home_team: event.home_team,
-                away_team: event.away_team,
-                commence_time: event.commence_time,
-                pitcher_name: playerName,
-                stat_type: statType,
+              if (!agg[statType][playerName]) {
+                agg[statType][playerName] = { books: [], propType };
+              }
+              agg[statType][playerName].books.push({
+                book: bookmaker.key,
                 line: data.line,
-                over_odds: data.over_odds,
-                under_odds: data.under_odds,
-                bookmaker: bookmaker.key,
-                prop_type: propType,
-                fetched_at: now.toISOString(),
+                over: data.over,
+                under: data.under,
               });
             }
           }
+        }
+
+        // Emit ONE row per (statType, player) with consensus + primary book fields
+        const eventDebug: any[] = [];
+        for (const [statType, players] of Object.entries(agg)) {
+          for (const [playerName, info] of Object.entries(players)) {
+            const { books, propType } = info;
+
+            // Consensus: simple average of two-sided devigged OVER probs
+            let devigSum = 0;
+            let bookCount = 0;
+            for (const b of books) {
+              if (b.over != null && b.under != null && b.over !== 0 && b.under !== 0) {
+                const rawOver = americanToImpliedProb(b.over);
+                const rawUnder = americanToImpliedProb(b.under);
+                const denom = rawOver + rawUnder;
+                if (denom > 0) {
+                  devigSum += rawOver / denom;
+                  bookCount++;
+                }
+              }
+            }
+            const marketConsensusProb = bookCount > 0 ? devigSum / bookCount : null;
+
+            // Best (most favorable to bettor) OVER price across ALL books listing an over
+            let bestOverOdds: number | null = null;
+            let bestOverBook: string | null = null;
+            let bestDec = -Infinity;
+            for (const b of books) {
+              if (b.over == null || b.over === 0) continue;
+              const dec = americanToDecimal(b.over);
+              if (dec > bestDec) {
+                bestDec = dec;
+                bestOverOdds = b.over;
+                bestOverBook = b.book;
+              }
+            }
+
+            // Primary book (backward compatibility) via PREFERRED_BOOKMAKERS priority
+            const primary = [...books].sort((a, b) => bookPriority(a.book) - bookPriority(b.book))[0];
+
+            allRows.push({
+              event_id: event.id,
+              home_team: event.home_team,
+              away_team: event.away_team,
+              commence_time: event.commence_time,
+              pitcher_name: playerName,
+              stat_type: statType,
+              line: primary.line,
+              over_odds: primary.over,
+              under_odds: primary.under,
+              bookmaker: primary.book,
+              prop_type: propType,
+              market_consensus_prob: marketConsensusProb,
+              best_over_odds: bestOverOdds,
+              best_over_book: bestOverBook,
+              book_count: bookCount,
+              fetched_at: now.toISOString(),
+            });
+
+            if (debug && eventDebug.length < 5) {
+              eventDebug.push({
+                player: playerName,
+                stat_type: statType,
+                books: books.map((b) => ({ book: b.book, line: b.line, over: b.over, under: b.under })),
+                market_consensus_prob: marketConsensusProb,
+                book_count: bookCount,
+                best_over_odds: bestOverOdds,
+                best_over_book: bestOverBook,
+                primary_book: primary.book,
+              });
+            }
+          }
+        }
+
+        if (debug && eventDebug.length) {
+          debugInfo.push({ event: `${event.away_team}@${event.home_team}`, consensusSample: eventDebug });
         }
       } catch (e) {
         console.error(`Error fetching props for event ${event.id}:`, e);
