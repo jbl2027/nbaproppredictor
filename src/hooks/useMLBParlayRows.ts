@@ -204,7 +204,12 @@ export interface ParlayRow {
   bookLine: number;        // original book hits line (0.5 / 1.5)
   oddsSource: "main" | "alt" | null;
   overOdds: number | null; // american odds for 1+ hit (over 0.5)
-  impliedProb: number | null; // devigged implied prob of 1+ hit
+  impliedProb: number | null; // devigged implied prob of 1+ hit (consensus when available)
+  marketConsensusProb: number | null; // de-vigged consensus fair prob across US books
+  bestOverOdds: number | null; // best (most favorable) over price across books
+  bestOverBook: string | null; // book key offering the best over price
+  bookCount: number;           // # qualifying two-sided books in consensus
+  marketEv: number | null;     // EV of best price vs consensus fair (line-shopping)
   ev: number | null;       // EV %
   edgePct: number | null;  // model prob - implied prob (pct points)
   l10: number;             // games with 1+ hit in last 10
