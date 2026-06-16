@@ -134,5 +134,9 @@ export interface MLBDailyProp {
   under_odds: number | null;
   bookmaker: string | null;
   prop_type: string;
+  market_consensus_prob: number | null;
+  best_over_odds: number | null;
+  best_over_book: string | null;
+  book_count: number;
   fetched_at: string;
 }

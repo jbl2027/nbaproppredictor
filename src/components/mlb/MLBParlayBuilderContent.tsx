@@ -17,7 +17,21 @@ function formatAmerican(odds: number | null): string {
   return odds > 0 ? `+${odds}` : `${odds}`;
 }
 
-type SortKey = "projected" | "hitProb" | "ev" | "edge" | "odds" | "implied" | "l10" | "l5" | "grade";
+const BOOK_NAMES: Record<string, string> = {
+  draftkings: "DraftKings",
+  fanduel: "FanDuel",
+  betmgm: "BetMGM",
+  caesars: "Caesars",
+  betrivers: "BetRivers",
+  pointsbetus: "PointsBet",
+  williamhill_us: "Caesars",
+  bovada: "Bovada",
+  betonlineag: "BetOnline",
+};
+const bookDisplayName = (key: string | null): string =>
+  key ? (BOOK_NAMES[key] || key) : "";
+
+type SortKey = "projected" | "hitProb" | "ev" | "marketEv" | "edge" | "odds" | "implied" | "bestOdds" | "l10" | "l5" | "grade";
 
 const evClass = (ev: number | null) =>
   ev == null ? "text-text3" : ev >= 5 ? "text-nba-green" : ev > 0 ? "text-nba-yellow" : "text-nba-red";
@@ -62,9 +76,11 @@ export default function MLBParlayBuilderContent() {
         case "projected": cmp = b.projected - a.projected; break;
         case "hitProb": cmp = b.hitProb - a.hitProb; break;
         case "ev": cmp = (b.ev ?? -999) - (a.ev ?? -999); break;
+        case "marketEv": cmp = (b.marketEv ?? -999) - (a.marketEv ?? -999); break;
         case "edge": cmp = (b.edgePct ?? -999) - (a.edgePct ?? -999); break;
-        case "implied": cmp = (b.impliedProb ?? -999) - (a.impliedProb ?? -999); break;
+        case "implied": cmp = (b.marketConsensusProb ?? b.impliedProb ?? -999) - (a.marketConsensusProb ?? a.impliedProb ?? -999); break;
         case "odds": cmp = (b.overOdds ?? -99999) - (a.overOdds ?? -99999); break;
+        case "bestOdds": cmp = (b.bestOverOdds ?? -99999) - (a.bestOverOdds ?? -99999); break;
         case "l10": cmp = b.l10 - a.l10; break;
         case "l5": cmp = b.l5 - a.l5; break;
         case "grade": cmp = (GRADE_ORDER[b.propGrade] ?? 0) - (GRADE_ORDER[a.propGrade] ?? 0); break;
@@ -112,8 +128,9 @@ export default function MLBParlayBuilderContent() {
     setSlipIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   };
 
-  const SortHeader = ({ label, sk, className }: { label: string; sk: SortKey; className?: string }) => (
+  const SortHeader = ({ label, sk, className, title }: { label: string; sk: SortKey; className?: string; title?: string }) => (
     <TableHead
+      title={title}
       className={`cursor-pointer select-none hover:text-foreground transition-colors whitespace-nowrap ${className || ""}`}
       onClick={() => handleSort(sk)}
     >
@@ -157,9 +174,11 @@ export default function MLBParlayBuilderContent() {
                   <SortHeader label="Proj. H" sk="projected" className="text-right" />
                   <SortHeader label="1+ Hit %" sk="hitProb" className="text-right" />
                   <SortHeader label="Odds" sk="odds" className="text-right" />
-                  <SortHeader label="Implied %" sk="implied" className="text-right" />
+                  <SortHeader label="Market %" sk="implied" className="text-right" title="Consensus fair probability, de-vigged across available US books." />
                   <SortHeader label="Edge%" sk="edge" className="text-right" />
-                  <SortHeader label="EV%" sk="ev" className="text-right" />
+                  <SortHeader label="Model EV" sk="ev" className="text-right" />
+                  <SortHeader label="Market EV" sk="marketEv" className="text-right" title="EV of the best available price vs the market consensus (line-shopping edge, independent of the model)." />
+                  <SortHeader label="Best Odds" sk="bestOdds" className="text-right" />
                   <SortHeader label="L10" sk="l10" className="text-right" />
                   <SortHeader label="L5" sk="l5" className="text-right" />
                   <TableHead className="text-right whitespace-nowrap">Opp xBA</TableHead>
@@ -209,6 +228,19 @@ export default function MLBParlayBuilderContent() {
                       <TableCell className="text-right tabular-nums font-semibold text-xs">
                         {r.ev != null ? (
                           <span className={evClass(r.ev)}>{r.ev > 0 ? "+" : ""}{r.ev.toFixed(1)}%</span>
+                        ) : "—"}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums font-semibold text-xs">
+                        {r.marketEv != null ? (
+                          <span className={evClass(r.marketEv)}>{r.marketEv > 0 ? "+" : ""}{r.marketEv.toFixed(1)}%</span>
+                        ) : "—"}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-xs">
+                        {r.bestOverOdds != null ? (
+                          <span className="whitespace-nowrap">
+                            {formatAmerican(r.bestOverOdds)}
+                            {r.bestOverBook && <span className="ml-1 text-text3 text-xs">{bookDisplayName(r.bestOverBook)}</span>}
+                          </span>
                         ) : "—"}
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-xs">{r.l10}/10</TableCell>

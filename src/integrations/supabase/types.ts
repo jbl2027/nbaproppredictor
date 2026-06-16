@@ -260,6 +260,9 @@ export type Database = {
       mlb_daily_props: {
         Row: {
           away_team: string
+          best_over_book: string | null
+          best_over_odds: number | null
+          book_count: number
           bookmaker: string | null
           commence_time: string
           created_at: string
@@ -268,6 +271,7 @@ export type Database = {
           home_team: string
           id: string
           line: number | null
+          market_consensus_prob: number | null
           over_odds: number | null
           pitcher_name: string | null
           prop_type: string
@@ -276,6 +280,9 @@ export type Database = {
         }
         Insert: {
           away_team: string
+          best_over_book?: string | null
+          best_over_odds?: number | null
+          book_count?: number
           bookmaker?: string | null
           commence_time: string
           created_at?: string
@@ -284,6 +291,7 @@ export type Database = {
           home_team: string
           id?: string
           line?: number | null
+          market_consensus_prob?: number | null
           over_odds?: number | null
           pitcher_name?: string | null
           prop_type?: string
@@ -292,6 +300,9 @@ export type Database = {
         }
         Update: {
           away_team?: string
+          best_over_book?: string | null
+          best_over_odds?: number | null
+          book_count?: number
           bookmaker?: string | null
           commence_time?: string
           created_at?: string
@@ -300,6 +311,7 @@ export type Database = {
           home_team?: string
           id?: string
           line?: number | null
+          market_consensus_prob?: number | null
           over_odds?: number | null
           pitcher_name?: string | null
           prop_type?: string

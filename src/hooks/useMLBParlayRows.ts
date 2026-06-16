@@ -149,16 +149,18 @@ function extractOppStatcast(record: any): { oppXBA: number | null; oppK: number 
 
 function computePropGrade(opts: {
   ev: number | null;
+  marketEv: number | null;
   l10: number;
   l5: number;
   oppXBA: number | null;
   oppK: number | null;
   oppRegFlag: number | null;
 }): string {
-  const { ev, l10, l5, oppXBA, oppK, oppRegFlag } = opts;
+  const { ev, marketEv, l10, l5, oppXBA, oppK, oppRegFlag } = opts;
   if (ev == null) return "—";
 
   const evScore = clamp((ev + 5) / 15, 0, 1);
+  const marketEvScore = marketEv != null ? clamp((marketEv + 2) / 6, 0, 1) : 0.5;
   const formScore = (l10 / 10) * 0.6 + (l5 / 5) * 0.4;
 
   let hitScore: number;
@@ -172,7 +174,8 @@ function computePropGrade(opts: {
 
   const kScore = oppK != null ? clamp(1 - (oppK - 0.15) / 0.17, 0, 1) : 0.5;
 
-  const score = (evScore * 0.35 + formScore * 0.25 + hitScore * 0.25 + kScore * 0.15) * 100;
+  const score = (evScore * 0.32 + marketEvScore * 0.15 + formScore * 0.15
+    + hitScore * 0.15 + kScore * 0.23) * 100;
 
   if (score >= 88) return "A+";
   if (score >= 80) return "A";
@@ -201,7 +204,12 @@ export interface ParlayRow {
   bookLine: number;        // original book hits line (0.5 / 1.5)
   oddsSource: "main" | "alt" | null;
   overOdds: number | null; // american odds for 1+ hit (over 0.5)
-  impliedProb: number | null; // devigged implied prob of 1+ hit
+  impliedProb: number | null; // devigged implied prob of 1+ hit (consensus when available)
+  marketConsensusProb: number | null; // de-vigged consensus fair prob across US books
+  bestOverOdds: number | null; // best (most favorable) over price across books
+  bestOverBook: string | null; // book key offering the best over price
+  bookCount: number;           // # qualifying two-sided books in consensus
+  marketEv: number | null;     // EV of best price vs consensus fair (line-shopping)
   ev: number | null;       // EV %
   edgePct: number | null;  // model prob - implied prob (pct points)
   l10: number;             // games with 1+ hit in last 10
@@ -356,11 +364,20 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
         let impliedProb: number | null = null;
         let oddsSource: "main" | "alt" | null = null;
 
+        // Market consensus fields (top-down, from the props row)
+        const marketConsensusProb = prop.market_consensus_prob ?? null;
+        const bestOverOdds = prop.best_over_odds ?? null;
+        const bestOverBook = prop.best_over_book ?? null;
+        const bookCount = prop.book_count ?? 0;
+
         if (Math.abs(bookLine - 0.5) < 0.01) {
-          // Main market already priced at 0.5 → two-sided devig
+          // Main market already priced at 0.5
           overOdds = prop.over_odds;
           oddsSource = "main";
-          if (prop.over_odds != null && prop.under_odds != null && prop.over_odds !== 0 && prop.under_odds !== 0) {
+          if (marketConsensusProb != null && bookCount >= 2) {
+            // Prefer multi-book consensus fair probability
+            impliedProb = marketConsensusProb;
+          } else if (prop.over_odds != null && prop.under_odds != null && prop.over_odds !== 0 && prop.under_odds !== 0) {
             impliedProb = devigTwoSided(prop.over_odds, prop.under_odds);
           } else if (prop.over_odds != null && prop.over_odds !== 0) {
             impliedProb = americanToImpliedProb(prop.over_odds);
@@ -393,6 +410,13 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           ev = (hitProb * dec - 1) * 100;
         }
 
+        // Market EV (top-down): best available price vs consensus fair, model-independent
+        let marketEv: number | null = null;
+        if (marketConsensusProb != null && marketConsensusProb > 0 && bestOverOdds != null && bestOverOdds !== 0) {
+          const dec = bestOverOdds < 0 ? 1 + 100 / Math.abs(bestOverOdds) : 1 + bestOverOdds / 100;
+          marketEv = (marketConsensusProb * dec - 1) * 100;
+        }
+
         // Recent form: games with 1+ hit in last 10 / last 5
         const playerLogs = logsByBatter.get(matchedName.toLowerCase()) || [];
         const last10 = playerLogs.slice(0, 10);
@@ -420,7 +444,7 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           }
         }
 
-        const propGrade = computePropGrade({ ev, l10, l5, oppXBA, oppK, oppRegFlag });
+        const propGrade = computePropGrade({ ev, marketEv, l10, l5, oppXBA, oppK, oppRegFlag });
 
         results.push({
           batterName: matchedName,
@@ -440,6 +464,11 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           oddsSource,
           overOdds,
           impliedProb,
+          marketConsensusProb,
+          bestOverOdds,
+          bestOverBook,
+          bookCount,
+          marketEv,
           ev,
           edgePct,
           l10,
