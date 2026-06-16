@@ -230,6 +230,19 @@ export default function MLBParlayBuilderContent() {
                           <span className={evClass(r.ev)}>{r.ev > 0 ? "+" : ""}{r.ev.toFixed(1)}%</span>
                         ) : "—"}
                       </TableCell>
+                      <TableCell className="text-right tabular-nums font-semibold text-xs">
+                        {r.marketEv != null ? (
+                          <span className={evClass(r.marketEv)}>{r.marketEv > 0 ? "+" : ""}{r.marketEv.toFixed(1)}%</span>
+                        ) : "—"}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-xs">
+                        {r.bestOverOdds != null ? (
+                          <span className="whitespace-nowrap">
+                            {formatAmerican(r.bestOverOdds)}
+                            {r.bestOverBook && <span className="ml-1 text-text3 text-xs">{bookDisplayName(r.bestOverBook)}</span>}
+                          </span>
+                        ) : "—"}
+                      </TableCell>
                       <TableCell className="text-right tabular-nums text-xs">{r.l10}/10</TableCell>
                       <TableCell className="text-right tabular-nums text-xs">{r.l5}/5</TableCell>
                       <TableCell className={`text-right tabular-nums text-xs ${oppXbaClass(r.oppXBA)}`}>{fmt3(r.oppXBA)}</TableCell>
