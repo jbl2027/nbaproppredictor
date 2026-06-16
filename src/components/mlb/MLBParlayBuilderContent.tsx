@@ -128,8 +128,9 @@ export default function MLBParlayBuilderContent() {
     setSlipIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   };
 
-  const SortHeader = ({ label, sk, className }: { label: string; sk: SortKey; className?: string }) => (
+  const SortHeader = ({ label, sk, className, title }: { label: string; sk: SortKey; className?: string; title?: string }) => (
     <TableHead
+      title={title}
       className={`cursor-pointer select-none hover:text-foreground transition-colors whitespace-nowrap ${className || ""}`}
       onClick={() => handleSort(sk)}
     >
