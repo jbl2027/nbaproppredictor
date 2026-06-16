@@ -31,7 +31,7 @@ const BOOK_NAMES: Record<string, string> = {
 const bookDisplayName = (key: string | null): string =>
   key ? (BOOK_NAMES[key] || key) : "";
 
-type SortKey = "projected" | "hitProb" | "ev" | "edge" | "odds" | "implied" | "l10" | "l5" | "grade";
+type SortKey = "projected" | "hitProb" | "ev" | "marketEv" | "edge" | "odds" | "implied" | "bestOdds" | "l10" | "l5" | "grade";
 
 const evClass = (ev: number | null) =>
   ev == null ? "text-text3" : ev >= 5 ? "text-nba-green" : ev > 0 ? "text-nba-yellow" : "text-nba-red";
