@@ -179,7 +179,7 @@ export default function MLBParlayBuilderContent() {
                   <SortHeader label="Edge%" sk="edge" className="text-right" />
                   <SortHeader label="Model EV" sk="ev" className="text-right" />
                   <SortHeader label="Market EV" sk="marketEv" className="text-right" title="EV of the best available price vs the market consensus (line-shopping edge, independent of the model)." />
-                  <SortHeader label="Best Odds" sk="bestOdds" className="text-right" />
+                  <SortHeader label="Best Odds" sk="bestOdds" className="text-right" title="Best available 1+ hit price across US books. Click a row's value to compare every book." />
                   <SortHeader label="L10" sk="l10" className="text-right" />
                   <SortHeader label="L5" sk="l5" className="text-right" />
                   <TableHead className="text-right whitespace-nowrap">Opp xBA</TableHead>
