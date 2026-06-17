@@ -238,10 +238,38 @@ export default function MLBParlayBuilderContent() {
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-xs">
                         {r.bestOverOdds != null ? (
-                          <span className="whitespace-nowrap">
-                            {formatAmerican(r.bestOverOdds)}
-                            {r.bestOverBook && <span className="ml-1 text-text3 text-xs">{bookDisplayName(r.bestOverBook)}</span>}
-                          </span>
+                          r.bookOdds && r.bookOdds.length > 1 ? (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <button className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-0.5 hover:bg-secondary transition-colors cursor-pointer">
+                                  <span className="font-medium text-nba-green">{formatAmerican(r.bestOverOdds)}</span>
+                                  {r.bestOverBook && <span className="text-text3">{bookDisplayName(r.bestOverBook)}</span>}
+                                  <ChevronDown size={11} className="text-text3" />
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent align="end" className="w-48 p-2">
+                                <div className="text-[10px] uppercase tracking-wider text-text3 px-1 pb-1.5">All books · 1+ hit</div>
+                                <div className="space-y-0.5">
+                                  {r.bookOdds.map((b, i) => (
+                                    <div
+                                      key={b.book}
+                                      className={`flex items-center justify-between rounded px-2 py-1 text-xs ${i === 0 ? "bg-nba-green/10" : ""}`}
+                                    >
+                                      <span className="text-text2">{bookDisplayName(b.book)}</span>
+                                      <span className={`tabular-nums font-medium ${i === 0 ? "text-nba-green" : "text-foreground"}`}>
+                                        {formatAmerican(b.odds)}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          ) : (
+                            <span className="whitespace-nowrap">
+                              {formatAmerican(r.bestOverOdds)}
+                              {r.bestOverBook && <span className="ml-1 text-text3">{bookDisplayName(r.bestOverBook)}</span>}
+                            </span>
+                          )
                         ) : "—"}
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-xs">{r.l10}/10</TableCell>
