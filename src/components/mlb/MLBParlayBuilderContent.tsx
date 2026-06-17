@@ -28,6 +28,8 @@ const BOOK_NAMES: Record<string, string> = {
   williamhill_us: "Caesars",
   bovada: "Bovada",
   betonlineag: "BetOnline",
+  fanatics: "Fanatics",
+  wynnbet: "WynnBET",
 };
 const bookDisplayName = (key: string | null): string =>
   key ? (BOOK_NAMES[key] || key) : "";
