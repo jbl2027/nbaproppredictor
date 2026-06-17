@@ -41,6 +41,11 @@ function americanToDecimal(odds: number): number {
   if (odds === 0) return 0;
   return odds < 0 ? 1 + 100 / Math.abs(odds) : 1 + odds / 100;
 }
+// decimal payout multiplier → American odds
+function decimalToAmerican(dec: number): number {
+  if (dec <= 1) return 0;
+  return dec >= 2 ? Math.round((dec - 1) * 100) : -Math.round(100 / (dec - 1));
+}
 
 function lineKey(line: number): string {
   return Number(line).toFixed(1);
