@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useMLBParlayRows, type ParlayRow } from "@/hooks/useMLBParlayRows";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
-import { Plus, X, Trash2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Plus, X, Trash2, ChevronDown } from "lucide-react";
 
 function americanToDecimal(odds: number): number {
   if (odds === 0) return 0;
