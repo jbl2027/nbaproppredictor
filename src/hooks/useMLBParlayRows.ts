@@ -372,6 +372,8 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
         const bestOverOdds = prop.best_over_odds ?? null;
         const bestOverBook = prop.best_over_book ?? null;
         const bookCount = prop.book_count ?? 0;
+        const avgOverOdds = prop.avg_over_odds ?? null;
+        const bookOdds = prop.book_odds ?? [];
 
         if (Math.abs(bookLine - 0.5) < 0.01) {
           // Main market already priced at 0.5
