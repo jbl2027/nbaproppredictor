@@ -167,14 +167,14 @@ export default function MLBParlayBuilderContent() {
 
         <div className="bg-card border border-border rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="text-xs [&_th]:h-auto [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-1.5">
               <TableHeader>
                 <TableRow className="border-border hover:bg-transparent">
                   <TableHead className="whitespace-nowrap">Batter</TableHead>
                   <TableHead className="whitespace-nowrap">Game</TableHead>
                   <SortHeader label="Proj. H" sk="projected" className="text-right" />
                   <SortHeader label="1+ Hit %" sk="hitProb" className="text-right" />
-                  <SortHeader label="Odds" sk="odds" className="text-right" />
+                  <SortHeader label="Odds" sk="odds" className="text-right" title="Consensus (average) 1+ hit price across all available US books." />
                   <SortHeader label="Market %" sk="implied" className="text-right" title="Consensus fair probability, de-vigged across available US books." />
                   <SortHeader label="Edge%" sk="edge" className="text-right" />
                   <SortHeader label="Model EV" sk="ev" className="text-right" />
