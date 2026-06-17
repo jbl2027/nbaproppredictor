@@ -338,6 +338,8 @@ Deno.serve(async (req) => {
               best_over_odds: consensus.bestOverOdds,
               best_over_book: consensus.bestOverBook,
               book_count: consensus.bookCount,
+              avg_over_odds: consensus.avgOverOdds,
+              book_odds: consensus.bookOdds,
               fetched_at: now.toISOString(),
             });
 
