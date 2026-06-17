@@ -409,6 +409,15 @@ export function useMLBParlayRows(enabled: boolean = true): ParlayRowsState {
           }
         }
 
+        // Keep the raw primary-book price for reference, then prefer the multi-book
+        // consensus (average) price as the displayed/effective Odds when available.
+        const primaryOverOdds = overOdds;
+        if (avgOverOdds != null && avgOverOdds !== 0 && bookCount >= 2) {
+          overOdds = avgOverOdds;
+        }
+
+
+
         let ev: number | null = null;
         let edgePct: number | null = null;
         if (impliedProb != null && impliedProb > 0) {
