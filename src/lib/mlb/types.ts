@@ -138,5 +138,7 @@ export interface MLBDailyProp {
   best_over_odds: number | null;
   best_over_book: string | null;
   book_count: number;
+  avg_over_odds: number | null;
+  book_odds: { book: string; odds: number }[] | null;
   fetched_at: string;
 }

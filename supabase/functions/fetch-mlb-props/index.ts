@@ -41,6 +41,11 @@ function americanToDecimal(odds: number): number {
   if (odds === 0) return 0;
   return odds < 0 ? 1 + 100 / Math.abs(odds) : 1 + odds / 100;
 }
+// decimal payout multiplier → American odds
+function decimalToAmerican(dec: number): number {
+  if (dec <= 1) return 0;
+  return dec >= 2 ? Math.round((dec - 1) * 100) : -Math.round(100 / (dec - 1));
+}
 
 function lineKey(line: number): string {
   return Number(line).toFixed(1);
@@ -79,8 +84,21 @@ function summarizeSameLinePool(books: BookLine[], allowOneSidedConsensus = false
     bookCount = overBooks.length;
   }
 
+  // Per-book over price breakdown for the SAME line, deduped per book (keep best
+  // price per book), sorted best → worst so the UI can show a comparison list.
+  const bestByBook = new Map<string, number>();
+  for (const b of overBooks) {
+    const prev = bestByBook.get(b.book);
+    if (prev == null || americanToDecimal(b.over!) > americanToDecimal(prev)) {
+      bestByBook.set(b.book, b.over!);
+    }
+  }
+  const bookOdds = [...bestByBook.entries()]
+    .map(([book, odds]) => ({ book, odds }))
+    .sort((a, c) => americanToDecimal(c.odds) - americanToDecimal(a.odds));
+
   if (marketConsensusProb == null || bookCount === 0) {
-    return { marketConsensusProb: null, bestOverOdds: null, bestOverBook: null, bookCount: 0 };
+    return { marketConsensusProb: null, bestOverOdds: null, bestOverBook: null, bookCount: 0, avgOverOdds: null, bookOdds: [] };
   }
 
   let bestOverOdds: number | null = null;
@@ -95,7 +113,14 @@ function summarizeSameLinePool(books: BookLine[], allowOneSidedConsensus = false
     }
   }
 
-  return { marketConsensusProb, bestOverOdds, bestOverBook, bookCount };
+  // Consensus (average) price: mean decimal across all books offering an over, → American.
+  let avgOverOdds: number | null = null;
+  if (bookOdds.length > 0) {
+    const avgDec = bookOdds.reduce((sum, b) => sum + americanToDecimal(b.odds), 0) / bookOdds.length;
+    avgOverOdds = decimalToAmerican(avgDec);
+  }
+
+  return { marketConsensusProb, bestOverOdds, bestOverBook, bookCount, avgOverOdds, bookOdds };
 }
 
 Deno.serve(async (req) => {
@@ -313,6 +338,8 @@ Deno.serve(async (req) => {
               best_over_odds: consensus.bestOverOdds,
               best_over_book: consensus.bestOverBook,
               book_count: consensus.bookCount,
+              avg_over_odds: consensus.avgOverOdds,
+              book_odds: consensus.bookOdds,
               fetched_at: now.toISOString(),
             });
 

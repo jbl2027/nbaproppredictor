@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useMLBParlayRows, type ParlayRow } from "@/hooks/useMLBParlayRows";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
-import { Plus, X, Trash2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Plus, X, Trash2, ChevronDown } from "lucide-react";
 
 function americanToDecimal(odds: number): number {
   if (odds === 0) return 0;
@@ -27,6 +28,8 @@ const BOOK_NAMES: Record<string, string> = {
   williamhill_us: "Caesars",
   bovada: "Bovada",
   betonlineag: "BetOnline",
+  fanatics: "Fanatics",
+  wynnbet: "WynnBET",
 };
 const bookDisplayName = (key: string | null): string =>
   key ? (BOOK_NAMES[key] || key) : "";
@@ -166,19 +169,19 @@ export default function MLBParlayBuilderContent() {
 
         <div className="bg-card border border-border rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="text-xs [&_th]:h-auto [&_th]:px-2 [&_th]:py-2 [&_td]:px-2 [&_td]:py-1.5">
               <TableHeader>
                 <TableRow className="border-border hover:bg-transparent">
                   <TableHead className="whitespace-nowrap">Batter</TableHead>
                   <TableHead className="whitespace-nowrap">Game</TableHead>
                   <SortHeader label="Proj. H" sk="projected" className="text-right" />
                   <SortHeader label="1+ Hit %" sk="hitProb" className="text-right" />
-                  <SortHeader label="Odds" sk="odds" className="text-right" />
+                  <SortHeader label="Odds" sk="odds" className="text-right" title="Consensus (average) 1+ hit price across all available US books." />
                   <SortHeader label="Market %" sk="implied" className="text-right" title="Consensus fair probability, de-vigged across available US books." />
                   <SortHeader label="Edge%" sk="edge" className="text-right" />
                   <SortHeader label="Model EV" sk="ev" className="text-right" />
                   <SortHeader label="Market EV" sk="marketEv" className="text-right" title="EV of the best available price vs the market consensus (line-shopping edge, independent of the model)." />
-                  <SortHeader label="Best Odds" sk="bestOdds" className="text-right" />
+                  <SortHeader label="Best Odds" sk="bestOdds" className="text-right" title="Best available 1+ hit price across US books. Click a row's value to compare every book." />
                   <SortHeader label="L10" sk="l10" className="text-right" />
                   <SortHeader label="L5" sk="l5" className="text-right" />
                   <TableHead className="text-right whitespace-nowrap">Opp xBA</TableHead>
@@ -237,10 +240,38 @@ export default function MLBParlayBuilderContent() {
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-xs">
                         {r.bestOverOdds != null ? (
-                          <span className="whitespace-nowrap">
-                            {formatAmerican(r.bestOverOdds)}
-                            {r.bestOverBook && <span className="ml-1 text-text3 text-xs">{bookDisplayName(r.bestOverBook)}</span>}
-                          </span>
+                          r.bookOdds && r.bookOdds.length > 1 ? (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <button className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-0.5 hover:bg-secondary transition-colors cursor-pointer">
+                                  <span className="font-medium text-nba-green">{formatAmerican(r.bestOverOdds)}</span>
+                                  {r.bestOverBook && <span className="text-text3">{bookDisplayName(r.bestOverBook)}</span>}
+                                  <ChevronDown size={11} className="text-text3" />
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent align="end" className="w-48 p-2">
+                                <div className="text-[10px] uppercase tracking-wider text-text3 px-1 pb-1.5">All books · 1+ hit</div>
+                                <div className="space-y-0.5">
+                                  {r.bookOdds.map((b, i) => (
+                                    <div
+                                      key={b.book}
+                                      className={`flex items-center justify-between rounded px-2 py-1 text-xs ${i === 0 ? "bg-nba-green/10" : ""}`}
+                                    >
+                                      <span className="text-text2">{bookDisplayName(b.book)}</span>
+                                      <span className={`tabular-nums font-medium ${i === 0 ? "text-nba-green" : "text-foreground"}`}>
+                                        {formatAmerican(b.odds)}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          ) : (
+                            <span className="whitespace-nowrap">
+                              {formatAmerican(r.bestOverOdds)}
+                              {r.bestOverBook && <span className="ml-1 text-text3">{bookDisplayName(r.bestOverBook)}</span>}
+                            </span>
+                          )
                         ) : "—"}
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-xs">{r.l10}/10</TableCell>
