@@ -12,7 +12,7 @@ import NCAAB from "./pages/NCAAB";
 import MLB from "./pages/MLB";
 import WorldCup from "./pages/WorldCup";
 import WorldCupPreview from "./pages/WorldCupPreview";
-import Results from "./pages/Results";
+import HowItWorks from "./pages/HowItWorks";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicOrAuthRoute } from "./components/PublicOrAuthRoute";
@@ -44,7 +44,8 @@ const App = () => (
             <Route path="/ncaab" element={<ProtectedRoute><NCAAB /></ProtectedRoute>} />
             <Route path="/worldcup" element={<ProtectedRoute><WorldCup /></ProtectedRoute>} />
             <Route path="/pricing" element={<ProtectedRoute><Pricing /></ProtectedRoute>} />
-            <Route path="/results" element={<ProtectedRoute><Results /></ProtectedRoute>} />
+            <Route path="/how-it-works" element={<ProtectedRoute><HowItWorks /></ProtectedRoute>} />
+            <Route path="/results" element={<ProtectedRoute><HowItWorks /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
