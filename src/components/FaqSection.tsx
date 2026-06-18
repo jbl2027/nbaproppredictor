@@ -106,8 +106,8 @@ const faqs = [
     a: "Yes. MLB pitcher and batter props are part of the regular Best Bets board and follow the same access rules as NBA — Free users see the top pick, Pro unlocks Medium/Low confidence plus one High, and Premium unlocks every confidence tier across all sports.",
   },
   {
-    q: "Do you track results?",
-    a: "Yes. Our Recent Results page shows daily performance from the model's picks, including win rate, ROI, and breakdowns by confidence tier and stat type. We're transparent about hits and misses — long-term profitability comes from beating the breakeven win rate (52.4% at standard -110 odds), and the page shows exactly how the model is tracking against that.",
+    q: "Is this a picks service?",
+    a: "No. Prop Predictor is a sports analytics and research platform, not a tout service. We don't sell guaranteed plays — we run data-driven simulations and combine a top-down market read with our own bottom-up model to surface where lines may be mispriced. You bring the judgment and bankroll discipline; we speed up the research and show you where the value is.",
   },
   {
     q: "What is included in the Free plan?",
