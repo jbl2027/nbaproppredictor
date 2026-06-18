@@ -281,7 +281,7 @@ export default function HowItWorks() {
 
             <div className="space-y-4">
               {/* MLB */}
-              <SportBlock icon={Baseball} sport="MLB" status="Live" statusTone="live">
+              <SportBlock icon={CircleDot} sport="MLB" status="Live" statusTone="live">
                 <p>
                   Our deepest sport — three connected tools for the baseball board, refreshed
                   daily with confirmed lineups, park context, and recent form.
