@@ -8,7 +8,7 @@ import {
   LineChart,
   Layers,
   Trophy,
-  Baseball,
+  CircleDot,
   Target,
   Zap,
   ArrowRight,
