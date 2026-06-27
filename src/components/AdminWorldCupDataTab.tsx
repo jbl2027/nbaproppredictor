@@ -50,13 +50,14 @@ export function AdminWorldCupDataTab() {
     const settingsMap = new Map<string, boolean>();
     (settingsRes.data ?? []).forEach((s) => settingsMap.set(s.event_id, s.host_advantage));
 
-    const rows: HostFixtureRow[] = FIXTURES.map((fx) => {
-      const { eventId } = matchFixtureToOdds(fx, oddsRows, ratingNames);
-      const defaultHost = !!(fx.host_team && fx.host_team.trim() !== "");
-      const host =
-        eventId != null && settingsMap.has(eventId) ? settingsMap.get(eventId)! : defaultHost;
-      return { fixture: fx, eventId, host };
-    });
+    const rows: HostFixtureRow[] = buildAllFixtures(oddsRows, ratingNames).map(
+      ({ fixture, eventId }) => {
+        const defaultHost = !!(fixture.host_team && fixture.host_team.trim() !== "");
+        const host =
+          eventId != null && settingsMap.has(eventId) ? settingsMap.get(eventId)! : defaultHost;
+        return { fixture, eventId, host };
+      },
+    );
     setHostRows(rows);
   }, []);
 
