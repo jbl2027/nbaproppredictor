@@ -115,18 +115,23 @@ Deno.serve(async (req) => {
           }
         }
 
-        const totBook = pickBook(event.bookmakers, "totals");
-        const tot = market(totBook, "totals");
-        if (tot) {
-          // Prefer the 2.5 line specifically.
+        // Find an Over/Under 2.5 line from ANY book that offers it. The model's
+        // totals threshold is 2.5, so we ignore other lines (2.0, 2.75, ...).
+        // Different books post different "main" lines, so scanning all of them
+        // recovers totals for matches the single preferred book doesn't cover.
+        for (const b of event.bookmakers ?? []) {
+          const tot = market(b, "totals");
+          if (!tot) continue;
           const over = tot.outcomes.find((o: any) => o.name === "Over" && o.point === 2.5);
           const under = tot.outcomes.find((o: any) => o.name === "Under" && o.point === 2.5);
           if (over && under) {
             row.over_decimal = over.price;
             row.under_decimal = under.price;
             row.total_point = 2.5;
+            break;
           }
         }
+
       }
     } else {
       console.warn("Bulk odds error:", bulkRes.status, await bulkRes.text());
