@@ -5,8 +5,7 @@ import { WorldCupTab, type WorldCupRow } from "@/components/worldcup/WorldCupTab
 import { supabase } from "@/integrations/supabase/client";
 import { HOME_ADVANTAGE_KEY, DRAW_CORRECTION_KEY } from "@/lib/worldcup/csvParser";
 import type { TeamRating, ModelConstants } from "@/lib/worldcup/types";
-import { FIXTURES } from "@/lib/worldcup/fixtures";
-import { matchFixtureToOdds, type OddsDbRow } from "@/lib/worldcup/matchOdds";
+import { buildAllFixtures, type OddsDbRow } from "@/lib/worldcup/matchOdds";
 import logo from "@/assets/logo.png";
 import { Seo } from "@/components/Seo";
 import { Instagram } from "lucide-react";
