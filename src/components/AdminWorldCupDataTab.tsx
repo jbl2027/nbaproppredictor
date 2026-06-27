@@ -2,8 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { parseWorldCupTeamsCSV, WorldCupTeamRow, HOME_ADVANTAGE_KEY, DRAW_CORRECTION_KEY } from "@/lib/worldcup/csvParser";
-import { FIXTURES } from "@/lib/worldcup/fixtures";
-import { matchFixtureToOdds, type OddsDbRow } from "@/lib/worldcup/matchOdds";
+import { buildAllFixtures, type OddsDbRow } from "@/lib/worldcup/matchOdds";
 import type { WorldCupFixture } from "@/lib/worldcup/types";
 
 interface HostFixtureRow {
