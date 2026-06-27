@@ -101,18 +101,7 @@ export function matchFixtureToOdds(
     const swapped = rh === fx.away && ra === fx.home;
     if (!aligned && !swapped) continue;
 
-    const odds: MatchOdds = {
-      bookmaker: row.bookmaker,
-      home: aligned ? row.home_decimal : row.away_decimal,
-      away: aligned ? row.away_decimal : row.home_decimal,
-      draw: row.draw_decimal,
-      over: row.over_decimal,
-      under: row.under_decimal,
-      totalPoint: row.total_point,
-      bttsYes: row.btts_yes_decimal,
-      bttsNo: row.btts_no_decimal,
-    };
-    return { eventId: row.event_id, odds };
+    return { eventId: row.event_id, odds: oddsFromRow(row, aligned) };
   }
   return { eventId: null, odds: null };
 }
