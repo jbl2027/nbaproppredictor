@@ -52,15 +52,16 @@ export default function WorldCup() {
           settingsMap.set(s.event_id, s.host_advantage),
         );
 
-        const builtRows: WorldCupRow[] = FIXTURES.map((fx) => {
-          const { eventId, odds } = matchFixtureToOdds(fx, oddsRows, ratingNames);
-          const defaultHost = !!(fx.host_team && fx.host_team.trim() !== "");
-          const hostOverride =
-            eventId != null && settingsMap.has(eventId)
-              ? settingsMap.get(eventId)!
-              : defaultHost;
-          return { fixture: fx, eventId, odds, hostOverride };
-        });
+        const builtRows: WorldCupRow[] = buildAllFixtures(oddsRows, ratingNames).map(
+          ({ fixture, eventId, odds }) => {
+            const defaultHost = !!(fixture.host_team && fixture.host_team.trim() !== "");
+            const hostOverride =
+              eventId != null && settingsMap.has(eventId)
+                ? settingsMap.get(eventId)!
+                : defaultHost;
+            return { fixture, eventId, odds, hostOverride };
+          },
+        );
 
         setRatings(map);
         setConsts({ homeAdv, rho });
