@@ -5,8 +5,7 @@ import { WorldCupTab, type WorldCupRow } from "@/components/worldcup/WorldCupTab
 import { supabase } from "@/integrations/supabase/client";
 import { HOME_ADVANTAGE_KEY, DRAW_CORRECTION_KEY } from "@/lib/worldcup/csvParser";
 import type { TeamRating, ModelConstants } from "@/lib/worldcup/types";
-import { FIXTURES } from "@/lib/worldcup/fixtures";
-import { matchFixtureToOdds, type OddsDbRow } from "@/lib/worldcup/matchOdds";
+import { buildAllFixtures, type OddsDbRow } from "@/lib/worldcup/matchOdds";
 import logo from "@/assets/logo.png";
 import { Seo } from "@/components/Seo";
 import { Instagram } from "lucide-react";
@@ -27,7 +26,7 @@ export default function WorldCup() {
           supabase
             .from("worldcup_odds")
             .select(
-              "event_id, home_team, away_team, home_decimal, draw_decimal, away_decimal, over_decimal, under_decimal, total_point, btts_yes_decimal, btts_no_decimal, bookmaker",
+              "event_id, home_team, away_team, commence_time, home_decimal, draw_decimal, away_decimal, over_decimal, under_decimal, total_point, btts_yes_decimal, btts_no_decimal, bookmaker",
             ),
           supabase.from("worldcup_match_settings").select("event_id, host_advantage"),
         ]);
@@ -53,15 +52,16 @@ export default function WorldCup() {
           settingsMap.set(s.event_id, s.host_advantage),
         );
 
-        const builtRows: WorldCupRow[] = FIXTURES.map((fx) => {
-          const { eventId, odds } = matchFixtureToOdds(fx, oddsRows, ratingNames);
-          const defaultHost = !!(fx.host_team && fx.host_team.trim() !== "");
-          const hostOverride =
-            eventId != null && settingsMap.has(eventId)
-              ? settingsMap.get(eventId)!
-              : defaultHost;
-          return { fixture: fx, eventId, odds, hostOverride };
-        });
+        const builtRows: WorldCupRow[] = buildAllFixtures(oddsRows, ratingNames).map(
+          ({ fixture, eventId, odds }) => {
+            const defaultHost = !!(fixture.host_team && fixture.host_team.trim() !== "");
+            const hostOverride =
+              eventId != null && settingsMap.has(eventId)
+                ? settingsMap.get(eventId)!
+                : defaultHost;
+            return { fixture, eventId, odds, hostOverride };
+          },
+        );
 
         setRatings(map);
         setConsts({ homeAdv, rho });

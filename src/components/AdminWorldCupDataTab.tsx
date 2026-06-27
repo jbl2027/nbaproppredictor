@@ -2,8 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { parseWorldCupTeamsCSV, WorldCupTeamRow, HOME_ADVANTAGE_KEY, DRAW_CORRECTION_KEY } from "@/lib/worldcup/csvParser";
-import { FIXTURES } from "@/lib/worldcup/fixtures";
-import { matchFixtureToOdds, type OddsDbRow } from "@/lib/worldcup/matchOdds";
+import { buildAllFixtures, type OddsDbRow } from "@/lib/worldcup/matchOdds";
 import type { WorldCupFixture } from "@/lib/worldcup/types";
 
 interface HostFixtureRow {
@@ -36,7 +35,7 @@ export function AdminWorldCupDataTab() {
       supabase
         .from("worldcup_odds")
         .select(
-          "event_id, home_team, away_team, home_decimal, draw_decimal, away_decimal, over_decimal, under_decimal, total_point, btts_yes_decimal, btts_no_decimal, bookmaker",
+          "event_id, home_team, away_team, commence_time, home_decimal, draw_decimal, away_decimal, over_decimal, under_decimal, total_point, btts_yes_decimal, btts_no_decimal, bookmaker",
         ),
       supabase.from("worldcup_match_settings").select("event_id, host_advantage"),
     ]);
@@ -51,13 +50,14 @@ export function AdminWorldCupDataTab() {
     const settingsMap = new Map<string, boolean>();
     (settingsRes.data ?? []).forEach((s) => settingsMap.set(s.event_id, s.host_advantage));
 
-    const rows: HostFixtureRow[] = FIXTURES.map((fx) => {
-      const { eventId } = matchFixtureToOdds(fx, oddsRows, ratingNames);
-      const defaultHost = !!(fx.host_team && fx.host_team.trim() !== "");
-      const host =
-        eventId != null && settingsMap.has(eventId) ? settingsMap.get(eventId)! : defaultHost;
-      return { fixture: fx, eventId, host };
-    });
+    const rows: HostFixtureRow[] = buildAllFixtures(oddsRows, ratingNames).map(
+      ({ fixture, eventId }) => {
+        const defaultHost = !!(fixture.host_team && fixture.host_team.trim() !== "");
+        const host =
+          eventId != null && settingsMap.has(eventId) ? settingsMap.get(eventId)! : defaultHost;
+        return { fixture, eventId, host };
+      },
+    );
     setHostRows(rows);
   }, []);
 
