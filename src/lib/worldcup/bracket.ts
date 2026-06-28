@@ -38,9 +38,28 @@ export const R32_SLOT_LABELS = [
   "Group G Runner-up", "3rd Place (TBD)",     // M16
 ] as const;
 
-// Default seeding: the group stage is still in progress, so leave every
-// slot blank for the user to fill in once results are known.
-export const DEFAULT_BRACKET_TEAMS: string[] = Array(32).fill("");
+// Default seeding: the Round-of-32 matchups, in bracket order.
+// Top half = slots 0-15 (left side), bottom half = slots 16-31 (right side).
+export const DEFAULT_BRACKET_TEAMS: string[] = [
+  // ---- Top half (left side of the bracket) ----
+  "Germany", "Paraguay",                 // M1
+  "France", "Sweden",                    // M2
+  "South Africa", "Canada",              // M3
+  "Netherlands", "Morocco",              // M4
+  "Portugal", "Croatia",                 // M5
+  "Spain", "Austria",                    // M6
+  "United States", "Bosnia and Herzegovina", // M7
+  "Belgium", "Senegal",                  // M8
+  // ---- Bottom half (right side of the bracket) ----
+  "Brazil", "Japan",                     // M9
+  "Ivory Coast", "Norway",               // M10
+  "Mexico", "Ecuador",                   // M11
+  "England", "DR Congo",                 // M12
+  "Argentina", "Cape Verde",             // M13
+  "Australia", "Egypt",                  // M14
+  "Switzerland", "Algeria",              // M15
+  "Colombia", "Ghana",                   // M16
+];
 
 export interface BracketProbabilities {
   r16Pct: number;

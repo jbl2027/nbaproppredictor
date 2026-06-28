@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { NCAABCard, BracketSlot, ProbBar, SimCountPicker, ProgressBar } from "@/components/ncaab/shared";
 import {
-  R32_SLOT_LABELS,
+  
   DEFAULT_BRACKET_TEAMS,
   runBracketSimChunk,
   generateOptimalBracket,
@@ -156,7 +156,6 @@ export function BracketSimulator({ ratings, consts }: Props) {
                     <div key={mi} className="flex flex-col gap-1.5">
                       {[a, b].map((slot) => (
                         <div key={slot} className="flex items-center gap-1.5">
-                          <span className="font-mono text-[9px] text-muted-foreground w-[88px] text-right shrink-0 truncate">{R32_SLOT_LABELS[slot]}</span>
                           <select
                             value={teams[slot]}
                             onChange={(e) => updateTeam(slot, e.target.value)}
