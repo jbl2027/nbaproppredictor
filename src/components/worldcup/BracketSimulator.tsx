@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { NCAABCard, BracketSlot, ProbBar, SimCountPicker, ProgressBar } from "@/components/ncaab/shared";
 import {
-  R32_SLOT_LABELS,
+  
   DEFAULT_BRACKET_TEAMS,
   runBracketSimChunk,
   generateOptimalBracket,
