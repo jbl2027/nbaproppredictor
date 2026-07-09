@@ -13,6 +13,7 @@ import MLB from "./pages/MLB";
 import WorldCup from "./pages/WorldCup";
 import WorldCupPreview from "./pages/WorldCupPreview";
 import HowItWorks from "./pages/HowItWorks";
+import OAuthConsent from "./pages/OAuthConsent";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicOrAuthRoute } from "./components/PublicOrAuthRoute";
