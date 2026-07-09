@@ -78,7 +78,7 @@ export default function Auth() {
         const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: safeNext ? `${window.location.origin}${safeNext}` : window.location.origin },
         });
         if (error) throw error;
 
