@@ -12,6 +12,10 @@ type AuthMode = "login" | "signup" | "forgot" | "reset";
 export default function Auth() {
   const [searchParams] = useSearchParams();
   const plan = searchParams.get("plan") || "free";
+  // Same-origin relative redirect target (e.g. OAuth consent flow). Validated to
+  // avoid open redirects: must start with a single "/" and not "//".
+  const rawNext = searchParams.get("next");
+  const safeNext = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
