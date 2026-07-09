@@ -12,6 +12,10 @@ type AuthMode = "login" | "signup" | "forgot" | "reset";
 export default function Auth() {
   const [searchParams] = useSearchParams();
   const plan = searchParams.get("plan") || "free";
+  // Same-origin relative redirect target (e.g. OAuth consent flow). Validated to
+  // avoid open redirects: must start with a single "/" and not "//".
+  const rawNext = searchParams.get("next");
+  const safeNext = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -32,6 +36,8 @@ export default function Auth() {
   }, []);
 
   const redirectAfterAuth = async () => {
+    // OAuth consent (or any preserved same-origin target) takes priority.
+    if (safeNext) { window.location.href = safeNext; return; }
     if (plan === 'pro' || plan === 'premium') {
       const priceId = plan === 'pro' ? TIERS.pro.price_id : TIERS.premium.price_id;
       try {
@@ -72,7 +78,7 @@ export default function Auth() {
         const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: safeNext ? `${window.location.origin}${safeNext}` : window.location.origin },
         });
         if (error) throw error;
 

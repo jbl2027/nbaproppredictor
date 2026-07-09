@@ -13,6 +13,7 @@ import MLB from "./pages/MLB";
 import WorldCup from "./pages/WorldCup";
 import WorldCupPreview from "./pages/WorldCupPreview";
 import HowItWorks from "./pages/HowItWorks";
+import OAuthConsent from "./pages/OAuthConsent";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicOrAuthRoute } from "./components/PublicOrAuthRoute";
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/" element={<PublicOrAuthRoute publicElement={<Landing />} authElement={<MLB />} />} />
             <Route path="/nba" element={<ProtectedRoute><NBAPage /></ProtectedRoute>} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
             <Route path="/world-cup-2026" element={<WorldCupPreview />} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="/mlb" element={<ProtectedRoute><MLB /></ProtectedRoute>} />
