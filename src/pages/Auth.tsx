@@ -36,6 +36,8 @@ export default function Auth() {
   }, []);
 
   const redirectAfterAuth = async () => {
+    // OAuth consent (or any preserved same-origin target) takes priority.
+    if (safeNext) { window.location.href = safeNext; return; }
     if (plan === 'pro' || plan === 'premium') {
       const priceId = plan === 'pro' ? TIERS.pro.price_id : TIERS.premium.price_id;
       try {
